@@ -25,7 +25,9 @@ Bu yüzdeler üçer senaryodaki toplam kayıplardan hesaplandı. Laboratuvarda k
 | 1 · ortak sayaç | [861742c](toy-03/stage-1) | 19.06.36 | 19.12.38 | 19.17.42 | 19.19.42 | [8/8](toy-03/report-1.json) |
 | 2 · tarayıcı | [8a5a3a9](toy-03/stage-2) | 19.37.52 | 19.41.43 | 19.49.00 | 19.49.03 | [12/12](toy-03/report-2.json) |
 | 3 · eşzamanlılık | [ec819b2](toy-03/stage-3) | 19.59.47 | 20.01.16 | 20.03.29 | 20.03.36 | [14/14](toy-03/report-3.json) |
-| 4 · miktarla artırma | [423f717](toy-03/stage-4) | 20.06.11 | 20.08.13 | — | — | [24/24](toy-03/report-4.json) |
+| 4 · miktarla artırma | [423f717](toy-03/stage-4) | 20.06.11 | 20.08.13 | 20.10.12 | 20.10.24 | [24/24](toy-03/report-4.json) |
+
+Son provada [entegre sürüm ölçümü](toy-03/checks/tune/stage4-measure/integrated/e2e_results.json), [bağımsız kabul](toy-03/checks/proof/stage4-423f717a83749b21c49ddb3bf67718aaae22682f/SUMMARY.md) ve kapanış aynı `423f717` sürümüne ait. Son aşamada 20 eşzamanlı istemciyle farklı artış miktarları da denendi.
 
 Üst aşama yoklaması bir sonraki seviyenin uygulanıp uygulanmadığını kontrol eder. Geçerli seviyenin toplamına eklenmez. Aşama kapanışı için ayrı bir koordinatör kararı aranır.
 
