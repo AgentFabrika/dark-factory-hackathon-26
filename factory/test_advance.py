@@ -204,6 +204,24 @@ class Replay(TestCase):
         self.log[-1]["content"] = "example\n" + self.log[-1]["content"]
         self.assertEqual(self.run_once(), "WAIT_REVIEW")
 
+    def test_corrected_handoff_after_slow_read_repair(self):
+        old = "7" * 40
+        self.vote("BUILD", rev=old)
+        self.vote("MEASURE", rev=old)
+        self.add("MLProof", "Read timeout. Please investigate.")
+        self.add("MLCore", f"@[[{self.cfg['ids']['MLFlow']}]] V3 BUILD 1 {REV}\nchanged reads")
+        self.assertEqual(self.decide(self.log), ("WAIT_AUTHORS", None))
+        self.vote("BUILD")
+        self.vote("BUILD")
+        self.vote("MEASURE", rev=old)
+        self.assertEqual(self.decide(self.log), ("WAIT_AUTHORS", None))
+        self.vote("MEASURE")
+        self.assertEqual(self.decide(self.log), ("WAIT_REVIEW", None))
+        self.vote("ACCEPT")
+        self.assertEqual(self.decide(self.log)[0], "CLOSE")
+        self.assertFalse(self.sent)
+        self.assertNotIn(2, self.opened)
+
     def test_mismatch(self):
         self.ready()
         for key, val in [

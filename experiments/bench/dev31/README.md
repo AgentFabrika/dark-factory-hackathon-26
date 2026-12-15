@@ -65,3 +65,36 @@ done
 ```
 
 Eksik veya yinelenmiş dünya karşılaştırmayı durdurur. Hatalı dünya, eksik denetim veya geç yanıt sıfır puan alır ve karşılaştırıcı hata kodu döner. Geçici dizini sonuçları aldıktan sonra temizle.
+
+## İnceleme sonrası düzeltme · bdebe6f
+
+İlk izole pakette 8/8 test geçti. İncelemeci tam veri hacminde 50 eşzamanlı özet okumasının 21'inde bir saniye sınırının aşıldığını bildirdi. Geliştirici [değişikliği](bdebe6f.patch) aynı odada yaptı. Önceki kod her özette tüm açık kayıtlar için birer sözlük kuruyor ve sayfa başına listeyi yeniden sıralıyordu. Yeni sürüm özet ve sıralama sonucunu kullanıyor, durum değişince ikisini de geçersiz kılıyor. Ajanın eklediği testle birlikte 29 ürün testi geçti.
+
+Dışarıda aynı donanım sınırları ile iki sürümü karşılaştırdık. [Yük deneyi](burst.py) 20 ekip, 300 kurulum, 100 paket, 3.000 sürüm, 600 bildirim ve 54.000 açık kayıt oluşturur. Üç tur 50 özet okuması ve üç tur 25 özet + 25 liste okuması çalıştırır. Son turda 179. güne geçen bir yazmadan hemen sonra 50 karma okuma yapar. Tüm özetlerin risk ve gecikme bilgisi, liste tutarlılığı ve sıfırlama sonrası başlangıç hali denetlenir.
+
+| Grup | [Önce](../results/burst-d2d8e2b.jsonl) · ≥1 sn | [Sonra](../results/burst-bdebe6f.jsonl) · ≥1 sn | En yavaş önce → sonra |
+|---|---:|---:|---:|
+| Özet | 74/150 | 0/150 | 1.965,8 → 13,1 ms |
+| Karma | 22/150 | 0/150 | 1.120,5 → 19,6 ms |
+| Yazmadan sonra | 7/50 | 0/50 | 1.144,1 → 33,6 ms |
+
+[12 HTTP dünyasını](../results/exposure-bdebe6f-340001.jsonl) yeniden çalıştırdık. Her birinde kayıp ve istek sayısı aynı kaldı. Ortalama 41,01. Bu yük deneyi yüksek hacimli okuma davranışını ölçer. Farklı veri dağılımları ve yazma ağırlıklı iş yükleri ayrıca sınanmalı.
+
+Aşağıdaki adımlar ikinci ağacı ilkinden geçici bir dizinde üretir. Yama bağlam satırı içermez. Uygulamadan önce ve sonra Git ağaç kimliğini kontrol et. Sonuç kodu `bdebe6f939d089fe8199e8f655bd9b698479bff3`.
+
+```bash
+# experiments/bench içinden
+(
+  set -eu
+  work=$(mktemp -d)
+  cp -R dev31/stage-1 "$work/"
+  git -C "$work" init -q
+  git -C "$work" add stage-1
+  test "$(git -C "$work" write-tree --prefix=stage-1/)" = f97a61f4264dc813330661431e492f220c1b612d
+  git -C "$work" apply --index --unidiff-zero "$PWD/dev31/bdebe6f.patch"
+  test "$(git -C "$work" write-tree --prefix=stage-1/)" = 80a6e23cd0bdbe304e9d30498ffdd9eaac986d0e
+  export PYTHON_IMAGE=python:3.12-slim
+  bash dev31/http-trial --burst
+  APP_DIR="$work/stage-1" bash dev31/http-trial --burst
+)
+```

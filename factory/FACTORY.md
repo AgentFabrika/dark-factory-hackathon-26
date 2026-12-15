@@ -9,6 +9,10 @@ This is an isolated rehearsal kit for a new room. It has no credentials or previ
 - Time one end-to-end sample before scheduling a series. Measure recurring overhead separately from decision quality. When measuring an objective, include a simple control alongside the required reference if they differ. An improvement over a weak reference can hide a regression against a simpler alternative. Choose on development cases and report the reserved panel once.
 - The live development room used the permission fix and its own four seat names. Recipient verification and the stronger comparison procedure are for the next fresh run. Do not replace mandates or templates mid-run.
 
+## Exposure development replay
+
+The reviewer identified a slow read after the first isolated suite passed. The integration seat made a targeted change. A handoff prefixed with direct mentions did not match the required marker. The coordinator requested a corrected record and received it. Keep the first line exact. The offline replay checks that a repeated BUILD for the repaired revision cannot inherit the earlier MEASURE or permit early access to the next assignment. The [paired load test](../experiments/bench/dev31/README.md) runs outside the room.
+
 ## What broke
 
 The first run's integrated build and measurement were available before the reviewer accepted a8227c8. The coordinator lost its turn before posting the close. Restoring the provider session alone did not finish that step. A live process, an empty queue and an accepted build each answer different questions.

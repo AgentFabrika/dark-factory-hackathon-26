@@ -1,0 +1,8 @@
+{"kind": "summary", "n": 50, "median": 1.027, "p95": 1.894, "peak": 1.9658, "over_1s": 26}
+{"kind": "mixed", "n": 50, "median": 0.6106, "p95": 1.105, "peak": 1.107, "over_1s": 8}
+{"kind": "summary", "n": 50, "median": 0.9954, "p95": 1.8419, "peak": 1.9099, "over_1s": 25}
+{"kind": "mixed", "n": 50, "median": 0.5403, "p95": 1.0636, "peak": 1.1098, "over_1s": 6}
+{"kind": "summary", "n": 50, "median": 0.9362, "p95": 1.8239, "peak": 1.8923, "over_1s": 23}
+{"kind": "mixed", "n": 50, "median": 0.6427, "p95": 1.1133, "peak": 1.1205, "over_1s": 8}
+{"kind": "after-write", "n": 50, "median": 0.6208, "p95": 1.0675, "peak": 1.1441, "over_1s": 7}
+{"reset": true, "validated": 350}

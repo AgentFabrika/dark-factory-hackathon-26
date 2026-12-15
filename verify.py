@@ -77,7 +77,20 @@ def dev31():
     need(set(start) == SEEDS, "starting scores")
     old = load([ORIGINAL])
     trial = load([data / "exposure-d2d8e2b-340001.jsonl"])
-    for rows in (old, trial):
+    repaired = load([data / "exposure-bdebe6f-340001.jsonl"])
+    need(all((trial[i]['loss'], trial[i]['calls']) == (repaired[i]['loss'], repaired[i]['calls'])
+             for i in SEEDS), "HTTP changed after repair")
+    for rev, late in (("d2d8e2b", 103), ("bdebe6f", 0)):
+        with (data / f"burst-{rev}.jsonl").open() as f:
+            *batches, reset = map(json.loads, f)
+        need(reset == {"reset": True, "validated": 350}, "reset")
+        need([b["kind"] for b in batches] == ["summary","mixed"] * 3 + ["after-write"],
+             "burst coverage")
+        need(all(b["n"] == 50 and 0 <= b["over_1s"] <= 50 and
+                 0 < b["median"] <= b["p95"] <= b["peak"] for b in batches), "latencies")
+        need(sum(b["over_1s"] for b in batches) == late, "late reads")
+        print(f"Dev 3.1 / {rev} {late}/350 late, peak {max(b['peak'] for b in batches)}s")
+    for rows in (old, trial, repaired):
         points, bad = scores(rows, start)
         need(not bad, f"incomplete HTTP record {bad}")
         print("Dev 3.1 / HTTP", round(mean(points.values()), 3), sum(r["calls"] for r in rows.values()))

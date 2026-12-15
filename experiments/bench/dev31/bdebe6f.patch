@@ -1,0 +1,85 @@
+diff --git a/stage-1/exposure/service.py b/stage-1/exposure/service.py
+index 8d5fb108a68047d94f43541f8f145853585e1d17..f9533469520a3ad39d2cecc16cb9a79d0914b9ca 100644
+--- a/stage-1/exposure/service.py
++++ b/stage-1/exposure/service.py
+@@ -315,0 +316,2 @@ class State:
++        self._summary_cache = None
++        self._sorted_pairs = None
+@@ -317,0 +320,2 @@ class State:
++        self._summary_cache = None
++        self._sorted_pairs = None
+@@ -319,0 +324,26 @@ class State:
++    def summary_view(self) -> dict:
++        if self._summary_cache is None:
++            day = self.highest_day
++            overdue = exploited = risk = 0
++            for (deployment_id, advisory_id), exposure in self.exposures.items():
++                deployment = self.deployments[deployment_id]
++                advisory = self.advisories[advisory_id]
++                fix_by = exposure["fix_by"]
++                if day > fix_by:
++                    overdue += 1
++                exploited_day = advisory["exploited_day"]
++                if exploited_day is not None:
++                    exploited += 1
++                risk += rules.exposure_weight(deployment["criticality"],
++                                              advisory["severity"], exploited_day,
++                                              day, fix_by)
++            self._summary_cache = {
++                "day": day, "open_exposures": len(self.exposures),
++                "overdue": overdue, "exploited_open": exploited, "risk": risk}
++        return dict(self._summary_cache)
++
++    def sorted_pairs(self) -> list:
++        if self._sorted_pairs is None:
++            self._sorted_pairs = sorted(self.exposures)
++        return self._sorted_pairs
++
+@@ -963,3 +993,8 @@ class Service:
+-        for pair in self.state.exposures:
+-            deployment = self.state.deployments[pair[0]]
+-            if caller_kind == "team" and deployment["team_id"] != caller_id:
++        teams = self.state.deployments
++        if caller_kind != "team" and deployment_id is None and after is None:
++            pairs = self.state.sorted_pairs()
++            page = pairs[:limit]
++            return 200, {"exposures": [self.state.exposure_view(pair) for pair in page],
++                         "has_more": len(pairs) > limit}
++        for pair in self.state.sorted_pairs():
++            if caller_kind == "team" and teams[pair[0]]["team_id"] != caller_id:
+@@ -972 +1006,0 @@ class Service:
+-        pairs.sort()
+@@ -978,12 +1012 @@ class Service:
+-        shown = [self.state.exposure_view(pair) for pair in self.state.exposures]
+-        risk = 0
+-        for row in shown:
+-            deployment = self.state.deployments[row["deployment_id"]]
+-            advisory = self.state.advisories[row["advisory_id"]]
+-            risk += rules.exposure_weight(deployment["criticality"], advisory["severity"],
+-                                          advisory["exploited_day"], self.state.highest_day,
+-                                          row["fix_by"])
+-        return 200, {"day": self.state.highest_day, "open_exposures": len(shown),
+-                     "overdue": sum(1 for row in shown if row["overdue"]),
+-                     "exploited_open": sum(1 for row in shown if row["exploited"]),
+-                     "risk": risk}
++        return 200, self.state.summary_view()
+diff --git a/stage-1/tests/test_api.py b/stage-1/tests/test_api.py
+index 4b3fe7c3e8cda76e923880d094c1907baabfdbb9..44497a09535279e8968f2ef21c1033937fc53577 100644
+--- a/stage-1/tests/test_api.py
++++ b/stage-1/tests/test_api.py
+@@ -210,0 +211,15 @@ class ExposureTest(ServiceBase):
++    def test_summary_cache_is_isolated_and_invalidated(self):
++        self.reset()
++        self.assertEqual(self.release("libz", "1.0.0")[0], 201)
++        self.assertEqual(self.scan("d1", 0, {"libz": "1.0.0"})[0], 200)
++        self.assertEqual(self.call("POST", "/advisories", "feed",
++                                   advisory("A1", severity=50), "adv-cache")[0], 201)
++        first = self.call("GET", "/summary", "ops")[1]
++        first["risk"] = -1
++        second = self.call("GET", "/summary", "ops")[1]
++        self.assertEqual(second["risk"], 3 * 50)
++        self.assertEqual(second["open_exposures"], 1)
++        self.assertEqual(self.call("POST", "/deployments/d1/changes", "ops",
++                                   {"day": 1, "criticality": 5}, "cache-change")[0], 200)
++        self.assertEqual(self.call("GET", "/summary", "ops")[1]["risk"], 5 * 50)
++
