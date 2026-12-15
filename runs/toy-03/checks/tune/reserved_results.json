@@ -1,0 +1,431 @@
+{
+  "cases": [
+    {
+      "actor": {
+        "operations": 6000,
+        "passed": true
+      },
+      "baseline": {
+        "operations": 6000,
+        "passed": true
+      },
+      "chosen": {
+        "name": "baseline",
+        "passed": true
+      },
+      "id": "R1",
+      "kind": "sequential_model"
+    },
+    {
+      "actor": {
+        "expect_error": null,
+        "increments": 48000,
+        "passed": true,
+        "per_thread": 3000,
+        "threads": 16
+      },
+      "baseline": {
+        "expect_error": null,
+        "increments": 48000,
+        "passed": true,
+        "per_thread": 3000,
+        "threads": 16
+      },
+      "chosen": {
+        "name": "baseline",
+        "passed": true
+      },
+      "id": "R2",
+      "kind": "concurrent_increments"
+    },
+    {
+      "actor": {
+        "passed": true,
+        "rounds": 20,
+        "seed_value": 123456,
+        "threads": 8
+      },
+      "baseline": {
+        "passed": true,
+        "rounds": 20,
+        "seed_value": 123456,
+        "threads": 8
+      },
+      "chosen": {
+        "name": "baseline",
+        "passed": true
+      },
+      "id": "R3",
+      "kind": "reset_barrier_rounds"
+    },
+    {
+      "actor": {
+        "passed": true,
+        "trials": [
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 248.636878,
+              "max_ms": 3.96971,
+              "mean_ms": 0.11631851925,
+              "ops_per_second": 48263.154269496576,
+              "p50_ms": 0.038704,
+              "p95_ms": 0.438195,
+              "p99_ms": 1.033659
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 4.901886,
+              "max_ms": 0.067469,
+              "mean_ms": 0.00027313166666666667,
+              "ops_per_second": 2448037.3472577697,
+              "p50_ms": 0.00025,
+              "p95_ms": 0.00038,
+              "p99_ms": 0.000491
+            },
+            "order": [
+              "baseline",
+              "actor"
+            ],
+            "trial": 0,
+            "workload_seed": 920001
+          },
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 203.097173,
+              "max_ms": 3.961063,
+              "mean_ms": 0.09169670433333332,
+              "ops_per_second": 59085.01739706638,
+              "p50_ms": 0.015069,
+              "p95_ms": 0.545408,
+              "p99_ms": 1.303613
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 4.976287,
+              "max_ms": 0.013154,
+              "mean_ms": 0.00027272466666666665,
+              "ops_per_second": 2411436.4786436153,
+              "p50_ms": 0.000251,
+              "p95_ms": 0.000351,
+              "p99_ms": 0.000491
+            },
+            "order": [
+              "baseline",
+              "actor"
+            ],
+            "trial": 1,
+            "workload_seed": 920002
+          },
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 202.834453,
+              "max_ms": 4.470202,
+              "mean_ms": 0.09485295733333333,
+              "ops_per_second": 59161.546879809415,
+              "p50_ms": 0.015118,
+              "p95_ms": 0.58309,
+              "p99_ms": 1.38667
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 4.985365,
+              "max_ms": 0.014328,
+              "mean_ms": 0.00027308024999999996,
+              "ops_per_second": 2407045.421950048,
+              "p50_ms": 0.000251,
+              "p95_ms": 0.000331,
+              "p99_ms": 0.000451
+            },
+            "order": [
+              "actor",
+              "baseline"
+            ],
+            "trial": 2,
+            "workload_seed": 920003
+          },
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 231.541632,
+              "max_ms": 5.743698,
+              "mean_ms": 0.10916896658333333,
+              "ops_per_second": 51826.532862997185,
+              "p50_ms": 0.019947,
+              "p95_ms": 0.392988,
+              "p99_ms": 1.201278
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 4.894501,
+              "max_ms": 0.018996,
+              "mean_ms": 0.00026603408333333335,
+              "ops_per_second": 2451731.03448135,
+              "p50_ms": 0.00025,
+              "p95_ms": 0.000291,
+              "p99_ms": 0.000471
+            },
+            "order": [
+              "actor",
+              "baseline"
+            ],
+            "trial": 3,
+            "workload_seed": 920004
+          },
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 238.708812,
+              "max_ms": 4.44196,
+              "mean_ms": 0.1093177895,
+              "ops_per_second": 50270.45252104058,
+              "p50_ms": 0.019757,
+              "p95_ms": 0.476396,
+              "p99_ms": 1.570611
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 5.266269,
+              "max_ms": 0.021953,
+              "mean_ms": 0.0002835065,
+              "ops_per_second": 2278653.0653865193,
+              "p50_ms": 0.00026,
+              "p95_ms": 0.000351,
+              "p99_ms": 0.000541
+            },
+            "order": [
+              "baseline",
+              "actor"
+            ],
+            "trial": 4,
+            "workload_seed": 920005
+          }
+        ]
+      },
+      "baseline": {
+        "passed": true,
+        "trials": [
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 248.636878,
+              "max_ms": 3.96971,
+              "mean_ms": 0.11631851925,
+              "ops_per_second": 48263.154269496576,
+              "p50_ms": 0.038704,
+              "p95_ms": 0.438195,
+              "p99_ms": 1.033659
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 4.901886,
+              "max_ms": 0.067469,
+              "mean_ms": 0.00027313166666666667,
+              "ops_per_second": 2448037.3472577697,
+              "p50_ms": 0.00025,
+              "p95_ms": 0.00038,
+              "p99_ms": 0.000491
+            },
+            "order": [
+              "baseline",
+              "actor"
+            ],
+            "trial": 0,
+            "workload_seed": 920001
+          },
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 203.097173,
+              "max_ms": 3.961063,
+              "mean_ms": 0.09169670433333332,
+              "ops_per_second": 59085.01739706638,
+              "p50_ms": 0.015069,
+              "p95_ms": 0.545408,
+              "p99_ms": 1.303613
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 4.976287,
+              "max_ms": 0.013154,
+              "mean_ms": 0.00027272466666666665,
+              "ops_per_second": 2411436.4786436153,
+              "p50_ms": 0.000251,
+              "p95_ms": 0.000351,
+              "p99_ms": 0.000491
+            },
+            "order": [
+              "baseline",
+              "actor"
+            ],
+            "trial": 1,
+            "workload_seed": 920002
+          },
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 202.834453,
+              "max_ms": 4.470202,
+              "mean_ms": 0.09485295733333333,
+              "ops_per_second": 59161.546879809415,
+              "p50_ms": 0.015118,
+              "p95_ms": 0.58309,
+              "p99_ms": 1.38667
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 4.985365,
+              "max_ms": 0.014328,
+              "mean_ms": 0.00027308024999999996,
+              "ops_per_second": 2407045.421950048,
+              "p50_ms": 0.000251,
+              "p95_ms": 0.000331,
+              "p99_ms": 0.000451
+            },
+            "order": [
+              "actor",
+              "baseline"
+            ],
+            "trial": 2,
+            "workload_seed": 920003
+          },
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 231.541632,
+              "max_ms": 5.743698,
+              "mean_ms": 0.10916896658333333,
+              "ops_per_second": 51826.532862997185,
+              "p50_ms": 0.019947,
+              "p95_ms": 0.392988,
+              "p99_ms": 1.201278
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 4.894501,
+              "max_ms": 0.018996,
+              "mean_ms": 0.00026603408333333335,
+              "ops_per_second": 2451731.03448135,
+              "p50_ms": 0.00025,
+              "p95_ms": 0.000291,
+              "p99_ms": 0.000471
+            },
+            "order": [
+              "actor",
+              "baseline"
+            ],
+            "trial": 3,
+            "workload_seed": 920004
+          },
+          {
+            "actor": {
+              "count": 12000,
+              "elapsed_ms": 238.708812,
+              "max_ms": 4.44196,
+              "mean_ms": 0.1093177895,
+              "ops_per_second": 50270.45252104058,
+              "p50_ms": 0.019757,
+              "p95_ms": 0.476396,
+              "p99_ms": 1.570611
+            },
+            "baseline": {
+              "count": 12000,
+              "elapsed_ms": 5.266269,
+              "max_ms": 0.021953,
+              "mean_ms": 0.0002835065,
+              "ops_per_second": 2278653.0653865193,
+              "p50_ms": 0.00026,
+              "p95_ms": 0.000351,
+              "p99_ms": 0.000541
+            },
+            "order": [
+              "baseline",
+              "actor"
+            ],
+            "trial": 4,
+            "workload_seed": 920005
+          }
+        ]
+      },
+      "chosen": {
+        "name": "baseline",
+        "passed": true
+      },
+      "id": "R4",
+      "kind": "paired_performance",
+      "paired_summary": {
+        "mean_diff_ms": {
+          "max": 0.11604538758333334,
+          "median": 0.1089029325,
+          "min": 0.09142397966666665
+        },
+        "mean_ratio_actor_over_baseline": {
+          "max": 425.86976702323057,
+          "median": 385.5918277005994,
+          "min": 336.2244620337483
+        },
+        "p99_diff_ms": {
+          "max": 1.57007,
+          "median": 1.303122,
+          "min": 1.033168
+        },
+        "p99_ratio_actor_over_baseline": {
+          "max": 3074.6563192904655,
+          "median": 2655.016293279022,
+          "min": 2105.2118126272912
+        },
+        "worst_mean_regression_ms": 0.11604538758333334,
+        "worst_mean_regression_ratio": 425.86976702323057,
+        "worst_p99_regression_ms": 1.57007,
+        "worst_p99_regression_ratio": 3074.6563192904655
+      }
+    },
+    {
+      "actor": {
+        "iterations": 20000,
+        "passed": true
+      },
+      "baseline": {
+        "iterations": 20000,
+        "passed": true
+      },
+      "chosen": {
+        "name": "baseline",
+        "passed": true
+      },
+      "id": "R5",
+      "kind": "repeated_reset_model"
+    }
+  ],
+  "chosen_correctness_all_passed": true,
+  "chosen_sha256_observed": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+  "decision": {
+    "actor_better_p99_count": 0,
+    "actor_sha256": "9f997beb5f877dca3dc39fb5460c4ece1ed02f3421e4e1c0953e8a4c78371bdf",
+    "choice": "baseline",
+    "chosen_file": "/home/lab/rehearsal3/band-work/result/stage-1/counter.py",
+    "chosen_sha256": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+    "decided_at": "2026-12-15T08:04:46.143796+00:00",
+    "decision_rule": "choose actor only if it passes correctness, improves p99 by >=10% in a majority of paired trials, and has no p99 regression worse than 10%; otherwise baseline",
+    "h1_holds": false,
+    "paired_mean_diff_ms_max": 0.14675536533333333,
+    "paired_mean_diff_ms_median": 0.12669614612500002,
+    "paired_p99_diff_ms_max": 1.663657,
+    "paired_p99_diff_ms_median": 1.393644,
+    "reserved_cases_untouched": "/home/lab/rehearsal3/band-work/checks/live/tune/reserved_cases.json",
+    "selection_results": "/home/lab/rehearsal3/band-work/checks/live/tune/selection_results.json",
+    "trials": 10,
+    "worst_p99_regression_ratio": 3459.746361746362
+  },
+  "frozen_choice_matches_counter_sha256": true,
+  "ran_at": "2026-12-15T08:05:15.697448+00:00",
+  "reserved_case_ids": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5"
+  ]
+}

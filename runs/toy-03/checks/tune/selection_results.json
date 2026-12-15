@@ -1,0 +1,404 @@
+{
+  "actor_better_p99_count": 0,
+  "candidate_files": {
+    "actor": "/home/lab/rehearsal3/band-work/checks/live/tune/alt_actor.py",
+    "actor_sha256": "9f997beb5f877dca3dc39fb5460c4ece1ed02f3421e4e1c0953e8a4c78371bdf",
+    "baseline": "/home/lab/rehearsal3/band-work/result/stage-1/counter.py",
+    "baseline_sha256": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6"
+  },
+  "correctness": {
+    "actor": {
+      "checks": {
+        "concurrent_increments": {
+          "expect_error": null,
+          "increments": 8000,
+          "passed": true,
+          "per_thread": 1000,
+          "threads": 8
+        },
+        "repeated_reset_model": {
+          "iterations": 2000,
+          "passed": true
+        },
+        "reset_barrier_rounds": {
+          "passed": true,
+          "rounds": 5,
+          "seed_value": 1000000,
+          "threads": 4
+        },
+        "sequential_model": {
+          "operations": 2000,
+          "passed": true
+        }
+      },
+      "implementation": "actor_counter",
+      "passed": true
+    },
+    "baseline": {
+      "checks": {
+        "concurrent_increments": {
+          "expect_error": null,
+          "increments": 8000,
+          "passed": true,
+          "per_thread": 1000,
+          "threads": 8
+        },
+        "repeated_reset_model": {
+          "iterations": 2000,
+          "passed": true
+        },
+        "reset_barrier_rounds": {
+          "passed": true,
+          "rounds": 5,
+          "seed_value": 1000000,
+          "threads": 4
+        },
+        "sequential_model": {
+          "operations": 2000,
+          "passed": true
+        }
+      },
+      "implementation": "baseline_counter",
+      "passed": true
+    }
+  },
+  "h1_holds": false,
+  "hypothesis_H1": "actor reduces p99 by >=10% in a majority of paired trials with no p99 regression worse than 10%",
+  "measured_at": "2026-12-15T08:04:46.143120+00:00",
+  "paired_summary": {
+    "mean_diff_ms": {
+      "max": 0.14675536533333333,
+      "median": 0.12669614612500002,
+      "min": 0.12096811558333333
+    },
+    "mean_ratio_actor_over_baseline": {
+      "max": 511.9946546284094,
+      "median": 455.521049349054,
+      "min": 438.0024533227629
+    },
+    "p99_diff_ms": {
+      "max": 1.663657,
+      "median": 1.393644,
+      "min": 0.843557
+    },
+    "p99_ratio_actor_over_baseline": {
+      "max": 3459.746361746362,
+      "median": 3091.119733924612,
+      "min": 1452.9053356282272
+    },
+    "worst_mean_regression_ms": 0.14675536533333333,
+    "worst_mean_regression_ratio": 511.9946546284094,
+    "worst_p99_regression_ms": 1.663657,
+    "worst_p99_regression_ratio": 3459.746361746362
+  },
+  "protocol": "/home/lab/rehearsal3/band-work/checks/live/tune/PROTOCOL.md",
+  "trials": [
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 218.703172,
+        "max_ms": 2.996786,
+        "mean_ms": 0.13793086291666667,
+        "ops_per_second": 54868.8886871746,
+        "p50_ms": 0.10537,
+        "p95_ms": 0.406374,
+        "p99_ms": 0.844138
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.588532,
+        "max_ms": 0.037372,
+        "mean_ms": 0.0002989655,
+        "ops_per_second": 2147254.4131446327,
+        "p50_ms": 0.000261,
+        "p95_ms": 0.000481,
+        "p99_ms": 0.000581
+      },
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 0,
+      "workload_seed": 1000
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 204.322667,
+        "max_ms": 3.374937,
+        "mean_ms": 0.12724444000000001,
+        "ops_per_second": 58730.63510863432,
+        "p50_ms": 0.015108,
+        "p95_ms": 0.805094,
+        "p99_ms": 1.367634
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.028486,
+        "max_ms": 0.026551,
+        "mean_ms": 0.0002708145833333334,
+        "ops_per_second": 2386404.1781164347,
+        "p50_ms": 0.00025,
+        "p95_ms": 0.000341,
+        "p99_ms": 0.000421
+      },
+      "order": [
+        "actor",
+        "baseline"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 1,
+      "workload_seed": 1001
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 212.146876,
+        "max_ms": 3.144809,
+        "mean_ms": 0.13233438058333336,
+        "ops_per_second": 56564.585000063824,
+        "p50_ms": 0.015219,
+        "p95_ms": 0.722256,
+        "p99_ms": 1.457204
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 4.907596,
+        "max_ms": 0.037351,
+        "mean_ms": 0.00026037675000000003,
+        "ops_per_second": 2445189.0497913845,
+        "p50_ms": 0.00025,
+        "p95_ms": 0.00029,
+        "p99_ms": 0.000441
+      },
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 2,
+      "workload_seed": 1002
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 208.065093,
+        "max_ms": 4.261926,
+        "mean_ms": 0.12670042266666667,
+        "ops_per_second": 57674.25869941576,
+        "p50_ms": 0.015259,
+        "p95_ms": 0.669454,
+        "p99_ms": 1.458206
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.342224,
+        "max_ms": 0.021151,
+        "mean_ms": 0.00028175583333333334,
+        "ops_per_second": 2246255.4920946783,
+        "p50_ms": 0.000261,
+        "p95_ms": 0.000341,
+        "p99_ms": 0.000541
+      },
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 3,
+      "workload_seed": 1003
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 203.058217,
+        "max_ms": 4.094648,
+        "mean_ms": 0.12323516708333333,
+        "ops_per_second": 59096.35264846238,
+        "p50_ms": 0.015198,
+        "p95_ms": 0.698191,
+        "p99_ms": 1.451354
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.311566,
+        "max_ms": 0.021291,
+        "mean_ms": 0.00027542941666666666,
+        "ops_per_second": 2259220.726994638,
+        "p50_ms": 0.00025,
+        "p95_ms": 0.000351,
+        "p99_ms": 0.000481
+      },
+      "order": [
+        "actor",
+        "baseline"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 4,
+      "workload_seed": 1004
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 229.227644,
+        "max_ms": 3.417448,
+        "mean_ms": 0.14704256083333334,
+        "ops_per_second": 52349.7070013074,
+        "p50_ms": 0.030799,
+        "p95_ms": 0.561459,
+        "p99_ms": 1.247737
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.466079,
+        "max_ms": 0.040197,
+        "mean_ms": 0.00028719549999999997,
+        "ops_per_second": 2195357.9521993734,
+        "p50_ms": 0.00026,
+        "p95_ms": 0.000341,
+        "p99_ms": 0.000511
+      },
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 5,
+      "workload_seed": 1005
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 210.129874,
+        "max_ms": 3.183012,
+        "mean_ms": 0.13054879958333332,
+        "ops_per_second": 57107.539121257934,
+        "p50_ms": 0.015249,
+        "p95_ms": 0.715692,
+        "p99_ms": 1.369298
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.07281,
+        "max_ms": 0.0213,
+        "mean_ms": 0.00026517866666666667,
+        "ops_per_second": 2365552.819837526,
+        "p50_ms": 0.00025,
+        "p95_ms": 0.000331,
+        "p99_ms": 0.000451
+      },
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 6,
+      "workload_seed": 1006
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 200.363036,
+        "max_ms": 5.221965,
+        "mean_ms": 0.12124207125,
+        "ops_per_second": 59891.28653450829,
+        "p50_ms": 0.01504,
+        "p95_ms": 0.778543,
+        "p99_ms": 1.664138
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.159345,
+        "max_ms": 0.027352,
+        "mean_ms": 0.0002739556666666667,
+        "ops_per_second": 2325876.6374413804,
+        "p50_ms": 0.000251,
+        "p95_ms": 0.00033,
+        "p99_ms": 0.000481
+      },
+      "order": [
+        "actor",
+        "baseline"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 7,
+      "workload_seed": 1007
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 201.946421,
+        "max_ms": 4.777469,
+        "mean_ms": 0.12412602625,
+        "ops_per_second": 59421.701759200776,
+        "p50_ms": 0.0151,
+        "p95_ms": 0.703359,
+        "p99_ms": 1.418892
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.385746,
+        "max_ms": 0.021221,
+        "mean_ms": 0.00028339116666666666,
+        "ops_per_second": 2228103.590477531,
+        "p50_ms": 0.00027,
+        "p95_ms": 0.00034,
+        "p99_ms": 0.000451
+      },
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 8,
+      "workload_seed": 1008
+    },
+    {
+      "actor": {
+        "count": 12000,
+        "elapsed_ms": 199.989164,
+        "max_ms": 3.398704,
+        "mean_ms": 0.12317445983333333,
+        "ops_per_second": 60003.25097613789,
+        "p50_ms": 0.015059,
+        "p95_ms": 0.747713,
+        "p99_ms": 1.359198
+      },
+      "baseline": {
+        "count": 12000,
+        "elapsed_ms": 5.323206,
+        "max_ms": 0.02155,
+        "mean_ms": 0.0002785698333333333,
+        "ops_per_second": 2254280.597068759,
+        "p50_ms": 0.000261,
+        "p95_ms": 0.000331,
+        "p99_ms": 0.00043
+      },
+      "order": [
+        "actor",
+        "baseline"
+      ],
+      "per_thread": 1500,
+      "threads": 8,
+      "trial": 9,
+      "workload_seed": 1009
+    }
+  ],
+  "workload": {
+    "operation_mix": "75% increment, 15% get, 10% reset",
+    "order_rng_seed": 515151,
+    "per_thread": 1500,
+    "threads": 8,
+    "trial_count": 10
+  }
+}

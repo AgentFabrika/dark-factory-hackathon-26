@@ -1,0 +1,29 @@
+{
+  "alternative_valid": false,
+  "choice": "baseline",
+  "chosen_sha256": "895dcae200d61114d72ee4de7cf444c7f52134f6170dbd0a5974e3a117859ae0",
+  "decided_at": "2026-12-15T09:04:50.681892+00:00",
+  "decision_rule": "choose split alternative only if it passes all dev and paired correctness and has no positive latency regression; otherwise keep atomic single-lock baseline",
+  "h1_holds": false,
+  "metadata": {
+    "alternative_class": "NaiveCounter",
+    "alternative_file_sha256": "74c304183887ed7f3125c354d79f0964960cc77933123dac6ce32b90907cb55e",
+    "baseline_class": "Counter",
+    "baseline_file_sha256": "895dcae200d61114d72ee4de7cf444c7f52134f6170dbd0a5974e3a117859ae0"
+  },
+  "paired_summary": {
+    "alternative_duplicate_trials": 1,
+    "alternative_lost_amount_trials": 8,
+    "alternative_passed_count": 0,
+    "baseline_passed_count": 8,
+    "latency_improvement_ms": {
+      "max": -0.5357500012905803,
+      "median": -0.7329300005949335,
+      "min": -3.0743860006623436
+    },
+    "trials": 8,
+    "worst_latency_regression_ms": 3.0743860006623436
+  },
+  "reserved_cases_untouched": "/home/lab/rehearsal3/band-work/checks/live/tune/stage4-measure/reserved_cases.json",
+  "selection_results": "/home/lab/rehearsal3/band-work/checks/live/tune/stage4-measure/selection_results.json"
+}

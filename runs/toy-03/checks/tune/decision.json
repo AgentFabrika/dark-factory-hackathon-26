@@ -1,0 +1,18 @@
+{
+  "actor_better_p99_count": 0,
+  "actor_sha256": "9f997beb5f877dca3dc39fb5460c4ece1ed02f3421e4e1c0953e8a4c78371bdf",
+  "choice": "baseline",
+  "chosen_file": "/home/lab/rehearsal3/band-work/result/stage-1/counter.py",
+  "chosen_sha256": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+  "decided_at": "2026-12-15T08:04:46.143796+00:00",
+  "decision_rule": "choose actor only if it passes correctness, improves p99 by >=10% in a majority of paired trials, and has no p99 regression worse than 10%; otherwise baseline",
+  "h1_holds": false,
+  "paired_mean_diff_ms_max": 0.14675536533333333,
+  "paired_mean_diff_ms_median": 0.12669614612500002,
+  "paired_p99_diff_ms_max": 1.663657,
+  "paired_p99_diff_ms_median": 1.393644,
+  "reserved_cases_untouched": "/home/lab/rehearsal3/band-work/checks/live/tune/reserved_cases.json",
+  "selection_results": "/home/lab/rehearsal3/band-work/checks/live/tune/selection_results.json",
+  "trials": 10,
+  "worst_p99_regression_ratio": 3459.746361746362
+}

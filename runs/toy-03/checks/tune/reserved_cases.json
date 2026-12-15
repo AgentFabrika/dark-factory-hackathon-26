@@ -1,0 +1,38 @@
+{
+  "note": "Reserved before selection measurement; do not inspect outcomes until decision.json is written.",
+  "cases": [
+    {
+      "id": "R1",
+      "kind": "sequential_model",
+      "seed": 910001,
+      "operations": 6000
+    },
+    {
+      "id": "R2",
+      "kind": "concurrent_increments",
+      "threads": 16,
+      "per_thread": 3000
+    },
+    {
+      "id": "R3",
+      "kind": "reset_barrier_rounds",
+      "threads": 8,
+      "rounds": 20,
+      "seed_value": 123456
+    },
+    {
+      "id": "R4",
+      "kind": "paired_performance",
+      "threads": 6,
+      "per_thread": 2000,
+      "trials": 5,
+      "workload_seed": 920001
+    },
+    {
+      "id": "R5",
+      "kind": "repeated_reset_model",
+      "iterations": 20000,
+      "seed": 930001
+    }
+  ]
+}

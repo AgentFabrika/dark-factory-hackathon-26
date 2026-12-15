@@ -1,0 +1,284 @@
+{
+  "correctness_passed": {
+    "actor": true,
+    "baseline": true
+  },
+  "paired_summary": {
+    "mean_diff_ms": {
+      "max": 0.14675536533333333,
+      "median": 0.12669614612500002,
+      "min": 0.12096811558333333
+    },
+    "mean_ratio_actor_over_baseline": {
+      "max": 511.9946546284094,
+      "median": 455.521049349054,
+      "min": 438.0024533227629
+    },
+    "p99_diff_ms": {
+      "max": 1.663657,
+      "median": 1.393644,
+      "min": 0.843557
+    },
+    "p99_ratio_actor_over_baseline": {
+      "max": 3459.746361746362,
+      "median": 3091.119733924612,
+      "min": 1452.9053356282272
+    },
+    "worst_mean_regression_ms": 0.14675536533333333,
+    "worst_mean_regression_ratio": 511.9946546284094,
+    "worst_p99_regression_ms": 1.663657,
+    "worst_p99_regression_ratio": 3459.746361746362
+  },
+  "trials": [
+    {
+      "trial": 0,
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0005,
+        "p99_ms": 0.0006,
+        "max_ms": 0.0374,
+        "elapsed_ms": 5.5885,
+        "ops_per_second": 2147254.4131
+      },
+      "actor": {
+        "mean_ms": 0.1379,
+        "p50_ms": 0.1054,
+        "p95_ms": 0.4064,
+        "p99_ms": 0.8441,
+        "max_ms": 2.9968,
+        "elapsed_ms": 218.7032,
+        "ops_per_second": 54868.8887
+      }
+    },
+    {
+      "trial": 1,
+      "order": [
+        "actor",
+        "baseline"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0003,
+        "p99_ms": 0.0004,
+        "max_ms": 0.0266,
+        "elapsed_ms": 5.0285,
+        "ops_per_second": 2386404.1781
+      },
+      "actor": {
+        "mean_ms": 0.1272,
+        "p50_ms": 0.0151,
+        "p95_ms": 0.8051,
+        "p99_ms": 1.3676,
+        "max_ms": 3.3749,
+        "elapsed_ms": 204.3227,
+        "ops_per_second": 58730.6351
+      }
+    },
+    {
+      "trial": 2,
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0003,
+        "p99_ms": 0.0004,
+        "max_ms": 0.0374,
+        "elapsed_ms": 4.9076,
+        "ops_per_second": 2445189.0498
+      },
+      "actor": {
+        "mean_ms": 0.1323,
+        "p50_ms": 0.0152,
+        "p95_ms": 0.7223,
+        "p99_ms": 1.4572,
+        "max_ms": 3.1448,
+        "elapsed_ms": 212.1469,
+        "ops_per_second": 56564.585
+      }
+    },
+    {
+      "trial": 3,
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0003,
+        "p99_ms": 0.0005,
+        "max_ms": 0.0212,
+        "elapsed_ms": 5.3422,
+        "ops_per_second": 2246255.4921
+      },
+      "actor": {
+        "mean_ms": 0.1267,
+        "p50_ms": 0.0153,
+        "p95_ms": 0.6695,
+        "p99_ms": 1.4582,
+        "max_ms": 4.2619,
+        "elapsed_ms": 208.0651,
+        "ops_per_second": 57674.2587
+      }
+    },
+    {
+      "trial": 4,
+      "order": [
+        "actor",
+        "baseline"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0004,
+        "p99_ms": 0.0005,
+        "max_ms": 0.0213,
+        "elapsed_ms": 5.3116,
+        "ops_per_second": 2259220.727
+      },
+      "actor": {
+        "mean_ms": 0.1232,
+        "p50_ms": 0.0152,
+        "p95_ms": 0.6982,
+        "p99_ms": 1.4514,
+        "max_ms": 4.0946,
+        "elapsed_ms": 203.0582,
+        "ops_per_second": 59096.3526
+      }
+    },
+    {
+      "trial": 5,
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0003,
+        "p99_ms": 0.0005,
+        "max_ms": 0.0402,
+        "elapsed_ms": 5.4661,
+        "ops_per_second": 2195357.9522
+      },
+      "actor": {
+        "mean_ms": 0.147,
+        "p50_ms": 0.0308,
+        "p95_ms": 0.5615,
+        "p99_ms": 1.2477,
+        "max_ms": 3.4174,
+        "elapsed_ms": 229.2276,
+        "ops_per_second": 52349.707
+      }
+    },
+    {
+      "trial": 6,
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0003,
+        "p99_ms": 0.0005,
+        "max_ms": 0.0213,
+        "elapsed_ms": 5.0728,
+        "ops_per_second": 2365552.8198
+      },
+      "actor": {
+        "mean_ms": 0.1305,
+        "p50_ms": 0.0152,
+        "p95_ms": 0.7157,
+        "p99_ms": 1.3693,
+        "max_ms": 3.183,
+        "elapsed_ms": 210.1299,
+        "ops_per_second": 57107.5391
+      }
+    },
+    {
+      "trial": 7,
+      "order": [
+        "actor",
+        "baseline"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0003,
+        "p99_ms": 0.0005,
+        "max_ms": 0.0274,
+        "elapsed_ms": 5.1593,
+        "ops_per_second": 2325876.6374
+      },
+      "actor": {
+        "mean_ms": 0.1212,
+        "p50_ms": 0.015,
+        "p95_ms": 0.7785,
+        "p99_ms": 1.6641,
+        "max_ms": 5.222,
+        "elapsed_ms": 200.363,
+        "ops_per_second": 59891.2865
+      }
+    },
+    {
+      "trial": 8,
+      "order": [
+        "baseline",
+        "actor"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0003,
+        "p99_ms": 0.0005,
+        "max_ms": 0.0212,
+        "elapsed_ms": 5.3857,
+        "ops_per_second": 2228103.5905
+      },
+      "actor": {
+        "mean_ms": 0.1241,
+        "p50_ms": 0.0151,
+        "p95_ms": 0.7034,
+        "p99_ms": 1.4189,
+        "max_ms": 4.7775,
+        "elapsed_ms": 201.9464,
+        "ops_per_second": 59421.7018
+      }
+    },
+    {
+      "trial": 9,
+      "order": [
+        "actor",
+        "baseline"
+      ],
+      "baseline": {
+        "mean_ms": 0.0003,
+        "p50_ms": 0.0003,
+        "p95_ms": 0.0003,
+        "p99_ms": 0.0004,
+        "max_ms": 0.0215,
+        "elapsed_ms": 5.3232,
+        "ops_per_second": 2254280.5971
+      },
+      "actor": {
+        "mean_ms": 0.1232,
+        "p50_ms": 0.0151,
+        "p95_ms": 0.7477,
+        "p99_ms": 1.3592,
+        "max_ms": 3.3987,
+        "elapsed_ms": 199.9892,
+        "ops_per_second": 60003.251
+      }
+    }
+  ]
+}
