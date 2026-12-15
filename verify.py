@@ -61,7 +61,54 @@ def metrics():
     print("Horizon HTTP parity:", sum(x["calls"] for x in http), "requests")
 
 
+def dev31():
+    from experiments.bench.compare_exposure import ORIGINAL, SEEDS, load, scores
+
+    bench = Path("experiments/bench")
+    data = bench / "results"
+    src = str(bench / "dev31/stage-1")
+    git = ["git", "--no-optional-locks"]
+    tree = subprocess.check_output(git + ["rev-parse", "HEAD:" + src], text=True).strip()
+    need(tree == "f97a61f4264dc813330661431e492f220c1b612d", "dev31 snapshot")
+    subprocess.run(git + ["diff", "--quiet", "HEAD", "--", src], check=True)
+    with open("experiments/ascent/Exposure-72.csv", newline="") as f:
+        start = {int(r["seed"]): int(r["start_loss"]) for r in csv.DictReader(f)
+                 if r["panel"] == "fresh_http"}
+    need(set(start) == SEEDS, "starting scores")
+    old = load([ORIGINAL])
+    trial = load([data / "exposure-d2d8e2b-340001.jsonl"])
+    for rows in (old, trial):
+        points, bad = scores(rows, start)
+        need(not bad, f"incomplete HTTP record {bad}")
+        print("Dev 3.1 / HTTP", round(mean(points.values()), 3), sum(r["calls"] for r in rows.values()))
+    with (data / "factorial-eee2730.csv").open(newline="") as f:
+        panel = list(csv.DictReader(f))
+    need(len(panel) == 12 and {int(x["seed"]) for x in panel} == SEEDS, "diagnostic panel")
+    for row in panel:
+        s = int(row["seed"])
+        need(int(row["start_loss"]) == start[s]
+             and int(row["diagnose-original"]) == trial[s]["loss"]
+             and int(row["old_loss"]) == int(row["ties-one-day"]) == old[s]["loss"], "parity")
+    with (data / "holdout-d2d8e2b.csv").open(newline="") as f:
+        fresh = list(csv.DictReader(f))
+    need(len(fresh) == 12 and {int(r["seed"]) for r in fresh} == set(range(761291,761303)), "holdout")
+    need(all(0 <= int(r["old"]) == int(r["ties-one-day"]) < int(r["original"]) < int(r["starting"])
+             for r in fresh), "holdout comparison")
+    for policy in ("original", "ties-one-day"):
+        points = [round(100*max(0, 1-int(r[policy])/int(r["starting"])), 1) for r in fresh]
+        print(f"Dev 3.1 / offline {policy} {mean(points):.3f}")
+    with (data / "transport-d2d8e2b.csv").open(newline="") as f:
+        pairs = list(csv.DictReader(f))
+    need(len(pairs) == 3 and {int(x["seed"]) for x in pairs} == {340001,340003,340009}, "transport")
+    need(all(int(r["loss"]) == trial[int(r["seed"])]["loss"]
+             and int(r["calls"]) == trial[int(r["seed"])]["calls"]
+             and 0 < float(r["nodelay_s"]) < float(r["original_s"]) for r in pairs), "transport parity")
+    print("Dev 3.1 / three paired times", *[round(sum(float(r[k]) for r in pairs), 3)
+                                            for k in ("original_s", "nodelay_s")])
+
+
 if __name__ == "__main__":
     os.chdir(ROOT)
     reports()
     metrics()
+    dev31()

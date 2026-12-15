@@ -12,6 +12,7 @@ Karşılaştırma birimi tek bir dünya. Bir politikayı değiştirirken aynı d
 | [ascent](ascent/README.md) | v4 için katsayı araması, v4+ için küçük sınıflandırıcı, C++ hızlandırıcı ve iyimser sınır | [36 eski + 36 yeni karşılaştırma](ascent/Exposure-72.csv) |
 | [horizon](horizon/README.md) | Dönem uzunluğu ve yük değişimlerine duyarlılık. 90. günden sonra dönem sonu etkisini kaldırma | [24 geliştirme örneği](horizon/shifts.csv) · [12 ayrı kontrol](horizon/holdout.csv) |
 | [bench](bench) | Ayrı konteynerlerde yerel HTTP ölçümleri, hata satırları dahil | [Ölçüm kayıtları](bench/results) · [Dış projelerin sürümleri](frontier/repos.json) |
+| [Dev 3.1](bench/dev31/README.md) | Yeni oda, iki servisin HTTP karşılaştırması ve karar düzeyinde 12 yeni dünya | [Kararlar](bench/results/factorial-eee2730.csv) · [Süre](bench/results/transport-d2d8e2b.csv) |
 
 ## Deney yapmak
 

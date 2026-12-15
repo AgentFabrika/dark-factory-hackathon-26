@@ -1,0 +1,4 @@
+{"close": false, "n": 50, "median_ms": 0.415, "peak_ms": 0.598}
+{"close": true, "n": 50, "median_ms": 0.535, "peak_ms": 0.822}
+{"close": false, "n": 50, "median_ms": 0.452, "peak_ms": 1.866}
+{"close": true, "n": 50, "median_ms": 0.568, "peak_ms": 0.758}

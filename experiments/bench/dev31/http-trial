@@ -1,0 +1,33 @@
+#!/bin/bash
+# Reuse the same server limits, local client and pinned image as the first run.
+set -euo pipefail
+cd "$(dirname "$0")"
+[[ $# -gt 0 ]]
+probe=0
+if [[ $1 = --probe && $# = 1 ]]; then probe=1; shift; fi
+app=${APP_DIR:-$PWD/stage-1}
+test -f "${JUDGE_DIR:-$PWD/../judge}/score.py"
+test -f "$app/exposure/server.py"
+if find "$app" -type l |grep -q .;then exit 2;fi
+for seed in "$@";do [[ $seed =~ ^[0-9]+$ ]] || exit 2;done
+image=${PYTHON_IMAGE:-sha256:dd29372629eeba2dd003fd9e9d35a5b8236c44727875a0364254b5127af88e65}
+opt=(--read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --cpus 2 --memory 3g --memory-swap 3g --user 10001:10001 --log-driver none --workdir /app)
+id=$(docker run -d --network none "${opt[@]}" --tmpfs /data:size=256m,uid=10001,gid=10001,noexec,nosuid --tmpfs /tmp:size=64m,noexec,nosuid -e PORT=8080 -e EXPOSURE_DB=/data/exposure.sqlite3 -v "$app:/app:ro" "$image" python -B -u -m exposure.server)
+trap 'docker rm -f "$id" >/dev/null' EXIT
+if (( probe ));then
+    timeout 22 docker run -i --rm --network "container:$id" "${opt[@]}" -v "${JUDGE_DIR:-$PWD/../judge}:/app:ro" "$image" python -B - <<'PY'
+import httpx,time,statistics,json
+for close in [False,True,False,True]:
+ with httpx.Client(base_url='http://127.0.0.1:8080',timeout=2,headers={'Connection':'close'} if close else {}) as h:
+    assert h.get('/health').status_code==200
+    times=[]
+    for i in range(50):
+        start=time.perf_counter()
+        r=h.get('/health')
+        times.append((time.perf_counter()-start)*1000)
+        assert r.status_code==200
+    print(json.dumps(dict(close=close,n=len(times),median_ms=round(statistics.median(times),3),peak_ms=round(max(times),3))))
+PY
+else
+    timeout 330 docker run --rm -e CLOSE="${CLOSE:-1}" --network "container:$id" "${opt[@]}" -v "${JUDGE_DIR:-$PWD/../judge}:/app:ro" "$image" python -B /app/score.py "$@"
+fi
