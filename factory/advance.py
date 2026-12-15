@@ -1,0 +1,464 @@
+"""Foreground tool for the coordinator in a fresh rehearsal. Default is read-only."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+ROLES = ("MLFlow", "MLCore", "MLTune", "MLProof")
+AUTHORS = dict(
+    BUILD="MLCore",
+    MEASURE="MLTune",
+    ACCEPT="MLProof",
+    REJECT="MLProof",
+    CLOSE="MLFlow",
+    PART="MLFlow",
+    STOP="MLFlow",
+)
+SHA = r"[0-9a-f]{40}"
+MARK = re.compile(
+    r"^V3 (BUILD|MEASURE|ACCEPT|REJECT|CLOSE|STOP) ([1-4]) (" + SHA + r")$"
+)
+PART = re.compile(r"^V3 PART ([1-4]) ([1-9][0-9]*)/([1-9][0-9]*) ([0-9a-f]{64})$")
+TAG = re.compile(r"@\[\[[0-9a-f-]+\]\]")
+
+
+def need(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def command(*args, cwd=None):
+    p = subprocess.run(
+        args,
+        cwd=cwd,
+        capture_output=True,
+        timeout=30,
+        env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+    )
+    if p.returncode and args[:2] == ("band", "send"):
+        # Never expose raw transport output or attempt an ambiguous resend.
+        raise ValueError("BAND send failed, reconcile the pending intent before continuing")
+    need(p.returncode == 0, f"{args[0]} read failed")
+    return p.stdout.decode().strip()
+
+
+def digest(body):
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def check_report(r, n, sha, track="exposure"):
+    # The organizer CLI serializes stage identifiers as strings.
+    need(
+        (r["revision"], r["claimed_stage"], r["mode"], r["state"])
+        == (sha, str(n), "isolated", "completed")
+        and track in ("exposure", "toy") and r.get("track") == track
+        and r.get("schema_version") == 2,
+        "report identity or state mismatch",
+    )
+    need(
+        r["implementation_stage"] == str(n)
+        and r["overshoot"] is None
+        and r.get("share") == 1.0
+        and set(r["stages"]) == set(r["checks"]) == {str(j) for j in range(1, n+1)},
+        "unexpected coverage",
+    )
+    for i in range(1, n + 1):
+        c = r["checks"][str(i)]
+        need(
+            r["stages"][str(i)] == "pass"
+            and type(c["collected"]) is type(c["passed"]) is int
+            and c["collected"] > 0
+            and c["passed"] == c["collected"]
+            and all(
+                c.get(k) == 0
+                for k in (
+                    "failed",
+                    "errors",
+                    "skipped",
+                    "leaks",
+                    "fabrications",
+                    "xfailed",
+                    "deselected",
+                )
+            ),
+            "required suite incomplete",
+        )
+    # A higher probe isn't a required suite.
+
+
+def proof(reports, n, sha, track="exposure"):
+    p = reports / f"{n}-{sha}" / "report.json"
+    need(
+        p.resolve().is_relative_to(reports.resolve()) and not p.is_symlink(),
+        "unsafe report",
+    )
+    check_report(json.loads(p.read_text()), n, sha, track)
+
+
+def gate(repo, reports, n, sha, frozen, track="exposure"):
+    def git(*args):
+        return command("git", *args, cwd=repo)
+
+    need(
+        git("rev-parse", "HEAD") == sha
+        and not git("status", "--porcelain", "--untracked-files=all"),
+        "working tree moved or dirty",
+    )
+    for i, old in frozen.items():
+        git("merge-base", "--is-ancestor", old, sha)
+        need(
+            git("rev-parse", f"{old}:stage-{i}")
+            == git("rev-parse", f"{sha}:stage-{i}"),
+            "earlier tree changed",
+        )
+    need(git("cat-file", "-t", f"{sha}:stage-{n}") == "tree", "no current tree")
+    need(
+        not any((repo / f"stage-{j}").exists() for j in range(n + 1, 5)),
+        "later folder already present",
+    )
+    proof(reports, n, sha, track)
+
+
+def index(messages, cfg):
+    """Only first-line, role-bound records count. Prose and quoted receipts cannot advance."""
+    ids = cfg["ids"]
+    by_id = {ids[r]: r for r in ROLES}
+    need(len(by_id) == 4 and all(by_id), "distinct agent IDs required")
+    events = []
+    humans = []
+    seen = {}
+    for m in sorted(messages, key=lambda x: x["inserted_at"]):
+        need(m["chat_id"] == cfg["room"], "foreign room")
+        signature = tuple(m.get(k) for k in (
+            "inserted_at", "sender_type", "sender_id", "message_type", "content", "mention_names"
+        ))
+        if m["id"] in seen:
+            need(seen[m["id"]] == signature, "conflicting copies of a message")
+            continue
+        seen[m["id"]] = signature
+        if m["message_type"] != "text":
+            continue
+        if m["sender_type"].lower() == "user":
+            humans.append(m)
+            continue
+        need(
+            m["sender_type"].lower() == "agent" and m["sender_id"] in by_id,
+            "unbound sender",
+        )
+        role = by_id[m["sender_id"]]
+        body = m["content"].strip()
+        if not body:
+            continue
+        first = body.splitlines()[0]
+        match = MARK.fullmatch(first) or PART.fullmatch(first)
+        if not match:
+            need(not first.startswith("V3 "), "malformed receipt")
+            continue
+        kind = "PART" if first.startswith("V3 PART ") else match[1]
+        need(AUTHORS[kind] == role, "wrong receipt owner")
+        recipients = set(m.get("mention_names") or {})
+        if kind == "PART":
+            need(recipients == {ids[r] for r in ROLES[1:]}, "missing recipient")
+            events.append((kind, int(match[1]), body))
+        else:
+            if role != "MLFlow":
+                need(
+                    ids["MLFlow"] in recipients
+                    and bool(TAG.sub("", body.partition("\n")[2]).strip()),
+                    "missing evidence or addressee",
+                )
+            events.append((kind, int(match[2]), match[3]))
+    need(
+        len(humans) == 1 and humans[0]["sender_id"] not in by_id,
+        "require exactly one owner dispatch",
+    )
+    original = humans[0]["content"].strip()
+    need(
+        humans[0]["inserted_at"] == min(m["inserted_at"] for m in messages if m["message_type"] == "text")
+        and (not cfg.get("owner") or humans[0]["sender_id"] == cfg["owner"])
+        and original.startswith("@[[" + ids["MLFlow"] + "]]")
+        and TAG.sub("", original, count=1).strip() == cfg["task"],
+        "wrong dispatch",
+    )
+    return events
+
+
+def recipients(cfg):
+    return " ".join("@[[" + cfg["ids"][r] + "]]" for r in ROLES[1:])
+
+
+def parts(cfg, n, read_spec):
+    task = cfg["task"] + "\n\n" + read_spec(n)
+    chunks = [task[i : i + 7200] for i in range(0, len(task), 7200)]
+    names = recipients(cfg)
+    return [
+        f"V3 PART {n} {i}/{len(chunks)} {digest(task)}\n{names}\n---\n{chunk}\n--- END"
+        for i, chunk in enumerate(chunks, 1)
+    ]
+
+
+def next_step(cfg, messages, head, verify, read_spec, verify_closed=None):
+    events = index(messages, cfg)
+    current = 1
+    for verb, stage, _ in events:
+        need(stage == current, "receipt outside the open stage")
+        if verb == "CLOSE":
+            current += 1
+        elif verb == "STOP":
+            return "STOP", None
+    frozen = {}
+    for n in range(1, 5):
+        # Never even open the next file until the prior close is visible.
+        if n > 1 and not any(i == n and k == "PART" for k, i, _ in events):
+            verify(n - 1, frozen[n - 1], {i: v for i, v in frozen.items() if i < n - 1})
+        expected = parts(cfg, n, read_spec)
+        sent = {}
+        # A late record about another commit cannot erase a newer vote.
+        votes = {}
+        closed = None
+        for kind, i, data in events:
+            if i != n:
+                continue
+            if kind == "PART":
+                need(not closed and not votes, "late assignment")
+                k = int(PART.fullmatch(data.splitlines()[0])[2])
+                need(
+                    k == len(sent) + 1
+                    and k <= len(expected)
+                    and expected[k - 1] == data,
+                    "duplicate or altered part",
+                )
+                sent[k] = data
+                continue
+            need(len(sent) == len(expected), "work before complete assignment")
+            need(not closed, "receipt after freeze")
+            record = votes.setdefault(data, set())
+            if kind == "CLOSE":
+                need(
+                    {"BUILD", "MEASURE", "ACCEPT"} <= record and "REJECT" not in record,
+                    "unsupported close",
+                )
+                if verify_closed:
+                    verify_closed(n, data)
+                closed = data
+            elif kind == "REJECT":
+                record.add(kind)
+            elif kind == "ACCEPT":
+                need(
+                    {"BUILD", "MEASURE"} <= record,
+                    "acceptance lacks matching handoffs",
+                )
+                record.add(kind)
+            else:
+                record.add(kind)
+        if closed:
+            frozen[n] = closed
+            if n == 4:
+                verify(n, closed, {k: v for k, v in frozen.items() if k < n})
+                return "DONE", None
+            continue
+        need(not any(i > n for _, i, _ in events), "out of order")
+        for j, body in enumerate(expected, 1):
+            if j not in sent:
+                if n > 1:
+                    verify(
+                        n - 1,
+                        frozen[n - 1],
+                        {i: v for i, v in frozen.items() if i < n - 1},
+                    )
+                return "ASSIGN", body
+        current_votes = votes.get(head, set())
+        if "REJECT" in current_votes:
+            return "REPAIR", None
+        if not {"BUILD", "MEASURE"} <= current_votes:
+            return "WAIT_AUTHORS", None
+        if "ACCEPT" not in current_votes:
+            return "WAIT_REVIEW", None
+        verify(n, head, frozen)
+        return (
+            "CLOSE",
+            f"V3 CLOSE {n} {head}\n{recipients(cfg)}\nIndependent acceptance and measurement received. Isolated suites passed. See the matching receipts for limits and risks.",
+        )
+    raise ValueError("invalid sequence")
+
+
+def history(room):
+    rows = []
+    cursors = set()
+    args = []
+    while True:
+        d = json.loads(
+            command("band", "room", "messages", room, "--type", "text", "--json", *args)
+        )
+        rows.extend(d["messages"])
+        if not d["has_more"]:
+            return rows
+        c = d["next_cursor"]
+        need(c and c not in cursors and len(cursors) < 200, "incomplete room history")
+        cursors.add(c)
+        args = ["--cursor", c]
+
+
+def publish(cfg, body):
+    need(body.splitlines()[1:2] == [recipients(cfg)], "missing direct recipients")
+    msg = body
+    for name in ROLES[1:]:
+        msg = msg.replace(
+            "@[[" + cfg["ids"][name] + "]]", "@" + cfg["handles"][name], 1
+        )
+    with tempfile.NamedTemporaryFile(mode="w", dir="/tmp", encoding="utf-8") as f:
+        f.write(msg)
+        f.flush()
+        command("band", "send", cfg["room"], "--body-file", f.name)
+
+
+def reconcile(cfg, read, decide, send, root, watch=0):
+    # The room proves delivery. A crash between the intent and the observed
+    # receipt is ambiguous, so do not resend on a timeout.
+    deadline = time.monotonic() + watch
+    root.mkdir(mode=0o700, exist_ok=True, parents=True)
+    with (root / "owner.lock").open("a") as fd:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        pending = root / "uncertain"
+        until = 0
+        while True:
+            messages = read()
+            if pending.exists():
+                key = pending.read_text().strip()
+                if any(
+                    m["sender_id"] == cfg["ids"]["MLFlow"]
+                    and m["chat_id"] == cfg["room"]
+                    and digest(m["content"].strip()) == key
+                    for m in messages
+                ):
+                    pending.unlink()
+                elif time.monotonic() < until:
+                    time.sleep(1)
+                    continue
+                else:
+                    return "UNCERTAIN"
+            action, body = decide(messages)
+            if body is None:
+                if action in ("WAIT_AUTHORS", "WAIT_REVIEW") and time.monotonic() < deadline:
+                    time.sleep(min(10, max(0, deadline - time.monotonic())))
+                    continue
+                return action
+            # Re-read both the room and repository before committing an effect.
+            if decide(read()) != (action, body):
+                return "MOVED"
+            with pending.open("x") as intent:
+                intent.write(digest(body))
+                intent.flush()
+                os.fsync(intent.fileno())
+            dfd = os.open(root, os.O_DIRECTORY)
+            try:
+                os.fsync(dfd)
+            finally:
+                os.close(dfd)
+            send(body)
+            # Once a transition begins, finish its assignment and yield.
+            if action == "CLOSE":
+                deadline = 0
+            until = time.monotonic() + 12
+
+
+def assignment(packet, root, track):
+    need(track in ("toy", "exposure"), "invalid track")
+    file = "TASK-toy.txt" if track == "toy" else "TASK.txt"
+    return (packet / file).read_text().strip().replace("{root}", str(root))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config", type=Path)
+    ap.add_argument(
+        "--deliver",
+        action="store_true",
+        help="Only from MLFlow in a fresh preconfigured rehearsal",
+    )
+    ap.add_argument(
+        "--watch", type=int, choices=range(0, 901), metavar="0..900", default=0
+    )
+    a = ap.parse_args()
+    cfg = json.loads(a.config.read_text())
+    packet = Path(__file__).resolve().parent
+    root = Path(cfg["root"]).resolve()
+    track = cfg.get("track", "exposure")
+    cfg["task"] = assignment(packet, root, track)
+    if "task_digest" in cfg:
+        need(digest(cfg["task"]) == cfg["task_digest"], "dispatch template changed")
+    repo = root / "band-work" / "result"
+    reports = root / "band-work" / "checks" / "live" / "proof"
+    spec = root / "starfield-buildathon-2026" / "challenges" / track / "spec"
+    need(
+        all(
+            re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", cfg["handles"][r])
+            for r in ROLES
+        ),
+        "bad handle",
+    )
+    need(
+        all(
+            re.fullmatch(r"[a-f0-9-]{36}", v)
+            for v in [cfg["room"], *[cfg["ids"][r] for r in ROLES]]
+        ),
+        "bad identifier",
+    )
+
+    def decide(messages):
+        return next_step(
+            cfg,
+            messages,
+            command("git", "rev-parse", "HEAD", cwd=repo),
+            lambda n, sha, old: gate(repo, reports, n, sha, old, track),
+            lambda n: (spec / f"stage-{n}.md").read_text(),
+            lambda n, sha: proof(reports, n, sha, track),
+        )
+
+    read = lambda: history(cfg["room"])
+    if not a.deliver:
+        action, body = decide(read())
+        print(action, body.splitlines()[0] if body else "")
+        return
+
+    def check_identity():
+        d = json.loads(command("band", "status", "--json"))["data"]
+        peer = d["peer"]
+        need(
+            d["state"] == "connected"
+            and peer["agent_id"] == cfg["ids"]["MLFlow"]
+            and peer["handle"].lstrip("@") == cfg["handles"]["MLFlow"]
+            and any(
+                s["room"] == cfg["room"] and s["presence"] == "live"
+                for s in peer["host_sessions"]
+            ),
+            "coordinator must be attached to this exact fresh room",
+        )
+
+    check_identity()
+
+    def deliver(body):
+        check_identity()
+        publish(cfg, body)
+
+    print(
+        reconcile(
+            cfg,
+            read,
+            decide,
+            deliver,
+            reports.parent / "control" / cfg["room"],
+            a.watch,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

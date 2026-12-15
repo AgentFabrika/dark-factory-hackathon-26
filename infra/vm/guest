@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+base="$(dirname "$(readlink -f "$0")")/vm"
+exec ssh -F /dev/null -T -p 22764 -i "$base/id_lab" -o IdentitiesOnly=yes -o ForwardAgent=no -o ClearAllForwardings=yes -o UserKnownHostsFile="$base/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=5 lab@127.0.0.1 "$@"

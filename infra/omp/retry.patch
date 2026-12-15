@@ -1,0 +1,176 @@
+diff --git a/packages/ai/src/auth-gateway/server.ts b/packages/ai/src/auth-gateway/server.ts
+--- a/packages/ai/src/auth-gateway/server.ts
++++ b/packages/ai/src/auth-gateway/server.ts
+@@ -37,7 +37,7 @@ import * as anthropicMessages from "../providers/anthropic-messages-server";
+ import * as openaiChat from "../providers/openai-chat-server";
+ import * as openaiResponses from "../providers/openai-responses-server";
+ import * as piNative from "../providers/pi-native-server";
+-import { completeSimple, streamSimple } from "../stream";
++import { completeSimple, streamSimple, streamWithThinkingLoopRetries } from "../stream";
+ import type { Api, AssistantMessageEventStream, Context, Model, SimpleStreamOptions } from "../types";
+ import { normalizeSystemPrompts } from "../utils";
+ import { deterministicUuid } from "../utils/deterministic-id";
+@@ -555,7 +555,13 @@ async function handleFormatEndpoint(
+ 		let events: AssistantMessageEventStream;
+ 		try {
+ 			if (controller.signal.aborted) return clientClosedResponse(route);
+-			events = streamSimple(model, parsed.context, streamOpts);
++			const dispatch = () => streamSimple(model, parsed.context, streamOpts);
++			events =
++				route.label === "openai-chat" && process.env.PI_GATEWAY_RETRY_THINKING_LOOPS === "1"
++					? streamWithThinkingLoopRetries(controller.signal, dispatch, message =>
++							recordGatewayUsage(bootOpts, model, client, message.usage, message.timestamp || undefined),
++						)
++					: dispatch();
+ 		} catch (error) {
+ 			const classified = classifyGatewayError(error);
+ 			logger.warn("auth-gateway streamSimple threw", { format: route.label, error: classified.message, peer });
+diff --git a/packages/ai/src/stream.ts b/packages/ai/src/stream.ts
+index 5def41af7f..184c19ea00 100644
+--- a/packages/ai/src/stream.ts
++++ b/packages/ai/src/stream.ts
+@@ -1028,30 +1028,58 @@ async function resolveWithThinkingLoopRetries(
+ 	signal: AbortSignal | undefined,
+ 	dispatch: () => AssistantMessageEventStream,
+ 	onAttempt?: (message: AssistantMessage) => void,
++	output?: AssistantMessageEventStream,
+ ): Promise<AssistantMessage> {
+-	const dispatchAttempt = async (): Promise<AssistantMessage> => {
++	for (let attempt = 1; ; attempt++) {
++		signal?.throwIfAborted();
+ 		const response = dispatch();
+-		for await (const _event of response) {
+-			// Completion callers do not consume deltas; drain them as they arrive to avoid retaining the response history.
++		const prefix: AssistantMessageEvent[] = [];
++		let committed = false;
++		for await (const event of response) {
++			if (!output) continue;
++			// Only the reasoning preamble can be discarded. Once an answer or tool
++			// reaches the client, never replay this request, even on a late stall.
++			if (!committed && prefix.length < 32768 && (event.type === "start" || event.type.startsWith("thinking_"))) {
++				prefix.push(event);
++				continue;
++			}
++			if (!committed && event.type === "error" && isRetryableThinkingLoop(event.error)) {
++				if (attempt === THINKING_LOOP_MAX_ATTEMPTS) output.push(event);
++				continue;
++			}
++			if (!committed) {
++				emitBufferedEvents(output, prefix);
++				prefix.length = 0;
++				committed = true;
++			}
++			output.push(event);
+ 		}
+ 		const message = await response.result();
+-		onAttempt?.(message);
+-		return message;
+-	};
+-	let message = await dispatchAttempt();
+-	let thinkingLoopRetry = isRetryableThinkingLoop(message);
+-	for (let attempt = 1; thinkingLoopRetry && attempt < THINKING_LOOP_MAX_ATTEMPTS; attempt += 1) {
+-		// A caller abort surfaces as a thrown abort (never the stall, which would
+-		// misclassify as a 502): throwIfAborted before backoff, and scheduler.wait
+-		// rejects if the abort lands mid-delay.
+-		signal?.throwIfAborted();
++		const retry = !committed && isRetryableThinkingLoop(message) && attempt < THINKING_LOOP_MAX_ATTEMPTS;
++		if (!output || retry) onAttempt?.(message);
++		if (!retry) {
++			if (!committed && isRetryableThinkingLoop(message)) signal?.throwIfAborted();
++			return message;
++		}
+ 		const delay = Math.min(THINKING_LOOP_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1), THINKING_LOOP_RETRY_MAX_DELAY_MS);
+ 		await scheduler.wait(delay, { signal });
+-		message = await dispatchAttempt();
+-		thinkingLoopRetry = isRetryableThinkingLoop(message);
+ 	}
+-	if (thinkingLoopRetry) signal?.throwIfAborted();
+-	return message;
++}
++
++/** Charge discarded attempts separately. The normal stream receipt accounts for the final attempt. */
++export function streamWithThinkingLoopRetries(
++	signal: AbortSignal,
++	dispatch: () => AssistantMessageEventStream,
++	onDiscard: (message: AssistantMessage) => void,
++): AssistantMessageEventStream {
++	const output = new AssistantMessageEventStream();
++	void resolveWithThinkingLoopRetries(signal, dispatch, onDiscard, output).then(
++		message => {
++			if (!output.done) output.end(message);
++		},
++		error => output.fail(error),
++	);
++	return output;
+ }
+ 
+ export async function complete<TApi extends Api>(
+diff --git a/packages/ai/test/auth-gateway-thinking-loop.test.ts b/packages/ai/test/auth-gateway-thinking-loop.test.ts
+index 8e6aa8a745..4f6766403f 100644
+--- a/packages/ai/test/auth-gateway-thinking-loop.test.ts
++++ b/packages/ai/test/auth-gateway-thinking-loop.test.ts
+@@ -181,3 +181,64 @@ describe("auth-gateway auth retry", () => {
+ 		}
+ 	});
+ });
++
++describe("gateway pre-output loop recovery", () => {
++	for (const scenario of ["recover", "exhaust", "tool", "disabled", "unrelated"] as const) {
++		it(`streams a single safe outcome for ${scenario}`, async () => {
++			registerMockApi();
++			const dir = await fs.mkdtemp(path.join(os.tmpdir(), "gw-stream-loop-"));
++			const storage = await AuthStorage.create(path.join(dir, "auth.db"));
++			storage.keys.setRuntime("openrouter", "test-key");
++			const mock = createMockModel({ provider: "openrouter", id: "google/gemini-3.5-flash" });
++			const loop = { type: "thinking" as const, thinking: loopThinking() };
++			if (scenario === "tool") {
++				mock.push({ content: [{ type: "toolCall", name: "read", arguments: { path: "/x" } }, loop] });
++			} else if (scenario === "unrelated") {
++				mock.push({ throw: "unrelated failure" });
++			} else {
++				for (let i = 0; i < (scenario === "exhaust" ? 3 : 1); i++) mock.push({ content: [loop] });
++			}
++			mock.push({ content: ["recovered"] });
++			const waitSpy = spyOn(scheduler, "wait").mockResolvedValue(undefined);
++			const previous = process.env.PI_GATEWAY_RETRY_THINKING_LOOPS;
++			process.env.PI_GATEWAY_RETRY_THINKING_LOOPS = scenario === "disabled" ? "0" : "1";
++			const handle = startAuthGateway({
++				bind: "127.0.0.1:0",
++				bearerTokens: ["gw-test-token"],
++				storage,
++				resolveModel: () => mock.model,
++				version: "test",
++			});
++			try {
++				const res = await fetch(`${handle.url}/v1/chat/completions`, {
++					method: "POST",
++					headers: { "Content-Type": "application/json", Authorization: "Bearer gw-test-token" },
++					body: JSON.stringify({
++						model: mock.model.id,
++						messages: [{ role: "user", content: "hi" }],
++						stream: true,
++					}),
++				});
++				const wire = await res.text();
++				expect(mock.calls.length).toBe(scenario === "exhaust" ? 3 : scenario === "recover" ? 2 : 1);
++				if (scenario === "recover") {
++					expect(wire).toContain("recovered");
++					expect(wire).not.toContain("reasoning_content");
++					expect(wire).not.toContain("upstream_error");
++				} else if (scenario === "tool") {
++					expect(wire).toContain("tool_calls");
++					expect(wire).not.toContain("recovered");
++				} else {
++					expect(wire).toContain("upstream_error");
++				}
++			} finally {
++				if (previous === undefined) delete process.env.PI_GATEWAY_RETRY_THINKING_LOOPS;
++				else process.env.PI_GATEWAY_RETRY_THINKING_LOOPS = previous;
++				waitSpy.mockRestore();
++				await handle.close();
++				storage.close();
++				await fs.rm(dir, { recursive: true, force: true });
++			}
++		});
++	}
++});

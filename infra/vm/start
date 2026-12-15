@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$(readlink -f "$0")")/vm"
+test -s verified && test -s lab.qcow2
+restrict=on
+case "${1:-offline}" in
+  offline) ;;
+  setup-network) restrict=off ;;
+  *) echo 'Use offline or setup-network' >&2; exit 2;;
+esac
+exec systemd-run --user --collect --unit=darkfactory-vm --working-directory="$PWD" --property=UMask=0077 --property=NoNewPrivileges=yes --property=PrivateTmp=yes --property=ProtectHome=yes --property=ProtectSystem=strict --property=ReadWritePaths="$PWD" --property=RestrictSUIDSGID=yes --property=LimitCORE=0 /usr/bin/qemu-system-x86_64 \
+  -name df-practice -machine q35,accel=kvm -cpu host -smp 4 -m 8192 -display none -monitor none -no-reboot -nodefaults \
+  -sandbox on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny \
+  -serial file:console.log -drive file=lab.qcow2,format=qcow2,if=virtio,discard=unmap \
+  -drive file=seed.img,format=raw,if=virtio,readonly=on \
+  -netdev "user,id=net0,restrict=$restrict,ipv6=off,hostfwd=tcp:127.0.0.1:22764-:22" -device virtio-net-pci,netdev=net0

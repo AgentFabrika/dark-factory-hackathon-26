@@ -1,0 +1,101 @@
+"""No peer calls. Emit one local dispatch, reject room or workspace drift."""
+import json
+import shutil
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+from uuid import uuid4
+
+import advance
+import prepare
+from test_advance import REPORT
+
+
+class Binding(TestCase):
+    def setUp(self):
+        td=TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        self.root=Path(td.name)
+        self.here=self.root/'factory'
+        self.repo=self.root/'band-work/result'
+        self.here.mkdir()
+        original=Path(advance.__file__).parent
+        for f in original.glob('TASK*.txt'):
+            shutil.copy(f,self.here)
+        for d in [self.here,self.repo]:
+            shutil.copytree(original/'mandates',d/'mandates')
+        for t in ['toy','exposure']:
+            spec=self.root/'starfield-buildathon-2026/challenges'/t/'spec'
+            spec.mkdir(parents=True)
+            (spec/'stage-1.md').write_text('q'*1895)
+        self.owner=str(uuid4())
+        self.room=str(uuid4())
+        self.ids={r:str(uuid4()) for r in advance.ROLES}
+        self.members=[self.owner,*self.ids.values()]
+        self.cwd=self.repo
+        self.other_room=None
+
+    def command(self,*args,cwd=None):
+        if args[0]=='git':
+            return ''
+        if args[1]=='whoami':
+            return json.dumps({'id': self.owner})
+        if args[1]=='room':
+            self.assertEqual(args[2:4],('participants',self.room))
+            return '\n'.join(f'account [member] display name (Agent; id={i})' for i in self.members)
+        self.assertEqual(args[1],'--session')
+        role=args[2]
+        peer=dict(agent_name=role,agent_id=self.ids[role],handle='local/'+role.lower(),
+                  host_sessions=[dict(room=self.room),dict(room=self.other_room)],cwd=str(self.cwd))
+        return json.dumps({'data':dict(state='connected',peer=peer)})
+
+    def invoke(self,track):
+        argv=['prepare.py',self.room,'--root',str(self.root),'--track',track,'--sessions',*advance.ROLES]
+        with patch.object(prepare,'__file__',str(self.here/'prepare.py')),patch.object(sys,'argv',argv),patch.object(prepare,'command',self.command),patch.object(prepare,'history',return_value=[]):
+            prepare.main()
+        cfg=json.loads((self.here/'room.json').read_text())
+        cfg['task']=advance.assignment(self.here,self.root,track)
+        return cfg
+
+    def test_toy_full_brief_in_one_message(self):
+        cfg=self.invoke('toy')
+        self.assertIn('challenges/toy/spec',cfg['task'])
+        self.assertNotIn('advance.py',cfg['task'])
+        self.assertIn(str(self.root),cfg['task'])
+        self.assertEqual(cfg['task_digest'],advance.digest(cfg['task']))
+        self.assertEqual(len(advance.parts(cfg,1,lambda n:'q'*1895)),1)
+        self.assertEqual(cfg['owner'],self.owner)
+        with self.assertRaises(ValueError):
+            self.invoke('toy')
+
+    def test_no_cross_track_evidence(self):
+        toy=dict(REPORT,track='toy')
+        advance.check_report(toy,1,toy['revision'],'toy')
+        with self.assertRaises(ValueError):
+            advance.check_report(toy,1,toy['revision'],'exposure')
+        with self.assertRaises(ValueError):
+            advance.check_report(REPORT,1,REPORT['revision'],'toy')
+
+    def test_author_must_match_owner(self):
+        cfg=self.invoke('exposure')
+        m=dict(id='1',sender_type='User',sender_id=str(uuid4()),inserted_at='01',
+               chat_id=self.room,message_type='text',content='@[['+self.ids['MLFlow']+']] '+cfg['task'])
+        with self.assertRaisesRegex(ValueError,'wrong dispatch'):
+            advance.index([m],cfg)
+
+    def test_wrong_workdir(self):
+        self.cwd=self.root
+        with self.assertRaises(ValueError):
+            self.invoke('toy')
+
+    def test_extra_person(self):
+        self.members.append(str(uuid4()))
+        with self.assertRaisesRegex(ValueError,'membership'):
+            self.invoke('toy')
+
+    def test_other_room(self):
+        self.other_room=str(uuid4())
+        with self.assertRaisesRegex(ValueError,'elsewhere'):
+            self.invoke('toy')
