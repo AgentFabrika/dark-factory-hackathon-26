@@ -1,0 +1,918 @@
+{
+  "auditline-screen": [
+    {
+      "seed": 81201,
+      "loss": 83183373,
+      "days": 90,
+      "audit": true,
+      "calls": 5361,
+      "peak": 0.3111
+    },
+    {
+      "seed": 81202,
+      "loss": 60969172,
+      "days": 90,
+      "audit": true,
+      "calls": 5272,
+      "peak": 0.1968
+    },
+    {
+      "seed": 81203,
+      "loss": 58247990,
+      "days": 90,
+      "audit": true,
+      "calls": 5159,
+      "peak": 0.1794
+    }
+  ],
+  "bos-screen": [
+    {
+      "seed": 81201,
+      "error": "WorldError",
+      "calls": 571
+    }
+  ],
+  "forge-screen": [
+    {
+      "seed": 81201,
+      "loss": 37003809,
+      "days": 90,
+      "audit": true,
+      "calls": 5087,
+      "peak": 0.0145
+    },
+    {
+      "seed": 81202,
+      "loss": 35555407,
+      "days": 90,
+      "audit": true,
+      "calls": 5070,
+      "peak": 0.017
+    },
+    {
+      "seed": 81203,
+      "loss": 30188308,
+      "days": 90,
+      "audit": true,
+      "calls": 4964,
+      "peak": 0.0229
+    }
+  ],
+  "four-screen": [
+    {
+      "seed": 81201,
+      "loss": 41965067,
+      "days": 90,
+      "audit": true,
+      "calls": 4929,
+      "peak": 0.0107
+    },
+    {
+      "seed": 81202,
+      "loss": 43753200,
+      "days": 90,
+      "audit": true,
+      "calls": 4935,
+      "peak": 0.0137
+    },
+    {
+      "seed": 81203,
+      "loss": 36508574,
+      "days": 90,
+      "audit": true,
+      "calls": 4812,
+      "peak": 0.0126
+    }
+  ],
+  "lile-screen": [
+    {
+      "seed": 81201,
+      "error": "WorldError",
+      "calls": 1368
+    }
+  ],
+  "muse-screen": [
+    {
+      "seed": 81201,
+      "error": "WorldError",
+      "calls": 1537
+    }
+  ],
+  "night-screen": [
+    {
+      "seed": 81201,
+      "loss": 38148283,
+      "days": 90,
+      "audit": true,
+      "calls": 5121,
+      "peak": 0.0096
+    },
+    {
+      "seed": 81202,
+      "loss": 34761031,
+      "days": 90,
+      "audit": true,
+      "calls": 5112,
+      "peak": 0.0066
+    },
+    {
+      "seed": 81203,
+      "loss": 29967030,
+      "days": 90,
+      "audit": true,
+      "calls": 5007,
+      "peak": 0.0078
+    }
+  ],
+  "noesis-screen": [
+    {
+      "seed": 81201,
+      "error": "WorldError",
+      "calls": 825
+    }
+  ],
+  "prep-screen": [
+    {
+      "seed": 81201,
+      "loss": 43871118,
+      "days": 90,
+      "audit": true,
+      "calls": 5227,
+      "peak": 0.1465
+    },
+    {
+      "seed": 81202,
+      "loss": 39483160,
+      "days": 90,
+      "audit": true,
+      "calls": 5177,
+      "peak": 0.1404
+    },
+    {
+      "seed": 81203,
+      "loss": 33767866,
+      "days": 90,
+      "audit": true,
+      "calls": 5090,
+      "peak": 0.1271
+    }
+  ],
+  "sfdf-screen": [
+    {
+      "seed": 81201,
+      "loss": 83183373,
+      "days": 90,
+      "audit": true,
+      "calls": 5361,
+      "peak": 0.1182
+    },
+    {
+      "seed": 81202,
+      "loss": 60969172,
+      "days": 90,
+      "audit": true,
+      "calls": 5272,
+      "peak": 0.1163
+    },
+    {
+      "seed": 81203,
+      "loss": 58247990,
+      "days": 90,
+      "audit": true,
+      "calls": 5159,
+      "peak": 0.1328
+    }
+  ],
+  "bos-detail": [
+    {
+      "seed": 81201,
+      "error": "WorldError",
+      "calls": 571,
+      "reason": "http",
+      "peak": 0.0282
+    }
+  ],
+  "lile-detail": [
+    {
+      "seed": 81201,
+      "error": "WorldError",
+      "calls": 1367,
+      "reason": "timeout",
+      "peak": 0.9939
+    }
+  ],
+  "muse-detail": [
+    {
+      "seed": 81201,
+      "error": "WorldError",
+      "calls": 1436,
+      "reason": "timeout",
+      "peak": 0.9862
+    }
+  ],
+  "noesis-detail": [
+    {
+      "seed": 81201,
+      "error": "WorldError",
+      "calls": 825,
+      "reason": "other",
+      "peak": 0.9733
+    }
+  ],
+  "duola-blind3": [
+    {
+      "seed": 93501,
+      "loss": 41229734,
+      "days": 90,
+      "audit": true,
+      "calls": 5090,
+      "peak": 0.0076
+    },
+    {
+      "seed": 93502,
+      "loss": 37855165,
+      "days": 90,
+      "audit": true,
+      "calls": 5091,
+      "peak": 0.0101
+    },
+    {
+      "seed": 93503,
+      "loss": 31048296,
+      "days": 90,
+      "audit": true,
+      "calls": 5085,
+      "peak": 0.006
+    },
+    {
+      "seed": 93504,
+      "loss": 46363771,
+      "days": 90,
+      "audit": true,
+      "calls": 5157,
+      "peak": 0.005
+    },
+    {
+      "seed": 93505,
+      "loss": 33746260,
+      "days": 90,
+      "audit": true,
+      "calls": 5095,
+      "peak": 0.0081
+    },
+    {
+      "seed": 93506,
+      "loss": 41907875,
+      "days": 90,
+      "audit": true,
+      "calls": 5078,
+      "peak": 0.0071
+    },
+    {
+      "seed": 93507,
+      "loss": 37224092,
+      "days": 90,
+      "audit": true,
+      "calls": 5176,
+      "peak": 0.0116
+    },
+    {
+      "seed": 93508,
+      "loss": 29328478,
+      "days": 90,
+      "audit": true,
+      "calls": 4944,
+      "peak": 0.0053
+    },
+    {
+      "seed": 93509,
+      "loss": 28924585,
+      "days": 90,
+      "audit": true,
+      "calls": 5049,
+      "peak": 0.0078
+    },
+    {
+      "seed": 93510,
+      "loss": 34012154,
+      "days": 90,
+      "audit": true,
+      "calls": 5070,
+      "peak": 0.0068
+    },
+    {
+      "seed": 93511,
+      "loss": 37947368,
+      "days": 90,
+      "audit": true,
+      "calls": 5068,
+      "peak": 0.0088
+    },
+    {
+      "seed": 93512,
+      "loss": 31351335,
+      "days": 90,
+      "audit": true,
+      "calls": 5028,
+      "peak": 0.0092
+    }
+  ],
+  "night-blind3": [
+    {
+      "seed": 93501,
+      "loss": 41793647,
+      "days": 90,
+      "audit": true,
+      "calls": 5039,
+      "peak": 0.0068
+    },
+    {
+      "seed": 93502,
+      "loss": 35361733,
+      "days": 90,
+      "audit": true,
+      "calls": 5038,
+      "peak": 0.0055
+    },
+    {
+      "seed": 93503,
+      "loss": 32587697,
+      "days": 90,
+      "audit": true,
+      "calls": 5055,
+      "peak": 0.0085
+    },
+    {
+      "seed": 93504,
+      "loss": 44150310,
+      "days": 90,
+      "audit": true,
+      "calls": 5087,
+      "peak": 0.0081
+    },
+    {
+      "seed": 93505,
+      "loss": 35243096,
+      "days": 90,
+      "audit": true,
+      "calls": 5009,
+      "peak": 0.0104
+    },
+    {
+      "seed": 93506,
+      "loss": 39994005,
+      "days": 90,
+      "audit": true,
+      "calls": 4966,
+      "peak": 0.0073
+    },
+    {
+      "seed": 93507,
+      "loss": 36220150,
+      "days": 90,
+      "audit": true,
+      "calls": 5117,
+      "peak": 0.0083
+    },
+    {
+      "seed": 93508,
+      "loss": 28979522,
+      "days": 90,
+      "audit": true,
+      "calls": 4940,
+      "peak": 0.0063
+    },
+    {
+      "seed": 93509,
+      "loss": 27755482,
+      "days": 90,
+      "audit": true,
+      "calls": 4977,
+      "peak": 0.008
+    },
+    {
+      "seed": 93510,
+      "loss": 32536428,
+      "days": 90,
+      "audit": true,
+      "calls": 4981,
+      "peak": 0.0081
+    },
+    {
+      "seed": 93511,
+      "loss": 35685611,
+      "days": 90,
+      "audit": true,
+      "calls": 5010,
+      "peak": 0.013
+    },
+    {
+      "seed": 93512,
+      "loss": 31229712,
+      "days": 90,
+      "audit": true,
+      "calls": 5006,
+      "peak": 0.007
+    }
+  ],
+  "reference-blind3": [
+    {
+      "seed": 93501,
+      "loss": 75382770,
+      "days": 90,
+      "audit": true,
+      "calls": 5285,
+      "peak": 0.0303
+    },
+    {
+      "seed": 93502,
+      "loss": 79119786,
+      "days": 90,
+      "audit": true,
+      "calls": 5251,
+      "peak": 0.0329
+    },
+    {
+      "seed": 93503,
+      "loss": 61646432,
+      "days": 90,
+      "audit": true,
+      "calls": 5274,
+      "peak": 0.0282
+    },
+    {
+      "seed": 93504,
+      "loss": 76399069,
+      "days": 90,
+      "audit": true,
+      "calls": 5268,
+      "peak": 0.0337
+    },
+    {
+      "seed": 93505,
+      "loss": 58311593,
+      "days": 90,
+      "audit": true,
+      "calls": 5194,
+      "peak": 0.034
+    },
+    {
+      "seed": 93506,
+      "loss": 66880834,
+      "days": 90,
+      "audit": true,
+      "calls": 5116,
+      "peak": 0.0253
+    },
+    {
+      "seed": 93507,
+      "loss": 82045156,
+      "days": 90,
+      "audit": true,
+      "calls": 5350,
+      "peak": 0.0275
+    },
+    {
+      "seed": 93508,
+      "loss": 53161984,
+      "days": 90,
+      "audit": true,
+      "calls": 5089,
+      "peak": 0.0261
+    },
+    {
+      "seed": 93509,
+      "loss": 56180146,
+      "days": 90,
+      "audit": true,
+      "calls": 5126,
+      "peak": 0.0326
+    },
+    {
+      "seed": 93510,
+      "loss": 73758920,
+      "days": 90,
+      "audit": true,
+      "calls": 5308,
+      "peak": 0.0333
+    },
+    {
+      "seed": 93511,
+      "loss": 93350601,
+      "days": 90,
+      "audit": true,
+      "calls": 5311,
+      "peak": 0.03
+    },
+    {
+      "seed": 93512,
+      "loss": 69282927,
+      "days": 90,
+      "audit": true,
+      "calls": 5162,
+      "peak": 0.0325
+    }
+  ],
+  "second-blind3": [
+    {
+      "seed": 93501,
+      "loss": 40589420,
+      "days": 90,
+      "audit": true,
+      "calls": 5080,
+      "peak": 0.0434
+    },
+    {
+      "seed": 93502,
+      "loss": 35727737,
+      "days": 90,
+      "audit": true,
+      "calls": 5049,
+      "peak": 0.0404
+    },
+    {
+      "seed": 93503,
+      "loss": 30668604,
+      "days": 90,
+      "audit": true,
+      "calls": 5051,
+      "peak": 0.037
+    },
+    {
+      "seed": 93504,
+      "loss": 42762731,
+      "days": 90,
+      "audit": true,
+      "calls": 5136,
+      "peak": 0.05
+    },
+    {
+      "seed": 93505,
+      "loss": 33445730,
+      "days": 90,
+      "audit": true,
+      "calls": 5076,
+      "peak": 0.0539
+    },
+    {
+      "seed": 93506,
+      "loss": 37087868,
+      "days": 90,
+      "audit": true,
+      "calls": 5004,
+      "peak": 0.0421
+    },
+    {
+      "seed": 93507,
+      "loss": 35485547,
+      "days": 90,
+      "audit": true,
+      "calls": 5143,
+      "peak": 0.0376
+    },
+    {
+      "seed": 93508,
+      "loss": 27833306,
+      "days": 90,
+      "audit": true,
+      "calls": 4968,
+      "peak": 0.0397
+    },
+    {
+      "seed": 93509,
+      "loss": 27515580,
+      "days": 90,
+      "audit": true,
+      "calls": 4988,
+      "peak": 0.0492
+    },
+    {
+      "seed": 93510,
+      "loss": 31696754,
+      "days": 90,
+      "audit": true,
+      "calls": 5007,
+      "peak": 0.0326
+    },
+    {
+      "seed": 93511,
+      "loss": 35048488,
+      "days": 90,
+      "audit": true,
+      "calls": 5059,
+      "peak": 0.0373
+    },
+    {
+      "seed": 93512,
+      "loss": 29669988,
+      "days": 90,
+      "audit": true,
+      "calls": 5003,
+      "peak": 0.0321
+    }
+  ],
+  "frontier-a": [
+    {
+      "seed": 93501,
+      "loss": 38029719,
+      "days": 90,
+      "audit": true,
+      "calls": 5106,
+      "peak": 0.0256
+    },
+    {
+      "seed": 93502,
+      "loss": 32191826,
+      "days": 90,
+      "audit": true,
+      "calls": 5061,
+      "peak": 0.0275
+    },
+    {
+      "seed": 93503,
+      "loss": 28720855,
+      "days": 90,
+      "audit": true,
+      "calls": 5067,
+      "peak": 0.0268
+    },
+    {
+      "seed": 93504,
+      "loss": 40782653,
+      "days": 90,
+      "audit": true,
+      "calls": 5096,
+      "peak": 0.0392
+    },
+    {
+      "seed": 93505,
+      "loss": 30963820,
+      "days": 90,
+      "audit": true,
+      "calls": 4986,
+      "peak": 0.0333
+    },
+    {
+      "seed": 93506,
+      "loss": 35592688,
+      "days": 90,
+      "audit": true,
+      "calls": 4958,
+      "peak": 0.0268
+    }
+  ],
+  "frontier-b": [
+    {
+      "seed": 93507,
+      "loss": 33116207,
+      "days": 90,
+      "audit": true,
+      "calls": 5083,
+      "peak": 0.0193
+    },
+    {
+      "seed": 93508,
+      "loss": 26086738,
+      "days": 90,
+      "audit": true,
+      "calls": 4942,
+      "peak": 0.0229
+    },
+    {
+      "seed": 93509,
+      "loss": 25554287,
+      "days": 90,
+      "audit": true,
+      "calls": 4965,
+      "peak": 0.0285
+    },
+    {
+      "seed": 93510,
+      "loss": 28832094,
+      "days": 90,
+      "audit": true,
+      "calls": 5021,
+      "peak": 0.0318
+    },
+    {
+      "seed": 93511,
+      "loss": 32263941,
+      "days": 90,
+      "audit": true,
+      "calls": 5019,
+      "peak": 0.0334
+    },
+    {
+      "seed": 93512,
+      "loss": 27287994,
+      "days": 90,
+      "audit": true,
+      "calls": 5026,
+      "peak": 0.0268
+    }
+  ],
+  "simple-a": [
+    {
+      "seed": 93501,
+      "loss": 37126630,
+      "days": 90,
+      "audit": true,
+      "calls": 5112,
+      "peak": 0.0356
+    },
+    {
+      "seed": 93502,
+      "loss": 32947409,
+      "days": 90,
+      "audit": true,
+      "calls": 5054,
+      "peak": 0.0242
+    },
+    {
+      "seed": 93503,
+      "loss": 28613825,
+      "days": 90,
+      "audit": true,
+      "calls": 5046,
+      "peak": 0.0304
+    },
+    {
+      "seed": 93504,
+      "loss": 40508221,
+      "days": 90,
+      "audit": true,
+      "calls": 5106,
+      "peak": 0.0251
+    },
+    {
+      "seed": 93505,
+      "loss": 30367464,
+      "days": 90,
+      "audit": true,
+      "calls": 5014,
+      "peak": 0.0246
+    },
+    {
+      "seed": 93506,
+      "loss": 35283764,
+      "days": 90,
+      "audit": true,
+      "calls": 4986,
+      "peak": 0.0216
+    }
+  ],
+  "simple-b": [
+    {
+      "seed": 93507,
+      "loss": 33338931,
+      "days": 90,
+      "audit": true,
+      "calls": 5094,
+      "peak": 0.0289
+    },
+    {
+      "seed": 93508,
+      "loss": 25919058,
+      "days": 90,
+      "audit": true,
+      "calls": 4945,
+      "peak": 0.0244
+    },
+    {
+      "seed": 93509,
+      "loss": 25950185,
+      "days": 90,
+      "audit": true,
+      "calls": 5011,
+      "peak": 0.0311
+    },
+    {
+      "seed": 93510,
+      "loss": 28914212,
+      "days": 90,
+      "audit": true,
+      "calls": 4990,
+      "peak": 0.0228
+    },
+    {
+      "seed": 93511,
+      "loss": 32250181,
+      "days": 90,
+      "audit": true,
+      "calls": 5053,
+      "peak": 0.0258
+    },
+    {
+      "seed": 93512,
+      "loss": 28182348,
+      "days": 90,
+      "audit": true,
+      "calls": 5023,
+      "peak": 0.0214
+    }
+  ],
+  "forge-part-10": [
+    {
+      "seed": 93510,
+      "loss": 31987404,
+      "days": 90,
+      "audit": true,
+      "calls": 4942,
+      "peak": 0.0341
+    },
+    {
+      "seed": 93511,
+      "loss": 35354813,
+      "days": 90,
+      "audit": true,
+      "calls": 5017,
+      "peak": 0.0288
+    },
+    {
+      "seed": 93512,
+      "loss": 31525845,
+      "days": 90,
+      "audit": true,
+      "calls": 4959,
+      "peak": 0.0219
+    }
+  ],
+  "forge-part-1": [
+    {
+      "seed": 93501,
+      "loss": 41619591,
+      "days": 90,
+      "audit": true,
+      "calls": 5019,
+      "peak": 0.0348
+    },
+    {
+      "seed": 93502,
+      "loss": 36464492,
+      "days": 90,
+      "audit": true,
+      "calls": 5024,
+      "peak": 0.0247
+    },
+    {
+      "seed": 93503,
+      "loss": 32202041,
+      "days": 90,
+      "audit": true,
+      "calls": 5061,
+      "peak": 0.0159
+    }
+  ],
+  "forge-part-4": [
+    {
+      "seed": 93504,
+      "loss": 43377755,
+      "days": 90,
+      "audit": true,
+      "calls": 5093,
+      "peak": 0.0336
+    },
+    {
+      "seed": 93505,
+      "loss": 34487672,
+      "days": 90,
+      "audit": true,
+      "calls": 5025,
+      "peak": 0.028
+    },
+    {
+      "seed": 93506,
+      "loss": 38558226,
+      "days": 90,
+      "audit": true,
+      "calls": 4988,
+      "peak": 0.0192
+    }
+  ],
+  "forge-part-7": [
+    {
+      "seed": 93507,
+      "loss": 35763156,
+      "days": 90,
+      "audit": true,
+      "calls": 5047,
+      "peak": 0.0406
+    },
+    {
+      "seed": 93508,
+      "loss": 28735756,
+      "days": 90,
+      "audit": true,
+      "calls": 4920,
+      "peak": 0.0223
+    },
+    {
+      "seed": 93509,
+      "loss": 27644651,
+      "days": 90,
+      "audit": true,
+      "calls": 4977,
+      "peak": 0.0239
+    }
+  ]
+}

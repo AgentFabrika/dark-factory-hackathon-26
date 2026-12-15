@@ -1,0 +1,46 @@
+{
+  "muse": [
+    "albertodd12/dark-factory-exposure",
+    "b02ab426833595e3fbcd7a3ca92c59a2c97968f1"
+  ],
+  "lile": [
+    "lileliudan888-web/band-dark-factory-exposure",
+    "5d146315a5237b4e1db06a4e2113839f017cece4"
+  ],
+  "prep": [
+    "denyrich/dark-factory-exposure",
+    "dd6b5bf81c0564a6fa54bf8252b04b8a4e400f70"
+  ],
+  "auditline": [
+    "704050307-ops/dark-factory-2026",
+    "ffb30cf9f79e3c51d6b7bd440e922ab36843851e"
+  ],
+  "noesis": [
+    "kangrian07-wq/noesis-dark-factory",
+    "7cfbcbe11a8c016da152b60877e26dcbd630c17b"
+  ],
+  "night": [
+    "Darkernity/nightshift-patchline",
+    "4ca8052d8a333df59684de742cd1458088649f8c"
+  ],
+  "four": [
+    "alphonshhhomenicmtu/starfield-dark-factory-exposure-2026",
+    "d7fd4ffeebd661b9423516c6fc7e9b7515bb9970"
+  ],
+  "bos": [
+    "CheynaX/dark-factory-bosbao",
+    "98275329bddd0de32d44ee57850f5cad81d91568"
+  ],
+  "sfdf": [
+    "c1p0LL1n0/SFDF",
+    "d6cc317270c7bddb44a34c6b05e7198898d160bc"
+  ],
+  "duola": [
+    "duolaAmengweb3/duolafactory-exposure-2026",
+    "d4fd69bc6a18f2ace89f0c7c15c867705b204f1c"
+  ],
+  "forge": [
+    "miltung/darkforge-exposure",
+    "d5ad529911b42d0703e19ce75c8d5932f95d7f2a"
+  ]
+}

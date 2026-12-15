@@ -1,0 +1,3 @@
+{"seed": 81201, "loss": 43871118, "days": 90, "audit": true, "calls": 5227, "peak": 0.1465}
+{"seed": 81202, "loss": 39483160, "days": 90, "audit": true, "calls": 5177, "peak": 0.1404}
+{"seed": 81203, "loss": 33767866, "days": 90, "audit": true, "calls": 5090, "peak": 0.1271}

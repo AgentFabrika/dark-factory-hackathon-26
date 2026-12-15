@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+case "$1" in ours|reference|duola|evans|trial|second|muse|night|lile|auditline|noesis|sfdf|prep|bos|four|frontier|simple|ascent|ascentplus|ascentfinal) name=$1;shift;;*)exit 2;;esac
+app=app.py
+if [[ $name == duola || $name == night ]];then app=server.py;fi
+if [[ $name == four ]];then app=service.py;fi
+opts=(--read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --cpus 2 --memory 3g --memory-swap 3g --user 10001:10001 --log-driver none --workdir /app)
+state=(--tmpfs /state:size=256m,uid=10001,gid=10001,noexec,nosuid --tmpfs /data:size=256m,uid=10001,gid=10001,noexec,nosuid --tmpfs /tmp:size=64m,noexec,nosuid)
+if [[ $name == four ]];then state+=(--tmpfs /service:size=256m,uid=10001,gid=10001,noexec,nosuid);opts+=(--workdir /service -e PYTHONPATH=/app);app=/app/service.py;fi
+image=sha256:dd29372629eeba2dd003fd9e9d35a5b8236c44727875a0364254b5127af88e65
+id=$(docker run -d --network none "${opts[@]}" "${state[@]}" -e PORT=8080 -e STATE_FILE=/state/exposure.sqlite3 -e DATA_DIR=/data -e STATE_PATH=/state/state.json -e EXPOSURE_DB=/data/exposure.sqlite3 -v "$PWD/$name:/app:ro" "$image" python -B -u "$app")
+trap 'docker rm -f "$id" >/dev/null' EXIT
+timeout 420 docker run --rm -e CLOSE="${CLOSE:-0}" --network "container:$id" "${opts[@]}" -v "$PWD/judge:/app:ro" "$image" python -B /app/v4dense.py "$@"

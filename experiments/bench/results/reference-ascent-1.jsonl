@@ -1,0 +1,6 @@
+{"seed": 340001, "loss": 50283868, "days": 90, "audit": true, "calls": 5191, "peak": 0.038}
+{"seed": 340002, "loss": 74089617, "days": 90, "audit": true, "calls": 5237, "peak": 0.0342}
+{"seed": 340003, "loss": 63307593, "days": 90, "audit": true, "calls": 5143, "peak": 0.0485}
+{"seed": 340004, "loss": 53108100, "days": 90, "audit": true, "calls": 5252, "peak": 0.0342}
+{"seed": 340005, "loss": 71294514, "days": 90, "audit": true, "calls": 5169, "peak": 0.0542}
+{"seed": 340006, "loss": 62691360, "days": 90, "audit": true, "calls": 5193, "peak": 0.0381}
