@@ -204,7 +204,7 @@ def parts(cfg, n, read_spec):
     ]
 
 
-def next_step(cfg, messages, head, verify, read_spec, verify_closed=None):
+def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *, verify_parts=None):
     events = index(messages, cfg)
     current = 1
     for verb, stage, _ in events:
@@ -213,6 +213,10 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None):
             current += 1
         elif verb == "STOP":
             return "STOP", None
+    if verify_parts is not None:
+        need(verify_parts == current, "assignment is not the open stage")
+        if not any(k == "PART" and i == current for k, i, _ in events):
+            return "INCOMPLETE", None
     frozen = {}
     for n in range(1, 5):
         # Never even open the next file until the prior close is visible.
@@ -265,6 +269,9 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None):
                 return "DONE", None
             continue
         need(not any(i > n for _, i, _ in events), "out of order")
+        if verify_parts == n:
+            # All observed parts have already matched exact bytes, sender and recipients.
+            return ("VERIFIED" if len(sent) == len(expected) else "INCOMPLETE"), None
         for j, body in enumerate(expected, 1):
             if j not in sent:
                 if n > 1:
@@ -378,7 +385,10 @@ def assignment(packet, root, track):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config", type=Path)
-    ap.add_argument(
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--verify-parts", type=int, choices=range(1, 5),
+                      help="Read-only validation of the current assignment for recipients")
+    mode.add_argument(
         "--deliver",
         action="store_true",
         help="Only from MLFlow in a fresh preconfigured rehearsal",
@@ -387,6 +397,8 @@ def main():
         "--watch", type=int, choices=range(0, 901), metavar="0..900", default=0
     )
     a = ap.parse_args()
+    if a.verify_parts is not None and a.watch:
+        ap.error("--verify-parts cannot watch or deliver")
     cfg = json.loads(a.config.read_text())
     packet = Path(__file__).resolve().parent
     root = Path(cfg["root"]).resolve()
@@ -420,6 +432,7 @@ def main():
             lambda n, sha, old: gate(repo, reports, n, sha, old, track),
             lambda n: (spec / f"stage-{n}.md").read_text(),
             lambda n, sha: proof(reports, n, sha, track),
+            verify_parts=a.verify_parts,
         )
 
     read = lambda: history(cfg["room"])

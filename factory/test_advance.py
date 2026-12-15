@@ -81,6 +81,38 @@ class Replay(TestCase):
             self.cfg, lambda: self.log[:], self.decide, sender or self.post, self.root
         )
 
+    def received(self, n=1):
+        return a.next_step(self.cfg, self.log, self.head, self.fail, self.spec,
+                           verify_parts=n)
+
+    def test_recipient_verifies_exact_parts_without_delivery(self):
+        before = copy.deepcopy(self.log)
+        self.assertEqual(self.received(), ("VERIFIED", None))
+        self.assertEqual(self.log, before)
+        self.assertEqual(self.sent, [])
+
+    def test_recipient_waits_when_incomplete(self):
+        self.log.pop()
+        self.assertEqual(self.received(), ("INCOMPLETE", None))
+        self.log = self.log[:1]
+        self.opened.clear()
+        self.assertEqual(self.received(), ("INCOMPLETE", None))
+        self.assertEqual(self.opened, [])
+
+    def test_recipient_must_not_read_future_material(self):
+        self.opened.clear()
+        with self.assertRaisesRegex(ValueError, "open stage"):
+            self.received(2)
+        self.assertEqual(self.opened, [])
+
+    def test_recipient_rejects_changed_part_or_missing_mention(self):
+        self.log[-1]["content"] += "!"
+        with self.assertRaisesRegex(ValueError, "altered"):
+            self.received()
+        self.log[-1]["mention_names"] = {}
+        with self.assertRaisesRegex(ValueError, "recipient"):
+            self.received()
+
     def test_accepted_but_missing_close(self):
         self.ready()
         self.assertEqual(self.decide(self.log)[0], "CLOSE")

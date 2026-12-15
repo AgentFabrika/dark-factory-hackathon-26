@@ -2,6 +2,13 @@
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
 
+## Development changes after v3.1
+
+- BAND 0.6.3 can return permission events in a text query. Preflight permits only permission setup by one of the four verified seats in this room before dispatch. Existing work still blocks setup.
+- After the last numbered part, a recipient can run `python3 ../../factory/advance.py ../../factory/room.json --verify-parts N` from the result checkout. This uses the same assignment and receipt validation as the coordinator. It reads the room once, checks the registered sender, recipients, ordering and exact content, and never sends. Wait on `INCOMPLETE`. Treat any error or stage mismatch as unresolved. Only `VERIFIED` permits starting work. This avoids a second text generation of the entire specification.
+- Time one end-to-end sample before scheduling a series. Measure recurring overhead separately from decision quality. When measuring an objective, include a simple control alongside the required reference if they differ. An improvement over a weak reference can hide a regression against a simpler alternative. Choose on development cases and report the reserved panel once.
+- The live development room used the permission fix and its own four seat names. Recipient verification and the stronger comparison procedure are for the next fresh run. Do not replace mandates or templates mid-run.
+
 ## What broke
 
 The first run's integrated build and measurement were available before the reviewer accepted a8227c8. The coordinator lost its turn before posting the close. Restoring the provider session alone did not finish that step. A live process, an empty queue and an accepted build each answer different questions.

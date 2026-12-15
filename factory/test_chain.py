@@ -97,6 +97,12 @@ class Chain(unittest.TestCase):
             run('WAIT_AUTHORS')
             expected=[]
             for n in range(1,5):
+                snapshot=messages.read_bytes()
+                checked=subprocess.run([sys.executable,'-B',str(tool),'room.json','--verify-parts',str(n)],
+                    cwd=root,capture_output=True,text=True,timeout=10,
+                    env={'PATH':directory+os.pathsep+os.defpath,'HOME':directory})
+                self.assertEqual((checked.returncode,checked.stdout.strip()),(0,'VERIFIED'),checked.stderr)
+                self.assertEqual(messages.read_bytes(),snapshot)
                 folder=repo/f'stage-{n}'
                 folder.mkdir()
                 (folder/'dummy').write_text(str(n))

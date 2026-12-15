@@ -51,9 +51,9 @@ class Binding(TestCase):
                   host_sessions=[dict(room=self.room),dict(room=self.other_room)],cwd=str(self.cwd))
         return json.dumps({'data':dict(state='connected',peer=peer)})
 
-    def invoke(self,track):
+    def invoke(self,track,events=()):
         argv=['prepare.py',self.room,'--root',str(self.root),'--track',track,'--sessions',*advance.ROLES]
-        with patch.object(prepare,'__file__',str(self.here/'prepare.py')),patch.object(sys,'argv',argv),patch.object(prepare,'command',self.command),patch.object(prepare,'history',return_value=[]):
+        with patch.object(prepare,'__file__',str(self.here/'prepare.py')),patch.object(sys,'argv',argv),patch.object(prepare,'command',self.command),patch.object(prepare,'history',return_value=events):
             prepare.main()
         cfg=json.loads((self.here/'room.json').read_text())
         cfg['task']=advance.assignment(self.here,self.root,track)
@@ -99,3 +99,16 @@ class Binding(TestCase):
         self.other_room=str(uuid4())
         with self.assertRaisesRegex(ValueError,'elsewhere'):
             self.invoke('toy')
+
+    def test_permission_setup_before_dispatch(self):
+        e=dict(message_type="system",system_event="agent_permissions_changed",
+               sender_id=self.ids["MLCore"],sender_type="Agent",chat_id=self.room)
+        self.invoke("exposure",[e])
+
+    def test_reject_any_prior_work_or_foreign_setup(self):
+        e=dict(message_type="system",system_event="agent_permissions_changed",
+               sender_id=self.ids["MLCore"],sender_type="Agent",chat_id=self.room)
+        for k,v in (("message_type","text"),("sender_id",str(uuid4())),
+                    ("system_event","other"),("chat_id",str(uuid4())),("sender_type","User")):
+            with self.subTest(k=k), self.assertRaisesRegex(ValueError,"empty rehearsal"):
+                self.invoke("exposure",[e,dict(e,**{k:v})])

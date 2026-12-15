@@ -28,7 +28,6 @@ def main():
         not command("git", "ls-files", "stage-*", cwd=repo),
         "only a fresh rehearsal repository",
     )
-    need(not history(a.room), "only an empty rehearsal room")
     ids = {}
     handles = {}
     for role, session in zip(ROLES, a.sessions):
@@ -64,6 +63,15 @@ def main():
     actual = [re.search(r"\bid=([a-f0-9-]{36})\)$", line) for line in participants]
     need(len(actual) == len(expected) == 5 and all(actual)
          and {m[1] for m in actual} == expected, "unexpected room membership")
+    # BAND 0.6.3 includes permission changes in --type text pages.
+    need(all(
+        m.get("message_type") == "system"
+        and m.get("system_event") == "agent_permissions_changed"
+        and m.get("chat_id") == a.room
+        and m.get("sender_type") == "Agent"
+        and m.get("sender_id") in ids.values()
+        for m in history(a.room)
+    ), "only an empty rehearsal room")
     task = assignment(here, root, a.track)
     need(not (here / "room.json").exists(), "already bound")
     with (here / "dispatch.txt").open("x") as f:
