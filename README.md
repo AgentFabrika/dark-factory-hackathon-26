@@ -1,5 +1,70 @@
-# Dark Factory · Memory Leak
+# Memory Leak · Dark Factory
 
-Starfield Dark Factory Hackathon 2026 için BAND koordinasyonu, Exposure servisi, planlayıcı deneyleri ve ölçümler [Ata dalında](https://github.com/atacolak/dark-factory/tree/Ata).
+Dört BAND ajanı bir yazılım şartnamesini paylaşıyor, ürünü geliştiriyor ve her aşamayı bağımsız testlerle kontrol ediyor. **Exposure** bu ekibin geliştirdiği güncelleme servisi. **Toy** aynı iş akışını küçük bir sayaç uygulamasında sınadığımız prova. **Laboratuvar** güncelleme kararlarını aynı olay dizileri üzerinde karşılaştırıyor.
 
-Bu depo geliştirme arşividir. Resmî teslim ayrı bir işlemdir.
+[Starfield Dark Factory Hackathon](https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon) · [Organizatörün katılımcı kılavuzu](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md) · [Aşama 1 şartnamesi](experiments/lab/stage-1.md)
+
+## Nereden başlanır?
+
+| Amaç | Başlangıç noktası |
+|---|---|
+| Önce sistemi görmek | [Çevrimdışı deney görüntüleyici](experiments/lab/basla.html) dosyasını yerel tarayıcıda aç. Üç kayıtlı senaryoyu gün gün incele. |
+| Bir politika denemek | [deney.py](experiments/lab/deney.py) içindeki `Deney.plan(snapshot)` metodunu değiştir. [Deney rehberi](experiments/lab/README.md) |
+| HTTP servisini çalıştırmak | [Exposure kaynak kodu](runs/exposure/stage-1) ve [çalıştırma talimatı](runs/exposure/stage-1/RUN.md) |
+| Ajanların nasıl karar verdiğini incelemek | [Rol tanımları](factory/mandates), [geçiş kuralları](factory/advance.py) ve [prova sonuçları](runs/README.md) |
+| En iyi planlayıcıyı incelemek | [v4+ karar fonksiyonu](experiments/ascent/plus/planning.py), [eğitim ve arama](experiments/ascent/README.md), [uzun dönem düzeltmesi](experiments/horizon/README.md) |
+| Kurulumu tekrarlamak | [İzolasyon ve bağımlılıklar](infra/README.md), [yeni prova kurulumu](factory/FACTORY.md) |
+
+## Hızlı başlangıç
+
+Linux, Git ve Python 3.12 ile çalıştır. Bu komutlar BAND oturumu, Docker, GPU veya model anahtarı gerektirmez.
+
+```bash
+git clone --branch Ata https://github.com/atacolak/dark-factory.git
+cd dark-factory
+python3 -B verify.py
+(cd factory && python3 -B -m unittest -q)
+(cd runs/exposure/stage-1 && PYTHONPATH=. python3 -B -m unittest discover -s tests -q)
+(cd experiments/lab && python3 -B run.py --mine 11 12 13)
+```
+
+`verify.py` arşivdeki izole raporların sürüm, kapsam ve test sayılarını kontrol eder. Aşama klasörlerini özgün Git ağaçlarıyla karşılaştırır ve iki deney tablosunun puanlarını kayıplardan yeniden hesaplar. Yeni bir yarışma turu başlatmaz.
+
+Son komut üç küçük dünyayı 20 gün oynatır. Başlangıç politikası **681.852**, ilk Exposure planlayıcısı **511.328** toplam kayıp üretti. `deney` başlangıçta aynı planlayıcıyı çağırır. Kod değişmeden iki sütun eşit çıkmalı.
+
+## Ürün neyi çözüyor?
+
+Her gün yeni paket sürümleri ve duyurular gelir. Her kurulumun bakım penceresi vardır. Günlük kapasite sınırlıdır. Servis hangi kurulumda hangi paketin hangi sürüme yükseltileceğine karar verir. Gün sonunda kalan her açık, kurulumun önemine, açığın şiddetine, aktif istismara ve gecikmeye göre kayıp yazar.
+
+Örneğin bugün tek bakım hakkı varsa yarın da güncellenebilen bir kurulumla ancak bir hafta sonra tekrar güncellenebilen bir kurulum yarışır. İlk servis bugünkü net kazancı hesaplar. Laboratuvardaki planlayıcı, beklemenin maliyetini de hesaba katar.
+
+- [HTTP katmanı](runs/exposure/stage-1/app.py) yetki, istek doğrulama ve tekrarlanan istekleri yönetir. [Durum ve depolama](runs/exposure/stage-1/exposure) SQLite kullanır.
+- [İlk karar fonksiyonu](runs/exposure/stage-1/planning.py) her sürümün kapattığı riskten yeni oluşturduğu riski çıkarır. Uygun güncellemeleri bu farka göre sıralar.
+- [Dünya simülatörü](experiments/lab/world_1.py) dış olayları üretir, eylemleri uygular ve sonunda gerçekleşen durumu denetler. Aynı tohum aynı dış olayları verir. Seçimler değiştikçe sonraki günlerin durumu da değişir.
+
+## Fabrika nasıl ilerliyor?
+
+| Rol | Sorumluluk | Aşama geçişindeki kayıt |
+|---|---|---|
+| MLFlow | Mevcut şartnameyi dağıtır, kanıtları karşılaştırır, sıradaki aşamayı açar | `PART`, `CLOSE` |
+| MLCore | Servisi, arayüzü ve bileşenleri tek sürümde birleştirir | `BUILD` |
+| MLTune | Karar bileşenini geliştirir, entegre sürümü alternatifle karşılaştırır | `MEASURE` |
+| MLProof | Kabul ölçütlerini belirler, temiz kopyada izole test ve ek kontroller yapar | `ACCEPT` veya `REJECT` |
+
+v3.1'de koordinatör mesajı gönderen BAND kimliğini, üç kaydın aynı commit'i göstermesini, temiz Git durumunu, eski aşamaların değişmemesini ve kümülatif raporu denetler. Ret alan sürüm yeni bir commit gerektirir. Oda kapanışı görülmeden sonraki şartname okunmaz. İletim belirsizse araç önce oda geçmişini kontrol eder.
+
+**İlk koşudan çıkan ders** · Exposure'da testler ve bağımsız kabul hazırken koordinatörün model çağrısı kesildi. Kapanış yayımlanmadı. Yeni akışta koordinatörün başlattığı komut eksik kayıtları bekleyebilir ve koşullar sağlandığında geçişi tamamlayabilir. [İlk sürüm](history/factory-v1) · [v2](history/factory-v2) · [v3](history/factory-v3) · [v3.1](factory)
+
+## Hangi sonuç neyi gösteriyor?
+
+| Kapsam | Ölçüm | Kanıt |
+|---|---|---|
+| Exposure aşama 1 · `a8227c8` | 8/8 izole test, bağımsız kabul var. Koordinatör kapanışı eksik. | [Rapor](runs/exposure/report-1.json) · [Bağımsız inceleme](runs/exposure/checks/mlproof-stage1/run-a8227c8/REPORT.md) |
+| Üçüncü sayaç provası | İlk üç aşama kapandı. Dördüncü aşamada 24/24 izole test geçti. Kapanış arşiv kesitinde bekleniyor. | [Sürümler ve zamanlar](runs/README.md) |
+| Fabrika v3.1 | 47 yerel regresyon testi. Tam sürümün dört aşamalı canlı doğrulaması açık. | [Testlerin kapsamı](factory/FACTORY.md) |
+| Planlayıcı · 36 yeni 90 günlük senaryo | v3 **54,78** → v4 **56,43** → v4+ **56,57**. İyimser sınır **70,29**. | [72 satırlık panel](experiments/ascent/Exposure-72.csv) |
+| Uzun dönem · 12 ayrı 120/180 günlük senaryo | v4+ **63,12** → düzeltme **63,60**. 11/12 senaryoda kayıp düştü. | [Eşleştirilmiş sonuçlar](experiments/horizon/holdout.csv) |
+
+Planlayıcı puanı her senaryoda `100 × max(0, 1 − aday kaybı / başlangıç kaybı)`. Önce bir ondalığa yuvarlanır, sonra senaryoların ortalaması alınır. Farklı panellerin mutlak puanlarını birbirine karşı sıralamak yanıltıcıdır. [Deney tasarımı, karşılaştırmalar ve sınırlar](experiments/README.md)
+
+Bu özel geliştirme arşivinde resmî jüri puanı veya teslim beyanı yok. Yeni bir puanlanan koşu için temiz çalışma alanı gerekir. Önceki çıktı, ölçüm, deney kodu ve oturum geçmişini yeni ajanlara vermeyin.
