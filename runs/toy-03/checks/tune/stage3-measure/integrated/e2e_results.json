@@ -1,0 +1,1528 @@
+{
+  "browser_checks": [
+    {
+      "expected": {
+        "buttonCount": 1,
+        "buttonTag": "BUTTON",
+        "external_resources": [],
+        "resource_/counter": true,
+        "value": "7",
+        "valueCount": 1
+      },
+      "latency_ms": null,
+      "name": "browser stage2 load shows seeded 7 and reads GET /counter",
+      "observed": {
+        "dom_at_load": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "readyState": "complete",
+          "value": "7",
+          "valueCount": 1
+        },
+        "external_resources": [],
+        "resource_paths": [
+          "/counter"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "display": "8",
+        "server": {
+          "value": 8
+        }
+      },
+      "latency_ms": 2.400000002235174,
+      "name": "browser stage2 single click displays returned 8",
+      "observed": {
+        "click": {
+          "ms": 2.400000002235174,
+          "ok": true,
+          "text": "8"
+        },
+        "dom": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "readyState": "complete",
+          "value": "8",
+          "valueCount": 1
+        },
+        "server": {
+          "value": 8
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "after_click_display": "10",
+        "dom_at_reload": "9",
+        "external_value": 9,
+        "resource_/counter": true,
+        "server": {
+          "value": 10
+        }
+      },
+      "latency_ms": 43.5,
+      "name": "browser stage2 reload sees external increment and click displays 10",
+      "observed": {
+        "click": {
+          "ms": 43.5,
+          "ok": true,
+          "text": "10"
+        },
+        "dom_after_click": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "readyState": "complete",
+          "value": "10",
+          "valueCount": 1
+        },
+        "dom_at_reload": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "readyState": "complete",
+          "value": "9",
+          "valueCount": 1
+        },
+        "reload_resource_paths": [
+          "/counter"
+        ],
+        "server": {
+          "value": 10
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "clicks": 3,
+        "display": "10",
+        "initial": "7",
+        "server": {
+          "value": 10
+        }
+      },
+      "latency_ms": 87.30000000074506,
+      "name": "browser stage2 rapid triple click displays 10 and server is 10",
+      "observed": {
+        "dom": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "readyState": "complete",
+          "value": "10",
+          "valueCount": 1
+        },
+        "server": {
+          "value": 10
+        },
+        "triple": {
+          "ms": 87.30000000074506,
+          "ok": true,
+          "text": "10"
+        }
+      },
+      "passed": true
+    }
+  ],
+  "burst_details": {
+    "seed0_cumulative_3": {
+      "bursts": 3,
+      "max_client_latency_ms": 7.701484002609504,
+      "passed": true,
+      "reset_each": false,
+      "results": [
+        {
+          "base_seed": 0,
+          "body_errors": [],
+          "burst_index": 0,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 6.790719002310652,
+            "mean_ms": 4.680646599808824,
+            "min_ms": 1.0570439990260638,
+            "p50_ms": 4.852038498938782,
+            "p95_ms": 6.6050576488123625,
+            "p99_ms": 6.753586731610994
+          },
+          "clients": 20,
+          "expected_final": 20,
+          "final_value": 20,
+          "max_client_latency_ms": 6.790719002310652,
+          "passed": true,
+          "reset_before_burst": 0,
+          "scenario": "seed0_cumulative_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.719548997964012
+        },
+        {
+          "base_seed": 20,
+          "body_errors": [],
+          "burst_index": 1,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.278195997059811,
+            "mean_ms": 4.379111749949516,
+            "min_ms": 1.8840900011127815,
+            "p50_ms": 4.439473499587621,
+            "p95_ms": 7.201833100225485,
+            "p99_ms": 7.262923417692946
+          },
+          "clients": 20,
+          "expected_final": 40,
+          "final_value": 40,
+          "max_client_latency_ms": 7.278195997059811,
+          "passed": true,
+          "reset_before_burst": null,
+          "scenario": "seed0_cumulative_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 8.91358200169634
+        },
+        {
+          "base_seed": 40,
+          "body_errors": [],
+          "burst_index": 2,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.701484002609504,
+            "mean_ms": 5.179351799779397,
+            "min_ms": 2.7674829980242066,
+            "p50_ms": 5.367511499571265,
+            "p95_ms": 6.705637948653021,
+            "p99_ms": 7.502314791818206
+          },
+          "clients": 20,
+          "expected_final": 60,
+          "final_value": 60,
+          "max_client_latency_ms": 7.701484002609504,
+          "passed": true,
+          "reset_before_burst": null,
+          "scenario": "seed0_cumulative_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.476444000029005
+        }
+      ],
+      "seed": 0,
+      "tails_gt_200ms": 0,
+      "tails_gt_500ms": 0
+    },
+    "seed0_reset_each_3": {
+      "bursts": 3,
+      "max_client_latency_ms": 14.363385002070572,
+      "passed": true,
+      "reset_each": true,
+      "results": [
+        {
+          "base_seed": 0,
+          "body_errors": [],
+          "burst_index": 0,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 14.363385002070572,
+            "mean_ms": 8.66409865047899,
+            "min_ms": 4.37128900011885,
+            "p50_ms": 8.23586700062151,
+            "p95_ms": 13.262974349709113,
+            "p99_ms": 14.14330287159828
+          },
+          "clients": 20,
+          "expected_final": 20,
+          "final_value": 20,
+          "max_client_latency_ms": 14.363385002070572,
+          "passed": true,
+          "reset_before_burst": 0,
+          "scenario": "seed0_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 18.22228799937875
+        },
+        {
+          "base_seed": 0,
+          "body_errors": [],
+          "burst_index": 1,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 9.098553997318959,
+            "mean_ms": 4.455527250320301,
+            "min_ms": 1.8869449995690957,
+            "p50_ms": 4.049529501571669,
+            "p95_ms": 7.429444849913126,
+            "p99_ms": 8.76473216783779
+          },
+          "clients": 20,
+          "expected_final": 20,
+          "final_value": 20,
+          "max_client_latency_ms": 9.098553997318959,
+          "passed": true,
+          "reset_before_burst": 0,
+          "scenario": "seed0_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 11.264722001214977
+        },
+        {
+          "base_seed": 0,
+          "body_errors": [],
+          "burst_index": 2,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 8.603832000517286,
+            "mean_ms": 5.134027599524416,
+            "min_ms": 1.4620550027757417,
+            "p50_ms": 4.778954998982954,
+            "p95_ms": 7.815721499900975,
+            "p99_ms": 8.446209900394024
+          },
+          "clients": 20,
+          "expected_final": 20,
+          "final_value": 20,
+          "max_client_latency_ms": 8.603832000517286,
+          "passed": true,
+          "reset_before_burst": 0,
+          "scenario": "seed0_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 10.655000998667674
+        }
+      ],
+      "seed": 0,
+      "tails_gt_200ms": 0,
+      "tails_gt_500ms": 0
+    },
+    "seed1000000_reset_each_3": {
+      "bursts": 3,
+      "max_client_latency_ms": 7.856379001168534,
+      "passed": true,
+      "reset_each": true,
+      "results": [
+        {
+          "base_seed": 1000000,
+          "body_errors": [],
+          "burst_index": 0,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.696483000472654,
+            "mean_ms": 4.888679699797649,
+            "min_ms": 3.7120410015631933,
+            "p50_ms": 4.563153999697533,
+            "p95_ms": 6.501652799124714,
+            "p99_ms": 7.457516960203064
+          },
+          "clients": 20,
+          "expected_final": 1000020,
+          "final_value": 1000020,
+          "max_client_latency_ms": 7.696483000472654,
+          "passed": true,
+          "reset_before_burst": 1000000,
+          "scenario": "seed1000000_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.706693999760319
+        },
+        {
+          "base_seed": 1000000,
+          "body_errors": [],
+          "burst_index": 1,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.856379001168534,
+            "mean_ms": 5.197153750486905,
+            "min_ms": 2.0735510006488767,
+            "p50_ms": 5.290569999488071,
+            "p95_ms": 7.4090249529035646,
+            "p99_ms": 7.76690819151554
+          },
+          "clients": 20,
+          "expected_final": 1000020,
+          "final_value": 1000020,
+          "max_client_latency_ms": 7.856379001168534,
+          "passed": true,
+          "reset_before_burst": 1000000,
+          "scenario": "seed1000000_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.50495000142837
+        },
+        {
+          "base_seed": 1000000,
+          "body_errors": [],
+          "burst_index": 2,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 6.956052999157691,
+            "mean_ms": 5.191227500108653,
+            "min_ms": 2.8137799999967683,
+            "p50_ms": 5.134066499522305,
+            "p95_ms": 6.542166501640168,
+            "p99_ms": 6.873275699654187
+          },
+          "clients": 20,
+          "expected_final": 1000020,
+          "final_value": 1000020,
+          "max_client_latency_ms": 6.956052999157691,
+          "passed": true,
+          "reset_before_burst": 1000000,
+          "scenario": "seed1000000_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.095499000977725
+        }
+      ],
+      "seed": 1000000,
+      "tails_gt_200ms": 0,
+      "tails_gt_500ms": 0
+    },
+    "seed42_reset_each_3": {
+      "bursts": 3,
+      "max_client_latency_ms": 7.930408999527572,
+      "passed": true,
+      "reset_each": true,
+      "results": [
+        {
+          "base_seed": 42,
+          "body_errors": [],
+          "burst_index": 0,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.57321000128286,
+            "mean_ms": 4.931931649298349,
+            "min_ms": 1.8587309969007038,
+            "p50_ms": 4.650810999009991,
+            "p95_ms": 7.4212812487530755,
+            "p99_ms": 7.542824250776903
+          },
+          "clients": 20,
+          "expected_final": 62,
+          "final_value": 62,
+          "max_client_latency_ms": 7.57321000128286,
+          "passed": true,
+          "reset_before_burst": 42,
+          "scenario": "seed42_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 10.641865999787115
+        },
+        {
+          "base_seed": 42,
+          "body_errors": [],
+          "burst_index": 1,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.272957001987379,
+            "mean_ms": 4.63151710027887,
+            "min_ms": 1.4653010002803057,
+            "p50_ms": 4.471118500077864,
+            "p95_ms": 6.403864702406282,
+            "p99_ms": 7.099138542071159
+          },
+          "clients": 20,
+          "expected_final": 62,
+          "final_value": 62,
+          "max_client_latency_ms": 7.272957001987379,
+          "passed": true,
+          "reset_before_burst": 42,
+          "scenario": "seed42_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.97900199945434
+        },
+        {
+          "base_seed": 42,
+          "body_errors": [],
+          "burst_index": 2,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.930408999527572,
+            "mean_ms": 4.929260650169454,
+            "min_ms": 2.2653470005025156,
+            "p50_ms": 4.753207000248949,
+            "p95_ms": 7.422873399627861,
+            "p99_ms": 7.8289018795476295
+          },
+          "clients": 20,
+          "expected_final": 62,
+          "final_value": 62,
+          "max_client_latency_ms": 7.930408999527572,
+          "passed": true,
+          "reset_before_burst": 42,
+          "scenario": "seed42_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 10.317066000425257
+        }
+      ],
+      "seed": 42,
+      "tails_gt_200ms": 0,
+      "tails_gt_500ms": 0
+    },
+    "seed7_cumulative_3": {
+      "bursts": 3,
+      "max_client_latency_ms": 8.520523999322904,
+      "passed": true,
+      "reset_each": false,
+      "results": [
+        {
+          "base_seed": 7,
+          "body_errors": [],
+          "burst_index": 0,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 8.384323999052867,
+            "mean_ms": 5.291419950117415,
+            "min_ms": 1.9541639994713478,
+            "p50_ms": 5.628654500469565,
+            "p95_ms": 7.2890917985205315,
+            "p99_ms": 8.165277558946398
+          },
+          "clients": 20,
+          "expected_final": 27,
+          "final_value": 27,
+          "max_client_latency_ms": 8.384323999052867,
+          "passed": true,
+          "reset_before_burst": 7,
+          "scenario": "seed7_cumulative_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.726983000291511
+        },
+        {
+          "base_seed": 27,
+          "body_errors": [],
+          "burst_index": 1,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 8.520523999322904,
+            "mean_ms": 5.06517205030832,
+            "min_ms": 1.5992670014384203,
+            "p50_ms": 4.415072000483633,
+            "p95_ms": 8.067251448846946,
+            "p99_ms": 8.429869489227713
+          },
+          "clients": 20,
+          "expected_final": 47,
+          "final_value": 47,
+          "max_client_latency_ms": 8.520523999322904,
+          "passed": true,
+          "reset_before_burst": null,
+          "scenario": "seed7_cumulative_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 10.190816999966046
+        },
+        {
+          "base_seed": 47,
+          "body_errors": [],
+          "burst_index": 2,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.0840469998074695,
+            "mean_ms": 4.9897995000719675,
+            "min_ms": 1.982185996894259,
+            "p50_ms": 4.977894501280389,
+            "p95_ms": 6.862722651931109,
+            "p99_ms": 7.039782130232197
+          },
+          "clients": 20,
+          "expected_final": 67,
+          "final_value": 67,
+          "max_client_latency_ms": 7.0840469998074695,
+          "passed": true,
+          "reset_before_burst": null,
+          "scenario": "seed7_cumulative_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.465374001592863
+        }
+      ],
+      "seed": 7,
+      "tails_gt_200ms": 0,
+      "tails_gt_500ms": 0
+    },
+    "seed7_reset_each_3": {
+      "bursts": 3,
+      "max_client_latency_ms": 8.67799400293734,
+      "passed": true,
+      "reset_each": true,
+      "results": [
+        {
+          "base_seed": 7,
+          "body_errors": [],
+          "burst_index": 0,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 8.67799400293734,
+            "mean_ms": 6.134852600553131,
+            "min_ms": 3.5376710002310574,
+            "p50_ms": 5.782983500466798,
+            "p95_ms": 8.563910399789165,
+            "p99_ms": 8.655177282307704
+          },
+          "clients": 20,
+          "expected_final": 27,
+          "final_value": 27,
+          "max_client_latency_ms": 8.67799400293734,
+          "passed": true,
+          "reset_before_burst": 7,
+          "scenario": "seed7_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 12.328328000876354
+        },
+        {
+          "base_seed": 7,
+          "body_errors": [],
+          "burst_index": 1,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 6.95865800298634,
+            "mean_ms": 3.924706150428392,
+            "min_ms": 1.4744990003237035,
+            "p50_ms": 3.921957002603449,
+            "p95_ms": 5.777858348847077,
+            "p99_ms": 6.722498072158485
+          },
+          "clients": 20,
+          "expected_final": 27,
+          "final_value": 27,
+          "max_client_latency_ms": 6.95865800298634,
+          "passed": true,
+          "reset_before_burst": 7,
+          "scenario": "seed7_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 9.523886001261417
+        },
+        {
+          "base_seed": 7,
+          "body_errors": [],
+          "burst_index": 2,
+          "client_latency": {
+            "count": 20,
+            "max_ms": 7.960998002090491,
+            "mean_ms": 4.988453050100361,
+            "min_ms": 1.2986450019525364,
+            "p50_ms": 5.069512999398285,
+            "p95_ms": 7.52407685322396,
+            "p99_ms": 7.873613772317185
+          },
+          "clients": 20,
+          "expected_final": 27,
+          "final_value": 27,
+          "max_client_latency_ms": 7.960998002090491,
+          "passed": true,
+          "reset_before_burst": 7,
+          "scenario": "seed7_reset_each_3",
+          "statuses": {
+            "200": 20
+          },
+          "tail_gt_200ms": false,
+          "tail_gt_500ms": false,
+          "transport_errors": [],
+          "values_count": 20,
+          "values_exact": true,
+          "wall_ms": 10.10962099826429
+        }
+      ],
+      "seed": 7,
+      "tails_gt_200ms": 0,
+      "tails_gt_500ms": 0
+    }
+  },
+  "checks": [
+    {
+      "expected": {
+        "json": {
+          "status": "ok"
+        },
+        "status": 200
+      },
+      "latency_ms": 0.809973,
+      "name": "stage1 GET /health",
+      "observed": {
+        "body": {
+          "status": "ok"
+        },
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 0
+        },
+        "status": 200
+      },
+      "latency_ms": 0.683261,
+      "name": "stage1 GET /counter initial 0",
+      "observed": {
+        "body": {
+          "value": 0
+        },
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "values": [
+          1,
+          2
+        ]
+      },
+      "latency_ms": 1.059288,
+      "name": "stage1 increment empty and {} return 1 then 2",
+      "observed": {
+        "first": {
+          "value": 1
+        },
+        "second": {
+          "value": 2
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "reset_body_len": 0,
+        "reset_status": 204,
+        "values": [
+          7,
+          8,
+          9,
+          9
+        ]
+      },
+      "latency_ms": 2.490445,
+      "name": "stage1 reset 7 -> 204 empty; 8 then 9; read 9",
+      "observed": {
+        "reset_body_len": 0,
+        "reset_status": 204,
+        "values": [
+          {
+            "value": 7
+          },
+          {
+            "value": 8
+          },
+          {
+            "value": 9
+          },
+          {
+            "value": 9
+          }
+        ]
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 0
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 0.941003,
+      "name": "stage1 repeated reset 0 synchronous",
+      "observed": {
+        "read": {
+          "value": 0
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 1000000
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 0.9499299999999999,
+      "name": "stage1 repeated reset 1000000 synchronous",
+      "observed": {
+        "read": {
+          "value": 1000000
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 3
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 1.073466,
+      "name": "stage1 repeated reset 3 synchronous",
+      "observed": {
+        "read": {
+          "value": 3
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 4
+        },
+        "status": 200
+      },
+      "latency_ms": 0.652222,
+      "name": "stage1 increments beyond 1000000",
+      "observed": {
+        "body": {
+          "value": 4
+        },
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "counter_value_count": 1,
+        "external_refs": [],
+        "increment_button_count": 1,
+        "inline_script_count": 1,
+        "status": 200,
+        "value_text": "3"
+      },
+      "latency_ms": 0.612636,
+      "name": "stage2 GET / page structure and current value unchanged",
+      "observed": {
+        "counter_value_count": 1,
+        "external_refs": [],
+        "increment_button_count": 1,
+        "inline_script_count": 1,
+        "status": 200,
+        "value_text": "3"
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "after_zero": {
+          "value": 0
+        },
+        "immediate_read_gte": 600000,
+        "reset_status": 204
+      },
+      "latency_ms": 2.064083,
+      "name": "stage1 reset under concurrent increments synchronous",
+      "observed": {
+        "after_zero": {
+          "value": 0
+        },
+        "immediate_read": 600004,
+        "reset_body_len": 0,
+        "reset_status": 204,
+        "worker_errors": []
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "all_200": true,
+        "bursts": 3,
+        "clients": 20,
+        "no_5xx": true,
+        "no_transport_errors": true,
+        "reset_each": true,
+        "seed": 0,
+        "values_consecutive_unique": true
+      },
+      "latency_ms": 14.363385002070572,
+      "name": "stage3 bursts seed0_reset_each_3",
+      "observed": {
+        "burst_count": 3,
+        "bursts": [
+          {
+            "base_seed": 0,
+            "burst_index": 0,
+            "final_value": 20,
+            "max_client_latency_ms": 14.363385002070572,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 0,
+            "burst_index": 1,
+            "final_value": 20,
+            "max_client_latency_ms": 9.098553997318959,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 0,
+            "burst_index": 2,
+            "final_value": 20,
+            "max_client_latency_ms": 8.603832000517286,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          }
+        ],
+        "max_client_latency_ms": 14.363385002070572,
+        "passed": true,
+        "tails_gt_200ms": 0,
+        "tails_gt_500ms": 0
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "all_200": true,
+        "bursts": 3,
+        "clients": 20,
+        "no_5xx": true,
+        "no_transport_errors": true,
+        "reset_each": true,
+        "seed": 7,
+        "values_consecutive_unique": true
+      },
+      "latency_ms": 8.67799400293734,
+      "name": "stage3 bursts seed7_reset_each_3",
+      "observed": {
+        "burst_count": 3,
+        "bursts": [
+          {
+            "base_seed": 7,
+            "burst_index": 0,
+            "final_value": 27,
+            "max_client_latency_ms": 8.67799400293734,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 7,
+            "burst_index": 1,
+            "final_value": 27,
+            "max_client_latency_ms": 6.95865800298634,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 7,
+            "burst_index": 2,
+            "final_value": 27,
+            "max_client_latency_ms": 7.960998002090491,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          }
+        ],
+        "max_client_latency_ms": 8.67799400293734,
+        "passed": true,
+        "tails_gt_200ms": 0,
+        "tails_gt_500ms": 0
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "all_200": true,
+        "bursts": 3,
+        "clients": 20,
+        "no_5xx": true,
+        "no_transport_errors": true,
+        "reset_each": true,
+        "seed": 1000000,
+        "values_consecutive_unique": true
+      },
+      "latency_ms": 7.856379001168534,
+      "name": "stage3 bursts seed1000000_reset_each_3",
+      "observed": {
+        "burst_count": 3,
+        "bursts": [
+          {
+            "base_seed": 1000000,
+            "burst_index": 0,
+            "final_value": 1000020,
+            "max_client_latency_ms": 7.696483000472654,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 1000000,
+            "burst_index": 1,
+            "final_value": 1000020,
+            "max_client_latency_ms": 7.856379001168534,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 1000000,
+            "burst_index": 2,
+            "final_value": 1000020,
+            "max_client_latency_ms": 6.956052999157691,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          }
+        ],
+        "max_client_latency_ms": 7.856379001168534,
+        "passed": true,
+        "tails_gt_200ms": 0,
+        "tails_gt_500ms": 0
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "all_200": true,
+        "bursts": 3,
+        "clients": 20,
+        "no_5xx": true,
+        "no_transport_errors": true,
+        "reset_each": true,
+        "seed": 42,
+        "values_consecutive_unique": true
+      },
+      "latency_ms": 7.930408999527572,
+      "name": "stage3 bursts seed42_reset_each_3",
+      "observed": {
+        "burst_count": 3,
+        "bursts": [
+          {
+            "base_seed": 42,
+            "burst_index": 0,
+            "final_value": 62,
+            "max_client_latency_ms": 7.57321000128286,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 42,
+            "burst_index": 1,
+            "final_value": 62,
+            "max_client_latency_ms": 7.272957001987379,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 42,
+            "burst_index": 2,
+            "final_value": 62,
+            "max_client_latency_ms": 7.930408999527572,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          }
+        ],
+        "max_client_latency_ms": 7.930408999527572,
+        "passed": true,
+        "tails_gt_200ms": 0,
+        "tails_gt_500ms": 0
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "all_200": true,
+        "bursts": 3,
+        "clients": 20,
+        "no_5xx": true,
+        "no_transport_errors": true,
+        "reset_each": false,
+        "seed": 0,
+        "values_consecutive_unique": true
+      },
+      "latency_ms": 7.701484002609504,
+      "name": "stage3 bursts seed0_cumulative_3",
+      "observed": {
+        "burst_count": 3,
+        "bursts": [
+          {
+            "base_seed": 0,
+            "burst_index": 0,
+            "final_value": 20,
+            "max_client_latency_ms": 6.790719002310652,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 20,
+            "burst_index": 1,
+            "final_value": 40,
+            "max_client_latency_ms": 7.278195997059811,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 40,
+            "burst_index": 2,
+            "final_value": 60,
+            "max_client_latency_ms": 7.701484002609504,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          }
+        ],
+        "max_client_latency_ms": 7.701484002609504,
+        "passed": true,
+        "tails_gt_200ms": 0,
+        "tails_gt_500ms": 0
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "all_200": true,
+        "bursts": 3,
+        "clients": 20,
+        "no_5xx": true,
+        "no_transport_errors": true,
+        "reset_each": false,
+        "seed": 7,
+        "values_consecutive_unique": true
+      },
+      "latency_ms": 8.520523999322904,
+      "name": "stage3 bursts seed7_cumulative_3",
+      "observed": {
+        "burst_count": 3,
+        "bursts": [
+          {
+            "base_seed": 7,
+            "burst_index": 0,
+            "final_value": 27,
+            "max_client_latency_ms": 8.384323999052867,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 27,
+            "burst_index": 1,
+            "final_value": 47,
+            "max_client_latency_ms": 8.520523999322904,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          },
+          {
+            "base_seed": 47,
+            "burst_index": 2,
+            "final_value": 67,
+            "max_client_latency_ms": 7.0840469998074695,
+            "passed": true,
+            "statuses": {
+              "200": 20
+            },
+            "transport_errors": [],
+            "values_exact": true
+          }
+        ],
+        "max_client_latency_ms": 8.520523999322904,
+        "passed": true,
+        "tails_gt_200ms": 0,
+        "tails_gt_500ms": 0
+      },
+      "passed": true
+    }
+  ],
+  "container": {
+    "cleaned_up": true,
+    "container_port": 8080,
+    "healthy": true,
+    "host_port": 35671,
+    "inspect": {
+      "memory": 3221225472,
+      "memory_swap": 6442450944,
+      "nano_cpus": 2000000000,
+      "running": true
+    },
+    "last_startup_error": "ConnectionResetError(104, 'Connection reset by peer')",
+    "logs": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/container.log",
+    "name": "r3tune-measure-stage3-ec819b2",
+    "run_id": "281b33cb6bbc1743ff59ad6b8c73ecab21034779e660738b43438bff11ebf138",
+    "startup_ms": 204.32743400306208
+  },
+  "container_cleanup_attempted": true,
+  "docker_build": {
+    "duration_ms": 104.32371400020202,
+    "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/docker_build.log",
+    "returncode": 0,
+    "tail": "Sending build context to Docker daemon  45.06kB\n\nStep 1/6 : FROM python:3.12-slim\n ---> 5b5fe805d367\nStep 2/6 : WORKDIR /app\n ---> Using cache\n ---> b1dd9cabc2e1\nStep 3/6 : COPY counter.py concurrency.py server.py index.html ./\n ---> Using cache\n ---> 5d1267e54242\nStep 4/6 : ENV PORT=8080\n ---> Using cache\n ---> 31c94efcec8d\nStep 5/6 : EXPOSE 8080\n ---> Using cache\n ---> 8a9225d871c6\nStep 6/6 : CMD [\"python3\", \"server.py\"]\n ---> Using cache\n ---> 3ec1a3194245\nSuccessfully built 3ec1a3194245\nSuccessfully tagged r3tune-measure-stage3:ec819b2\nDEPRECATED: The legacy builder is deprecated and will be removed in a future release.\n            Install the buildx component to build images with BuildKit:\n            https://docs.docker.com/go/buildx/\n\n"
+  },
+  "errors": [],
+  "evidence_dir": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated",
+  "expected_tree": "ff41da177514e237f484ad7729e7999d0745bd87",
+  "finished_at": "2026-12-15T09:01:03.583892+00:00",
+  "limitations": [
+    "memory-only counter resets to 0 on process restart by design",
+    "localhost-only timing inside Docker container with 2 CPUs and 3 GiB memory",
+    "bursts open 20 fresh TCP connections simultaneously after a barrier; no persistent-connection or multi-instance test",
+    "Docker base image python:3.12-slim is locally cached; build uses --pull=false",
+    "browser checks use local headless Chromium against the container over localhost"
+  ],
+  "passed": true,
+  "performance": {
+    "browser_click_latency": {
+      "count": 3,
+      "max_ms": 87.30000000074506,
+      "mean_ms": 44.40000000099341,
+      "min_ms": 2.400000002235174,
+      "p50_ms": 43.5,
+      "p95_ms": 82.92000000067056,
+      "p99_ms": 86.42400000073016
+    },
+    "bursts": {
+      "all_passed": true,
+      "client_latency_max_by_burst": [
+        14.363385002070572,
+        9.098553997318959,
+        8.603832000517286,
+        8.67799400293734,
+        6.95865800298634,
+        7.960998002090491,
+        7.696483000472654,
+        7.856379001168534,
+        6.956052999157691,
+        7.57321000128286,
+        7.272957001987379,
+        7.930408999527572,
+        6.790719002310652,
+        7.278195997059811,
+        7.701484002609504,
+        8.384323999052867,
+        8.520523999322904,
+        7.0840469998074695
+      ],
+      "max_client_latency_ms": 14.363385002070572,
+      "max_wall_ms": 18.22228799937875,
+      "tail_gt_200ms_count": 0,
+      "tail_gt_500ms_count": 0,
+      "total_bursts": 18,
+      "total_increments": 360,
+      "wall_ms_by_burst": [
+        18.22228799937875,
+        11.264722001214977,
+        10.655000998667674,
+        12.328328000876354,
+        9.523886001261417,
+        10.10962099826429,
+        9.706693999760319,
+        9.50495000142837,
+        9.095499000977725,
+        10.641865999787115,
+        9.97900199945434,
+        10.317066000425257,
+        9.719548997964012,
+        8.91358200169634,
+        9.476444000029005,
+        9.726983000291511,
+        10.190816999966046,
+        9.465374001592863
+      ]
+    },
+    "max_http_request_latency_ms": 14.363385002070572,
+    "max_reset_latency_ms": 2.064083,
+    "page_get_20": {
+      "count": 20,
+      "max_ms": 0.738457,
+      "mean_ms": 0.5867589,
+      "min_ms": 0.496095,
+      "p50_ms": 0.5841425,
+      "p95_ms": 0.65531585,
+      "p99_ms": 0.7218287699999999
+    },
+    "reset_latency": {
+      "count": 10,
+      "max_ms": 2.064083,
+      "mean_ms": 0.7616052,
+      "min_ms": 0.462081,
+      "p50_ms": 0.5632824999999999,
+      "p95_ms": 1.6917588499999994,
+      "p99_ms": 1.9896181700000002
+    },
+    "sequential_get_counter_100": {
+      "count": 100,
+      "max_ms": 3.546317,
+      "mean_ms": 0.62044414,
+      "min_ms": 0.455367,
+      "p50_ms": 0.5887765,
+      "p95_ms": 0.6915852,
+      "p99_ms": 1.1403893000000125
+    },
+    "within_10s_reset": true,
+    "within_5s_per_request": true
+  },
+  "repo": "/home/lab/rehearsal3/band-work/result",
+  "requested_revision": "ec819b282782e34d114c79df2bb616c58d24f3e4",
+  "revision": {
+    "clean_before_tests": true,
+    "commit_metadata": [
+      "ec819b282782e34d114c79df2bb616c58d24f3e4",
+      "R3Core",
+      "r3core@example.invalid",
+      "Use R3Tune BurstHTTPServer in stage-3 service image"
+    ],
+    "head": "ec819b282782e34d114c79df2bb616c58d24f3e4",
+    "head_matches": true,
+    "requested": "ec819b282782e34d114c79df2bb616c58d24f3e4",
+    "stage3_concurrency_sha256": "add74d65236441a1c963c2a1badb6035193543755099943aea674227c57b50f9",
+    "stage3_concurrency_sha256_matches": true,
+    "stage3_counter_sha256": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+    "stage3_counter_sha256_matches": true,
+    "stage3_files": {
+      "Dockerfile": "5e421f83532d53170fdcbf4aba5ddde10c50fed0d00365f602e5d4de6bec0795",
+      "RUN.md": "6dccb315c5122346d9138215c0ea3c5903512deec4daa70611b0f73fe4da0bfa",
+      "concurrency.py": "add74d65236441a1c963c2a1badb6035193543755099943aea674227c57b50f9",
+      "counter.py": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+      "index.html": "1063c582cae774d0a10565acd50568d9a8dfac7cf3dbb9ddaf32c6cbadef52b4",
+      "server.py": "bd765e29681e2466cab8c8f693d5f56b9790e7521718b5424413753b64acb12f",
+      "test_concurrency.py": "7c1924771138ff5ebb5362ef25e31c2b028cbecc1e56ed7b1cc6e37875915bc0",
+      "test_counter.py": "0d7674bdf5907bb911eb3d7b6ad665ba14723d1fa689f3bf816556066b08a502",
+      "test_page.py": "11863725ed19a915d89a2141633cb0f507f1e76e9aa0b561c943e90ddc250339",
+      "test_server.py": "014c2ac4c455c8914f04de67fd48d670e4e820cafbea429c88c006fe63d9e4d8"
+    },
+    "stage3_page_sha256": "1063c582cae774d0a10565acd50568d9a8dfac7cf3dbb9ddaf32c6cbadef52b4",
+    "stage3_page_sha256_matches": true,
+    "tree": "ff41da177514e237f484ad7729e7999d0745bd87",
+    "tree_matches": true
+  },
+  "started_at": "2026-12-15T09:00:52.973091+00:00",
+  "unit_tests": {
+    "stage1_test_counter": {
+      "duration_ms": 355.49433900087024,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage1_test_counter.log",
+      "path": "stage-1/test_counter.py",
+      "returncode": 0,
+      "tail": "..........\n----------------------------------------------------------------------\nRan 10 tests in 0.317s\n\nOK\n"
+    },
+    "stage1_test_server": {
+      "duration_ms": 2928.2121899996127,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage1_test_server.log",
+      "path": "stage-1/test_server.py",
+      "returncode": 0,
+      "tail": "_change_value (__main__.ServerTests.test_invalid_reset_does_not_change_value) ... ok\ntest_repeated_resets_leave_no_earlier_state (__main__.ServerTests.test_repeated_resets_leave_no_earlier_state) ... ok\ntest_reset_is_synchronous_and_replaces_state (__main__.ServerTests.test_reset_is_synchronous_and_replaces_state) ... ok\ntest_reset_waits_for_in_flight_increments (__main__.ServerTests.test_reset_waits_for_in_flight_increments) ... ok\ntest_reset_with_zero (__main__.ServerTests.test_reset_with_zero) ... ok\ntest_unknown_route_returns_404 (__main__.ServerTests.test_unknown_route_returns_404) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 2.866s\n\nOK\n"
+    },
+    "stage2_test_counter": {
+      "duration_ms": 233.73655899922596,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage2_test_counter.log",
+      "path": "stage-2/test_counter.py",
+      "returncode": 0,
+      "tail": "..........\n----------------------------------------------------------------------\nRan 10 tests in 0.192s\n\nOK\n"
+    },
+    "stage2_test_page": {
+      "duration_ms": 44.16957400098909,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage2_test_page.log",
+      "path": "stage-2/test_page.py",
+      "returncode": 0,
+      "tail": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n"
+    },
+    "stage2_test_server": {
+      "duration_ms": 3072.2364129978814,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage2_test_server.log",
+      "path": "stage-2/test_server.py",
+      "returncode": 0,
+      "tail": "chronous_and_replaces_state (__main__.ServerTests.test_reset_is_synchronous_and_replaces_state) ... ok\ntest_reset_waits_for_in_flight_increments (__main__.ServerTests.test_reset_waits_for_in_flight_increments) ... ok\ntest_reset_with_zero (__main__.ServerTests.test_reset_with_zero) ... ok\ntest_root_page_uses_only_local_assets (__main__.ServerTests.test_root_page_uses_only_local_assets) ... ok\ntest_root_serves_required_testid_elements (__main__.ServerTests.test_root_serves_required_testid_elements) ... ok\ntest_unknown_route_returns_404 (__main__.ServerTests.test_unknown_route_returns_404) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 3.003s\n\nOK\n"
+    },
+    "stage3_test_concurrency": {
+      "duration_ms": 90.3907390020322,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage3_test_concurrency.log",
+      "path": "stage-3/test_concurrency.py",
+      "returncode": 0,
+      "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.024s\n\nOK\n"
+    },
+    "stage3_test_counter": {
+      "duration_ms": 129.24381400080165,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage3_test_counter.log",
+      "path": "stage-3/test_counter.py",
+      "returncode": 0,
+      "tail": "..............\n----------------------------------------------------------------------\nRan 14 tests in 0.088s\n\nOK\n"
+    },
+    "stage3_test_page": {
+      "duration_ms": 40.10893899976509,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage3_test_page.log",
+      "path": "stage-3/test_page.py",
+      "returncode": 0,
+      "tail": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n"
+    },
+    "stage3_test_server": {
+      "duration_ms": 1195.2519760016003,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/integrated/stage3_test_server.log",
+      "path": "stage-3/test_server.py",
+      "returncode": 0,
+      "tail": "elements) ... ok\ntest_twenty_client_accumulating_bursts_from_nonzero_seed (__main__.ServerTests.test_twenty_client_accumulating_bursts_from_nonzero_seed) ... ok\ntest_twenty_client_accumulating_bursts_from_zero (__main__.ServerTests.test_twenty_client_accumulating_bursts_from_zero) ... ok\ntest_twenty_client_bursts_from_nonzero_seed (__main__.ServerTests.test_twenty_client_bursts_from_nonzero_seed) ... ok\ntest_twenty_client_bursts_from_zero (__main__.ServerTests.test_twenty_client_bursts_from_zero) ... ok\ntest_unknown_route_returns_404 (__main__.ServerTests.test_unknown_route_returns_404) ... ok\n\n----------------------------------------------------------------------\nRan 16 tests in 1.124s\n\nOK\n"
+    }
+  }
+}

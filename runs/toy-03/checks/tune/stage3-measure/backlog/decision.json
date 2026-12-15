@@ -1,0 +1,39 @@
+{
+  "both_correct_in_all_trials": true,
+  "candidate_concurrency_sha256": "add74d65236441a1c963c2a1badb6035193543755099943aea674227c57b50f9",
+  "choice": "alternative",
+  "chosen_candidate": "alternative",
+  "decided_at": "2026-12-15T08:56:25.987055+00:00",
+  "decision_rule": "choose BurstHTTPServer only if both pass dev correctness and H1 holds; otherwise baseline default server",
+  "h1_holds": true,
+  "metadata": {
+    "alternative_request_queue_size": 128,
+    "alternative_server_class": "concurrency.BurstHTTPServer",
+    "baseline_request_queue_size": 5,
+    "baseline_server_class": "http.server.ThreadingHTTPServer",
+    "candidate_concurrency_sha256": "add74d65236441a1c963c2a1badb6035193543755099943aea674227c57b50f9",
+    "stage2_server_sha256": "2478d93b7ec7d70047bac5e5cfcdd05200d10bf57e7506e6c2c4a1d62eacef5c"
+  },
+  "paired_summary": {
+    "alternative_max_client_latency_max_ms": 13.574439002695726,
+    "alternative_tail_gt_200ms_count": 0,
+    "alternative_tail_gt_500ms_count": 0,
+    "baseline_max_client_latency_max_ms": 2029.5396830006212,
+    "baseline_tail_gt_200ms_count": 10,
+    "baseline_tail_gt_500ms_count": 10,
+    "client_improvement_ms": {
+      "max": 2020.3227730016806,
+      "median": 1238.5688225003832,
+      "min": 1202.8473219979787
+    },
+    "trials": 10,
+    "wall_improvement_ms": {
+      "max": 2020.031177002238,
+      "median": 1238.4021050002048,
+      "min": 1202.5997800010373
+    },
+    "worst_client_regression_ms": -1202.8473219979787
+  },
+  "reserved_cases_untouched": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/backlog/reserved_cases.json",
+  "selection_results": "/home/lab/rehearsal3/band-work/checks/live/tune/stage3-measure/backlog/selection_results.json"
+}

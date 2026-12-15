@@ -1,0 +1,42 @@
+{
+ "label": "reference",
+ "base_url": "http://127.0.0.1:18082",
+ "largest": false,
+ "results": [
+  {
+   "seed": 9001,
+   "largest": false,
+   "ok": true,
+   "loss": 87364751,
+   "days": 90,
+   "calls": 5370,
+   "slowest": 0.1244,
+   "elapsed": 41.95,
+   "label": "reference"
+  },
+  {
+   "seed": 9002,
+   "largest": false,
+   "ok": true,
+   "loss": 76655719,
+   "days": 90,
+   "calls": 5290,
+   "slowest": 0.1178,
+   "elapsed": 40.23,
+   "label": "reference"
+  },
+  {
+   "seed": 9003,
+   "largest": false,
+   "ok": true,
+   "loss": 53170083,
+   "days": 90,
+   "calls": 5175,
+   "slowest": 0.1132,
+   "elapsed": 35.06,
+   "label": "reference"
+  }
+ ],
+ "total_loss": 217190553,
+ "any_failed": false
+}

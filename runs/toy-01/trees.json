@@ -1,0 +1,9 @@
+{
+  "report-1.json": {
+    "revision": "37660ed000f2344daab38c63e87786fc5e357308",
+    "trees": {
+      "mandates": "76238ee4a25390d707fcac6d17603c6b18fdf397",
+      "stage-1": "3e57e86f7b3ecd924fcd09527b1600a2eefdd1db"
+    }
+  }
+}

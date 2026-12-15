@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Shared Counter</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f3f6fc;
+    color: #17203a;
+  }
+  main {
+    text-align: center;
+    background: #ffffff;
+    padding: 2.5rem 3rem;
+    border-radius: 18px;
+    box-shadow: 0 18px 45px rgba(23, 32, 58, 0.12);
+  }
+  h1 {
+    margin: 0 0 1.25rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #5a6785;
+  }
+  .value {
+    margin: 0 0 1.5rem;
+    font-size: clamp(3.5rem, 12vw, 5rem);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  button {
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #ffffff;
+    background: #2f6fed;
+    border: 0;
+    border-radius: 10px;
+    padding: 0.8rem 1.6rem;
+    cursor: pointer;
+    transition: background 120ms ease, transform 80ms ease;
+  }
+  button:hover { background: #245fd8; }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 3px solid rgba(47, 111, 237, 0.4); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shared counter</h1>
+  <div class="value" data-testid="counter-value">__COUNTER_VALUE__</div>
+  <button type="button" data-testid="increment-button">Increment</button>
+</main>
+<script>
+(function () {
+  var valueEl = document.querySelector('[data-testid="counter-value"]');
+  var incrementButton = document.querySelector('[data-testid="increment-button"]');
+
+  function render(value) {
+    valueEl.textContent = String(value);
+  }
+
+  var pending = fetch("/counter", { cache: "no-store" })
+    .then(function (response) {
+      if (!response.ok) {
+        throw new Error("counter request failed");
+      }
+      return response.json();
+    })
+    .then(function (data) {
+      if (typeof data.value === "number") {
+        render(data.value);
+      }
+    })
+    .catch(function () {});
+
+  incrementButton.addEventListener("click", function () {
+    pending = pending
+      .then(function () {
+        return fetch("/counter/increment", { method: "POST", cache: "no-store" });
+      })
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error("increment request failed");
+        }
+        return response.json();
+      })
+      .then(function (data) {
+        if (typeof data.value === "number") {
+          render(data.value);
+        }
+      })
+      .catch(function () {});
+  });
+})();
+</script>
+</body>
+</html>

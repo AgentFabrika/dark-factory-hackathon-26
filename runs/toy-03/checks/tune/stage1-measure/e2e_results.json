@@ -1,0 +1,418 @@
+{
+  "checks": [
+    {
+      "expected": {
+        "content_type_json": true,
+        "json": {
+          "status": "ok"
+        },
+        "status": 200
+      },
+      "latency_ms": 0.613671,
+      "name": "GET /health",
+      "observed": {
+        "body": "{\"status\":\"ok\"}",
+        "content_type": "application/json",
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 0
+        },
+        "status": 200
+      },
+      "latency_ms": 0.534821,
+      "name": "GET /counter initial 0",
+      "observed": {
+        "body": "{\"value\":0}",
+        "content_type": "application/json",
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 0
+        },
+        "status": 200
+      },
+      "latency_ms": 0.510325,
+      "name": "GET /counter does not mutate",
+      "observed": {
+        "body": "{\"value\":0}",
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 1
+        },
+        "status": 200
+      },
+      "latency_ms": 0.525585,
+      "name": "POST /counter/increment empty body -> 1",
+      "observed": {
+        "body": "{\"value\":1}",
+        "content_type": "application/json",
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 2
+        },
+        "status": 200
+      },
+      "latency_ms": 0.525545,
+      "name": "POST /counter/increment {} -> 2",
+      "observed": {
+        "body": "{\"value\":2}",
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 2
+        },
+        "status": 200
+      },
+      "latency_ms": 0.456544,
+      "name": "GET /counter after two increments -> 2",
+      "observed": {
+        "body": {
+          "value": 2
+        },
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "body_len": 0,
+        "status": 204
+      },
+      "latency_ms": 0.529892,
+      "name": "POST /_test/reset 7 -> 204 empty",
+      "observed": {
+        "body": "",
+        "body_len": 0,
+        "status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 7
+        },
+        "status": 200
+      },
+      "latency_ms": 0.463227,
+      "name": "GET /counter after reset 7 -> 7",
+      "observed": {
+        "body": {
+          "value": 7
+        },
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "increments": [
+          8,
+          9
+        ],
+        "read": 9
+      },
+      "latency_ms": 1.53707,
+      "name": "increments from 7 return 8 then 9; read returns 9",
+      "observed": {
+        "first": {
+          "value": 8
+        },
+        "read": {
+          "value": 9
+        },
+        "second": {
+          "value": 9
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 0
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 1.164644,
+      "name": "repeated reset 0 synchronous and clears old state",
+      "observed": {
+        "read": {
+          "value": 0
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 1000000
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 1.1279240000000001,
+      "name": "repeated reset 1000000 synchronous and clears old state",
+      "observed": {
+        "read": {
+          "value": 1000000
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 1000001
+        },
+        "status": 200
+      },
+      "latency_ms": 0.612228,
+      "name": "increment after reset 1000000 -> 1000001",
+      "observed": {
+        "body": {
+          "value": 1000001
+        },
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 3
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 1.122113,
+      "name": "repeated reset 3 synchronous and clears old state",
+      "observed": {
+        "read": {
+          "value": 3
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "all_json_content_types": true
+      },
+      "latency_ms": null,
+      "name": "JSON responses use application/json",
+      "observed": {
+        "flags": [
+          true,
+          true,
+          true
+        ]
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "final": 1000,
+        "increments": 1000,
+        "unique_exact": true
+      },
+      "latency_ms": 1241.325123,
+      "name": "concurrent HTTP increments are exact and shared",
+      "observed": {
+        "final_read": {
+          "value": 1000
+        },
+        "parse_errors": [],
+        "parsed_count": 1000,
+        "responses": 1000,
+        "statuses_ok": true,
+        "worker_errors": []
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "after_stop_reset0_read": {
+          "value": 0
+        },
+        "immediate_read_gte": 500000,
+        "reset_status": 204
+      },
+      "latency_ms": 2.149417,
+      "name": "reset synchronous under concurrent increments and clears prior state",
+      "observed": {
+        "after_join_read": {
+          "value": 0
+        },
+        "after_join_reset_status": 204,
+        "immediate_read": 500006,
+        "increments_issued": 165,
+        "reset_body_len": 0,
+        "reset_while_running_status": 204,
+        "worker_errors": []
+      },
+      "passed": true
+    }
+  ],
+  "container": {
+    "cleaned_up": true,
+    "container_port": 8080,
+    "healthy": true,
+    "host_port": 56809,
+    "inspect": {
+      "memory": 3221225472,
+      "memory_swap": 6442450944,
+      "nano_cpus": 2000000000,
+      "running": true
+    },
+    "last_startup_error": "ConnectionResetError(104, 'Connection reset by peer')",
+    "logs": "/home/lab/rehearsal3/band-work/checks/live/tune/stage1-measure/container.log",
+    "name": "r3tune-measure-stage1-861742c",
+    "run_id": "3b37d6400516d03fb50ac8d1cf7dcf6f413906b468b7a80d5ecb5b237d2c3947",
+    "startup_ms": 205.09206199858454
+  },
+  "container_cleanup_attempted": true,
+  "docker_build": {
+    "duration_ms": 80.2547669991327,
+    "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage1-measure/docker_build.log",
+    "returncode": 0,
+    "tail": "Sending build context to Docker daemon  24.06kB\n\nStep 1/6 : FROM python:3.12-slim\n ---> 5b5fe805d367\nStep 2/6 : WORKDIR /app\n ---> Using cache\n ---> b1dd9cabc2e1\nStep 3/6 : COPY counter.py server.py ./\n ---> Using cache\n ---> d76ce597fbb1\nStep 4/6 : ENV PORT=8080\n ---> Using cache\n ---> 9509fb174229\nStep 5/6 : EXPOSE 8080\n ---> Using cache\n ---> a3394cf99530\nStep 6/6 : CMD [\"python3\", \"server.py\"]\n ---> Using cache\n ---> dcf6eb09f3f3\nSuccessfully built dcf6eb09f3f3\nSuccessfully tagged r3tune-measure-stage1:861742c\nDEPRECATED: The legacy builder is deprecated and will be removed in a future release.\n            Install the buildx component to build images with BuildKit:\n            https://docs.docker.com/go/buildx/\n\n"
+  },
+  "errors": [],
+  "evidence_dir": "/home/lab/rehearsal3/band-work/checks/live/tune/stage1-measure",
+  "finished_at": "2026-12-15T08:11:18.464760+00:00",
+  "limitations": [
+    "memory-only counter resets to 0 on process restart by design",
+    "component paired microbenchmark excludes HTTP and JSON overhead; integrated measurement covers those",
+    "Docker base image python:3.12-slim must be available locally or at build time"
+  ],
+  "passed": true,
+  "performance": {
+    "concurrent_increments": {
+      "final_read": {
+        "value": 1000
+      },
+      "latency": {
+        "count": 1000,
+        "max_ms": 1241.325123,
+        "mean_ms": 18.620271847,
+        "min_ms": 0.447037,
+        "p50_ms": 1.911351,
+        "p95_ms": 3.1758872,
+        "p99_ms": 1028.7207033799998
+      },
+      "ops_per_second": 466.13014096098385,
+      "parse_errors": [],
+      "passed": true,
+      "per_thread": 50,
+      "threads": 20,
+      "total_increments": 1000,
+      "wall_ms": 2145.32361700185,
+      "worker_errors": []
+    },
+    "max_concurrent_request_latency_ms": 1241.325123,
+    "reset_concurrency": {
+      "after_join_read": {
+        "value": 0
+      },
+      "after_join_reset_status": 204,
+      "immediate_read_after_reset": 500006,
+      "increments_before_stop": 165,
+      "passed": true,
+      "reset_while_running_body_len": 0,
+      "reset_while_running_latency_ms": 2.149417,
+      "reset_while_running_status": 204,
+      "threads": 8,
+      "worker_errors": []
+    },
+    "reset_latency": {
+      "count": 7,
+      "max_ms": 2.149417,
+      "mean_ms": 0.8067667142857143,
+      "min_ms": 0.525255,
+      "p50_ms": 0.575279,
+      "p95_ms": 1.711890999999999,
+      "p99_ms": 2.0619117999999994
+    },
+    "sequential_get_100": {
+      "count": 100,
+      "max_ms": 0.671901,
+      "mean_ms": 0.52809052,
+      "min_ms": 0.42793,
+      "p50_ms": 0.525179,
+      "p95_ms": 0.6306007499999999,
+      "p99_ms": 0.6542661300000001
+    },
+    "within_10s_reset": true,
+    "within_5s_per_request": true
+  },
+  "repo": "/home/lab/rehearsal3/band-work/result",
+  "requested_revision": "861742c518dee489a2807d1099b45db8c3fb654e",
+  "revision": {
+    "clean_before_tests": true,
+    "commit_metadata": [
+      "861742c518dee489a2807d1099b45db8c3fb654e",
+      "R3Core",
+      "r3core@example.invalid",
+      "Add stage-1 HTTP counter service, packaging, and tests"
+    ],
+    "component_counter_sha256": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+    "component_counter_sha256_expected": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+    "files": {
+      "Dockerfile": "954df8d58ebbfd5d68e8e2a6f040c43652dc63a24c9c14e9a9fd5ddc7d797ce5",
+      "RUN.md": "5912059ba8c7229387397a5d75d1b0eae1354c52d4f95c06c8cdb37d5952522c",
+      "counter.py": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+      "server.py": "72e96114811f060917ecdde3f307d03f5e11b28f71edb22521cdf42f0c6ca0f6",
+      "test_counter.py": "7514fda555f1d58720479d854255431b6d865c3dbcf7b3344bfdb3545d025409",
+      "test_server.py": "8ec748cbdc8d1e4392c0d50c4a6ecbb18fdc87790c86bd9ad3924eefb23231c5"
+    },
+    "head": "861742c518dee489a2807d1099b45db8c3fb654e",
+    "head_matches_requested": true,
+    "requested": "861742c518dee489a2807d1099b45db8c3fb654e",
+    "tree": "1008cdd9e5093f61349364c8cf11025d24530e6d"
+  },
+  "started_at": "2026-12-15T08:11:11.174874+00:00",
+  "unit_tests": {
+    "test_counter.py": {
+      "duration_ms": 94.87883900146699,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage1-measure/test_counter.py.log",
+      "returncode": 0,
+      "tail": "..........\n----------------------------------------------------------------------\nRan 10 tests in 0.057s\n\nOK\n"
+    },
+    "test_server.py": {
+      "duration_ms": 2928.6774650026928,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage1-measure/test_server.py.log",
+      "returncode": 0,
+      "tail": "test_concurrent_increments_are_atomic (__main__.ServerTests.test_concurrent_increments_are_atomic) ... ok\ntest_counter_read_does_not_change_value (__main__.ServerTests.test_counter_read_does_not_change_value) ... ok\ntest_health_and_initial_counter (__main__.ServerTests.test_health_and_initial_counter) ... ok\ntest_increment_with_empty_and_object_bodies (__main__.ServerTests.test_increment_with_empty_and_object_bodies) ... ok\ntest_invalid_reset_does_not_change_value (__main__.ServerTests.test_invalid_reset_does_not_change_value) ... ok\ntest_repeated_resets_leave_no_earlier_state (__main__.ServerTests.test_repeated_resets_leave_no_earlier_state) ... ok\ntest_reset_is_synchronous_and_replaces_state (__main__.ServerTests.test_reset_is_synchronous_and_replaces_state) ... ok\ntest_reset_waits_for_in_flight_increments (__main__.ServerTests.test_reset_waits_for_in_flight_increments) ... ok\ntest_reset_with_zero (__main__.ServerTests.test_reset_with_zero) ... ok\ntest_unknown_route_returns_404 (__main__.ServerTests.test_unknown_route_returns_404) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 2.865s\n\nOK\n"
+    }
+  }
+}

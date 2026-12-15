@@ -1,0 +1,42 @@
+{
+ "label": "candidate-a8227c8",
+ "base_url": "http://127.0.0.1:18200",
+ "largest": false,
+ "results": [
+  {
+   "seed": 9001,
+   "largest": false,
+   "ok": true,
+   "loss": 42210412,
+   "days": 90,
+   "calls": 5257,
+   "slowest": 0.0332,
+   "elapsed": 9.75,
+   "label": "candidate-a8227c8"
+  },
+  {
+   "seed": 9002,
+   "largest": false,
+   "ok": true,
+   "loss": 34710669,
+   "days": 90,
+   "calls": 5079,
+   "slowest": 0.035,
+   "elapsed": 10.2,
+   "label": "candidate-a8227c8"
+  },
+  {
+   "seed": 9003,
+   "largest": false,
+   "ok": true,
+   "loss": 25855428,
+   "days": 90,
+   "calls": 5008,
+   "slowest": 0.1192,
+   "elapsed": 8.79,
+   "label": "candidate-a8227c8"
+  }
+ ],
+ "total_loss": 102776509,
+ "any_failed": false
+}

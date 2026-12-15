@@ -1,0 +1,20 @@
+{
+ "label": "candidate-a8227c8-largest",
+ "base_url": "http://127.0.0.1:18200",
+ "largest": true,
+ "results": [
+  {
+   "seed": 9004,
+   "largest": true,
+   "ok": true,
+   "loss": 105089000,
+   "days": 180,
+   "calls": 10613,
+   "slowest": 0.0582,
+   "elapsed": 24.75,
+   "label": "candidate-a8227c8-largest"
+  }
+ ],
+ "total_loss": 105089000,
+ "any_failed": false
+}

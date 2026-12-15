@@ -1,0 +1,26 @@
+{
+  "report-1.json": {
+    "revision": "861742c518dee489a2807d1099b45db8c3fb654e",
+    "trees": {
+      "mandates": "fb97c5412e32a021496d819af85bc08a8ede9f94",
+      "stage-1": "ca9c90f35135bcd18718ec69d9282dd98b813b72"
+    }
+  },
+  "report-2.json": {
+    "revision": "8a5a3a9f5c4fd2781730428d4731b8de4eede2eb",
+    "trees": {
+      "mandates": "fb97c5412e32a021496d819af85bc08a8ede9f94",
+      "stage-1": "ca9c90f35135bcd18718ec69d9282dd98b813b72",
+      "stage-2": "845ce9fcb5458d18a8e4213de99942527f3c33f0"
+    }
+  },
+  "report-3.json": {
+    "revision": "ec819b282782e34d114c79df2bb616c58d24f3e4",
+    "trees": {
+      "mandates": "fb97c5412e32a021496d819af85bc08a8ede9f94",
+      "stage-1": "ca9c90f35135bcd18718ec69d9282dd98b813b72",
+      "stage-2": "845ce9fcb5458d18a8e4213de99942527f3c33f0",
+      "stage-3": "1c24696ae3673e704cbdd2cf282d605250515696"
+    }
+  }
+}

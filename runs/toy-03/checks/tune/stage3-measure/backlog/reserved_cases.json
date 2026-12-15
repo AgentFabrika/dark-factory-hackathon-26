@@ -1,0 +1,40 @@
+{
+  "note": "Reserved before selection measurement; do not run until decision.json records the frozen choice.",
+  "cases": [
+    {
+      "id": "R1",
+      "kind": "burst_sequence",
+      "seed": 0,
+      "bursts": 3,
+      "reset_each": true
+    },
+    {
+      "id": "R2",
+      "kind": "burst_sequence",
+      "seed": 7,
+      "bursts": 3,
+      "reset_each": false
+    },
+    {
+      "id": "R3",
+      "kind": "burst_sequence",
+      "seed": 1000000,
+      "bursts": 2,
+      "reset_each": true
+    },
+    {
+      "id": "R4",
+      "kind": "paired_performance",
+      "trials": 5,
+      "seeds": [321, 654, 987, 123, 456],
+      "order_seed": 818181
+    },
+    {
+      "id": "R5",
+      "kind": "burst_sequence",
+      "seed": 999999,
+      "bursts": 3,
+      "reset_each": false
+    }
+  ]
+}

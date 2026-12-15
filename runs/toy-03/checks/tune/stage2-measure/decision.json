@@ -1,0 +1,29 @@
+{
+  "alternative_sha256": "1063c582cae774d0a10565acd50568d9a8dfac7cf3dbb9ddaf32c6cbadef52b4",
+  "baseline_sha256": "09d77f93924b575c45922c5760e15747fba40881e2a70f660853dcbee13d4940",
+  "both_correct_in_all_trials": true,
+  "choice": "alternative",
+  "chosen_candidate_sha256": "1063c582cae774d0a10565acd50568d9a8dfac7cf3dbb9ddaf32c6cbadef52b4",
+  "decided_at": "2026-12-15T08:35:50.260104+00:00",
+  "decision_rule": "choose alternative only if both pass dev correctness and H1 holds; otherwise baseline",
+  "h1_holds": true,
+  "paired_summary": {
+    "alt_faster_count": 8,
+    "alt_improved_200ms_count": 8,
+    "alt_over_baseline_ratio": {
+      "max": 0.04827448633396963,
+      "median": 0.04588325360618661,
+      "min": 0.04549050632931503
+    },
+    "improvement_ms": {
+      "max": 482.5999999977648,
+      "median": 478.24999999813735,
+      "min": 474.30000000074506
+    },
+    "trials": 8,
+    "worst_regression_ms": -474.30000000074506,
+    "worst_regression_ratio": 0.04827448633396963
+  },
+  "reserved_cases_untouched": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/reserved_cases.json",
+  "selection_results": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/selection_results.json"
+}

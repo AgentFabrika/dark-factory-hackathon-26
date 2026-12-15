@@ -1,0 +1,34 @@
+#!/usr/bin/python3
+import ctypes as c,os,sys
+from pathlib import Path
+root=Path(__file__).resolve().parent
+name=Path(sys.argv[0]).name
+assert name in ('r3flow','r3core','r3tune','r3proof')
+state=root/'state'/name
+state.mkdir(parents=True,exist_ok=True)
+os.environ.update(PLAYWRIGHT_BROWSERS_PATH='/home/lab/.cache/ms-playwright',XDG_DATA_HOME=str(state/'data'),XDG_STATE_HOME=str(state/'local'),XDG_CACHE_HOME=str(state/'cache'),PYTHONDONTWRITEBYTECODE='1')
+lib=c.CDLL(None,use_errno=True)
+def checked(value):
+    if value<0:
+        err=c.get_errno()
+        raise OSError(err,os.strerror(err))
+    return value
+mask=c.c_uint64((1<<15)-1)
+rs=checked(lib.syscall(444,c.byref(mask),8,0))
+def allow(path,mode):
+    if not Path(path).exists(): return
+    fd=os.open(path,os.O_PATH|os.O_CLOEXEC)
+    rule=(c.c_uint64*2)(mode,fd)
+    checked(lib.syscall(445,rs,1,c.byref(rule),0))
+    os.close(fd)
+for d in ('/usr','/etc','/sys','/proc','/opt','/var/lib','/var/cache','/home/lab/.config/opencode','/run','/home/lab/.cache/ms-playwright',root/'factory',root/'starfield-buildathon-2026',root/'launch'):
+    allow(d,13 if Path(d).is_dir() else 5)
+for d in ('/dev','/tmp','/var/tmp',state,root/'band-work'):
+    allow(d,mask.value)
+checked(lib.prctl(38,1,0,0,0))
+checked(lib.syscall(446,rs,0))
+os.close(rs)
+if sys.argv[1:]==['--test']:
+    print('restricted',flush=True)
+    os.execvp('bash',['bash','-c','ls /home/lab/work >/dev/null 2>&1 && exit 90; band --session rehearse3-flow status --json 2> /dev/stderr | head -c 135; docker info --format {{.ServerVersion}}; opencode --version; cd /home/lab/rehearsal3/starfield-buildathon-2026 && .venv/bin/python -m harness run --help|head -2'])
+os.execv('/usr/local/bin/opencode',['opencode',*sys.argv[1:]])

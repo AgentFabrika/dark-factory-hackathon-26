@@ -1,0 +1,565 @@
+{
+  "browser_checks": [
+    {
+      "expected": {
+        "buttonCount": 1,
+        "buttonTag": "BUTTON",
+        "external_resources": [],
+        "resource_/counter": true,
+        "value": "7",
+        "valueCount": 1
+      },
+      "latency_ms": null,
+      "name": "browser load shows seeded 7 and reads GET /counter",
+      "observed": {
+        "dom_at_load": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "buttonText": "Increment",
+          "readyState": "complete",
+          "value": "7",
+          "valueCount": 1
+        },
+        "external_resources": [],
+        "resource_paths": [
+          "/counter"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "display": "8",
+        "server": {
+          "value": 8
+        }
+      },
+      "latency_ms": 43.69999999925494,
+      "name": "browser single click POSTs once and displays returned 8",
+      "observed": {
+        "click": {
+          "ms": 43.69999999925494,
+          "ok": true,
+          "text": "8"
+        },
+        "dom": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "buttonText": "Increment",
+          "readyState": "complete",
+          "value": "8",
+          "valueCount": 1
+        },
+        "server": {
+          "value": 8
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "after_click_display": "10",
+        "dom_at_reload": "9",
+        "external_value": 9,
+        "resource_/counter": true,
+        "server": {
+          "value": 10
+        }
+      },
+      "latency_ms": 43.399999998509884,
+      "name": "browser reload sees external increment 9 and click displays 10",
+      "observed": {
+        "click": {
+          "ms": 43.399999998509884,
+          "ok": true,
+          "text": "10"
+        },
+        "dom_after_click": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "buttonText": "Increment",
+          "readyState": "complete",
+          "value": "10",
+          "valueCount": 1
+        },
+        "dom_at_reload": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "buttonText": "Increment",
+          "readyState": "complete",
+          "value": "9",
+          "valueCount": 1
+        },
+        "reload_resource_paths": [
+          "/counter"
+        ],
+        "server": {
+          "value": 10
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "clicks": 3,
+        "display": "10",
+        "initial": "7",
+        "server": {
+          "value": 10
+        }
+      },
+      "latency_ms": 88.30000000074506,
+      "name": "browser rapid triple click displays 10 and server is 10",
+      "observed": {
+        "dom": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "buttonText": "Increment",
+          "readyState": "complete",
+          "value": "10",
+          "valueCount": 1
+        },
+        "loaded7": {
+          "ms": 0.10000000149011612,
+          "ok": true,
+          "text": "7"
+        },
+        "server": {
+          "value": 10
+        },
+        "triple": {
+          "ms": 88.30000000074506,
+          "ok": true,
+          "text": "10"
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "display": "1000001",
+        "initial": "1000000",
+        "server": {
+          "value": 1000001
+        }
+      },
+      "latency_ms": 2.199999999254942,
+      "name": "browser boundary reset 1000000 displays 1000000 then 1000001",
+      "observed": {
+        "click": {
+          "ms": 2.199999999254942,
+          "ok": true,
+          "text": "1000001"
+        },
+        "dom": {
+          "buttonCount": 1,
+          "buttonTag": "BUTTON",
+          "buttonText": "Increment",
+          "readyState": "complete",
+          "value": "1000001",
+          "valueCount": 1
+        },
+        "loaded": {
+          "ms": 0.10000000149011612,
+          "ok": true,
+          "text": "1000000"
+        },
+        "server": {
+          "value": 1000001
+        }
+      },
+      "passed": true
+    }
+  ],
+  "checks": [
+    {
+      "expected": {
+        "json": {
+          "status": "ok"
+        },
+        "status": 200
+      },
+      "latency_ms": 0.703258,
+      "name": "stage1 GET /health",
+      "observed": {
+        "body": {
+          "status": "ok"
+        },
+        "content_type": "application/json",
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 0
+        },
+        "status": 200
+      },
+      "latency_ms": 0.545107,
+      "name": "stage1 GET /counter initial 0",
+      "observed": {
+        "body": {
+          "value": 0
+        },
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "values": [
+          1,
+          2
+        ]
+      },
+      "latency_ms": 1.060066,
+      "name": "stage1 increment empty and {} return 1 then 2",
+      "observed": {
+        "first": {
+          "value": 1
+        },
+        "second": {
+          "value": 2
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "reset_body_len": 0,
+        "reset_status": 204,
+        "values": [
+          7,
+          8,
+          9,
+          9
+        ]
+      },
+      "latency_ms": 2.517028,
+      "name": "stage1 reset 7 -> 204 empty; 8 then 9; read 9",
+      "observed": {
+        "reset_body_len": 0,
+        "reset_status": 204,
+        "values": [
+          {
+            "value": 7
+          },
+          {
+            "value": 8
+          },
+          {
+            "value": 9
+          },
+          {
+            "value": 9
+          }
+        ]
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 0
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 0.973101,
+      "name": "stage1 repeated reset 0 synchronous",
+      "observed": {
+        "read": {
+          "value": 0
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 1000000
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 0.989212,
+      "name": "stage1 repeated reset 1000000 synchronous",
+      "observed": {
+        "read": {
+          "value": 1000000
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "read": {
+          "value": 3
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "latency_ms": 0.984162,
+      "name": "stage1 repeated reset 3 synchronous",
+      "observed": {
+        "read": {
+          "value": 3
+        },
+        "reset_body_len": 0,
+        "reset_status": 204
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "json": {
+          "value": 4
+        },
+        "status": 200
+      },
+      "latency_ms": 0.45167,
+      "name": "stage1 increments beyond 1000000",
+      "observed": {
+        "body": {
+          "value": 4
+        },
+        "status": 200
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "counter_value_count": 1,
+        "external_refs": [],
+        "increment_button_count": 1,
+        "increment_tag": "button",
+        "inline_script_count": 1,
+        "status": 200,
+        "value_text": "3"
+      },
+      "latency_ms": 0.45198,
+      "name": "stage2 GET / page structure and server current value",
+      "observed": {
+        "content_type": "text/html; charset=utf-8",
+        "counter_value_count": 1,
+        "external_refs": [],
+        "increment_button_count": 1,
+        "increment_tag": "button",
+        "inline_script_count": 1,
+        "script_has_src": false,
+        "status": 200,
+        "value_text": "3"
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "final": 200,
+        "increments": 200,
+        "unique_exact": true
+      },
+      "latency_ms": 1039.463941,
+      "name": "stage1/stage2 concurrent HTTP increments exact",
+      "observed": {
+        "final_read": {
+          "value": 200
+        },
+        "parse_errors": [],
+        "parsed_count": 200,
+        "responses": 200,
+        "worker_errors": []
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "after_zero": {
+          "value": 0
+        },
+        "immediate_read_gte": 600000,
+        "reset_status": 204
+      },
+      "latency_ms": 1.66659,
+      "name": "stage1 reset under concurrent increments synchronous",
+      "observed": {
+        "after_zero": {
+          "value": 0
+        },
+        "immediate_read": 600003,
+        "reset_body_len": 0,
+        "reset_status": 204,
+        "worker_errors": []
+      },
+      "passed": true
+    }
+  ],
+  "container": {
+    "cleaned_up": true,
+    "container_port": 8080,
+    "healthy": true,
+    "host_port": 54093,
+    "inspect": {
+      "memory": 3221225472,
+      "memory_swap": 6442450944,
+      "nano_cpus": 2000000000,
+      "running": true
+    },
+    "last_startup_error": "ConnectionResetError(104, 'Connection reset by peer')",
+    "logs": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/integrated/container.log",
+    "name": "r3tune-measure-stage2-8a5a3a9",
+    "run_id": "55ff21766423b6c96d73ba80d21c8883d95232b00c073cca8af5adddc45a95a6",
+    "startup_ms": 203.84913200177834
+  },
+  "container_cleanup_attempted": true,
+  "docker_build": {
+    "duration_ms": 88.86330699897371,
+    "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/integrated/docker_build.log",
+    "returncode": 0,
+    "tail": "Sending build context to Docker daemon  36.35kB\n\nStep 1/6 : FROM python:3.12-slim\n ---> 5b5fe805d367\nStep 2/6 : WORKDIR /app\n ---> Using cache\n ---> b1dd9cabc2e1\nStep 3/6 : COPY counter.py server.py index.html ./\n ---> Using cache\n ---> e4232fb34b04\nStep 4/6 : ENV PORT=8080\n ---> Using cache\n ---> 23a7061e0023\nStep 5/6 : EXPOSE 8080\n ---> Using cache\n ---> acb7ab87e67b\nStep 6/6 : CMD [\"python3\", \"server.py\"]\n ---> Using cache\n ---> 89a54904f8fa\nSuccessfully built 89a54904f8fa\nSuccessfully tagged r3tune-measure-stage2:8a5a3a9\nDEPRECATED: The legacy builder is deprecated and will be removed in a future release.\n            Install the buildx component to build images with BuildKit:\n            https://docs.docker.com/go/buildx/\n\n"
+  },
+  "errors": [],
+  "evidence_dir": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/integrated",
+  "expected_tree": "85e314f3735d7568dc5d9ffb875a2a35aa96caa4",
+  "finished_at": "2026-12-15T08:41:19.830655+00:00",
+  "limitations": [
+    "memory-only counter resets to 0 on process restart by design",
+    "localhost-only timing inside Docker container with 2 CPUs and 3 GiB memory",
+    "browser checks use local headless Chromium against the container over localhost",
+    "Docker base image python:3.12-slim is locally cached; build uses --pull=false",
+    "delayed-load early-click component measurement is recorded separately in ../selection_results.json and ../reserved_results.json"
+  ],
+  "passed": true,
+  "performance": {
+    "browser_click_latency": {
+      "count": 4,
+      "max_ms": 88.30000000074506,
+      "mean_ms": 44.39999999944121,
+      "min_ms": 2.199999999254942,
+      "p50_ms": 43.54999999888241,
+      "p95_ms": 81.61000000052152,
+      "p99_ms": 86.96200000070034
+    },
+    "concurrent_increments": {
+      "latency": {
+        "count": 200,
+        "max_ms": 1039.463941,
+        "mean_ms": 22.67755012,
+        "min_ms": 0.511333,
+        "p50_ms": 2.031625,
+        "p95_ms": 4.409383799999995,
+        "p99_ms": 1037.18734363
+      },
+      "ops_per_second": 188.0998807919339,
+      "passed": true,
+      "per_thread": 20,
+      "threads": 10,
+      "total": 200,
+      "wall_ms": 1063.264895001339
+    },
+    "max_http_request_latency_ms": 1039.463941,
+    "max_reset_latency_ms": 2.969628,
+    "page_get_20": {
+      "count": 20,
+      "max_ms": 0.530108,
+      "mean_ms": 0.47065080000000004,
+      "min_ms": 0.430609,
+      "p50_ms": 0.4672535,
+      "p95_ms": 0.5086551,
+      "p99_ms": 0.52581742
+    },
+    "reset_latency": {
+      "count": 12,
+      "max_ms": 2.969628,
+      "mean_ms": 0.83487225,
+      "min_ms": 0.451278,
+      "p50_ms": 0.500954,
+      "p95_ms": 2.2529570999999993,
+      "p99_ms": 2.826293820000001
+    },
+    "sequential_get_counter_100": {
+      "count": 100,
+      "max_ms": 1.006726,
+      "mean_ms": 0.49919725,
+      "min_ms": 0.43115,
+      "p50_ms": 0.4780245,
+      "p95_ms": 0.5926740500000001,
+      "p99_ms": 0.9056024500000005
+    },
+    "within_10s_reset": true,
+    "within_5s_per_request": true
+  },
+  "repo": "/home/lab/rehearsal3/band-work/result",
+  "requested_revision": "8a5a3a9f5c4fd2781730428d4731b8de4eede2eb",
+  "revision": {
+    "clean_before_tests": true,
+    "commit_metadata": [
+      "8a5a3a9f5c4fd2781730428d4731b8de4eede2eb",
+      "R3Core",
+      "r3core@example.invalid",
+      "Keep stage-2 server tests at the API and page-structure contract"
+    ],
+    "head": "8a5a3a9f5c4fd2781730428d4731b8de4eede2eb",
+    "head_matches": true,
+    "requested": "8a5a3a9f5c4fd2781730428d4731b8de4eede2eb",
+    "stage2_counter_sha256": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+    "stage2_counter_sha256_matches": true,
+    "stage2_files": {
+      "Dockerfile": "5d1ae733eea4067c18e5157ebc3dac2011b6b72edb51e22e07c8fc87aa652603",
+      "RUN.md": "7327c0a8905218ed3127178116f0997165ac654e43189b3ffd156d668e3c372b",
+      "counter.py": "a5fc2f8726ce04cc85c73a6fe33f6134f5c9bbd82b89dad2a98be0a22db2b0a6",
+      "index.html": "1063c582cae774d0a10565acd50568d9a8dfac7cf3dbb9ddaf32c6cbadef52b4",
+      "server.py": "2478d93b7ec7d70047bac5e5cfcdd05200d10bf57e7506e6c2c4a1d62eacef5c",
+      "test_counter.py": "7514fda555f1d58720479d854255431b6d865c3dbcf7b3344bfdb3545d025409",
+      "test_page.py": "11863725ed19a915d89a2141633cb0f507f1e76e9aa0b561c943e90ddc250339",
+      "test_server.py": "ecd7be75aa5fcbb72678aa311d2e07b4e2dde0a9e1dfbfc00073390e1c536b06"
+    },
+    "stage2_page_sha256": "1063c582cae774d0a10565acd50568d9a8dfac7cf3dbb9ddaf32c6cbadef52b4",
+    "stage2_page_sha256_matches": true,
+    "tree": "85e314f3735d7568dc5d9ffb875a2a35aa96caa4",
+    "tree_matches": true
+  },
+  "started_at": "2026-12-15T08:41:09.623605+00:00",
+  "unit_tests": {
+    "stage1_test_counter": {
+      "duration_ms": 642.9329860002326,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/integrated/stage1_test_counter.log",
+      "path": "stage-1/test_counter.py",
+      "returncode": 0,
+      "tail": "..........\n----------------------------------------------------------------------\nRan 10 tests in 0.602s\n\nOK\n"
+    },
+    "stage1_test_server": {
+      "duration_ms": 2958.670292999159,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/integrated/stage1_test_server.log",
+      "path": "stage-1/test_server.py",
+      "returncode": 0,
+      "tail": "__main__.ServerTests.test_increment_with_empty_and_object_bodies) ... ok\ntest_invalid_reset_does_not_change_value (__main__.ServerTests.test_invalid_reset_does_not_change_value) ... ok\ntest_repeated_resets_leave_no_earlier_state (__main__.ServerTests.test_repeated_resets_leave_no_earlier_state) ... ok\ntest_reset_is_synchronous_and_replaces_state (__main__.ServerTests.test_reset_is_synchronous_and_replaces_state) ... ok\ntest_reset_waits_for_in_flight_increments (__main__.ServerTests.test_reset_waits_for_in_flight_increments) ... ok\ntest_reset_with_zero (__main__.ServerTests.test_reset_with_zero) ... ok\ntest_unknown_route_returns_404 (__main__.ServerTests.test_unknown_route_returns_404) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 2.894s\n\nOK\n"
+    },
+    "stage2_test_counter": {
+      "duration_ms": 110.11527099981322,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/integrated/stage2_test_counter.log",
+      "path": "stage-2/test_counter.py",
+      "returncode": 0,
+      "tail": "..........\n----------------------------------------------------------------------\nRan 10 tests in 0.069s\n\nOK\n"
+    },
+    "stage2_test_page": {
+      "duration_ms": 42.44889500114368,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/integrated/stage2_test_page.log",
+      "path": "stage-2/test_page.py",
+      "returncode": 0,
+      "tail": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n"
+    },
+    "stage2_test_server": {
+      "duration_ms": 3249.0919649972057,
+      "log": "/home/lab/rehearsal3/band-work/checks/live/tune/stage2-measure/integrated/stage2_test_server.log",
+      "path": "stage-2/test_server.py",
+      "returncode": 0,
+      "tail": "er_state (__main__.ServerTests.test_repeated_resets_leave_no_earlier_state) ... ok\ntest_reset_is_synchronous_and_replaces_state (__main__.ServerTests.test_reset_is_synchronous_and_replaces_state) ... ok\ntest_reset_waits_for_in_flight_increments (__main__.ServerTests.test_reset_waits_for_in_flight_increments) ... ok\ntest_reset_with_zero (__main__.ServerTests.test_reset_with_zero) ... ok\ntest_root_page_uses_only_local_assets (__main__.ServerTests.test_root_page_uses_only_local_assets) ... ok\ntest_root_serves_required_testid_elements (__main__.ServerTests.test_root_serves_required_testid_elements) ... ok\ntest_unknown_route_returns_404 (__main__.ServerTests.test_unknown_route_returns_404) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 3.184s\n\nOK\n"
+    }
+  }
+}
