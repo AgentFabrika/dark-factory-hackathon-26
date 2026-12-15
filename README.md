@@ -60,7 +60,7 @@ v3.1'de koordinatör mesajı gönderen BAND kimliğini, üç kaydın aynı commi
 | Kapsam | Ölçüm | Kanıt |
 |---|---|---|
 | Exposure aşama 1 · `a8227c8` | 8/8 izole test, bağımsız kabul var. Koordinatör kapanışı eksik. | [Rapor](runs/exposure/report-1.json) · [Bağımsız inceleme](runs/exposure/checks/mlproof-stage1/run-a8227c8/REPORT.md) |
-| Exposure geliştirme · `bdebe6f` | 54.000 kayıt ve 50 eşzamanlı okuma altında düzeltme. Süre sınırını aşan istekler 103/350 → 0/350. | [Ölçümler ve tekrar çalıştırma](experiments/bench/dev31/README.md) |
+| Exposure geliştirme · `bdebe6f` | Aşama 1 kapandı. 8/8 izole, 922/922 ek kontrol. Süre sınırını aşan istekler 103/350 → 0/350. | [Ölçümler ve tekrar çalıştırma](experiments/bench/dev31/README.md) |
 | Üçüncü sayaç provası | Dört aşama da kapandı. Son sürümde kümülatif 24/24 izole test geçti. | [Sürümler ve zamanlar](runs/README.md) |
 | Fabrika v3.1 | 54 yerel regresyon testi. Alıcı kontrolü ve yeni karşılaştırma kuralı henüz canlı koşuda denenmedi. | [Testlerin kapsamı](factory/FACTORY.md) |
 | Planlayıcı · 36 yeni 90 günlük senaryo | v3 **54,78** → v4 **56,43** → v4+ **56,57**. İyimser sınır **70,29**. | [72 satırlık panel](experiments/ascent/Exposure-72.csv) |

@@ -1,0 +1,41 @@
+{
+  "revision": "bdebe6f939d089fe8199e8f655bd9b698479bff3",
+  "suites": {
+    "cache-concurrency": {
+      "total": 88,
+      "passed": 88,
+      "failed": 0,
+      "sha256": "846d9b57f99d498236a204575007267eba97898e42cc2aa46f901433fa941e26"
+    },
+    "cache-invalidation": {
+      "total": 72,
+      "passed": 72,
+      "failed": 0,
+      "sha256": "44894790c1e37253fd0aae810c28515f79305867859658a208049bced86fa6bb"
+    },
+    "durability": {
+      "total": 23,
+      "passed": 23,
+      "failed": 0,
+      "sha256": "4ff91dea6077a007eb63f27dde4ffaad164f33f1873d70612064f30a7d5b33a5"
+    },
+    "stage1": {
+      "total": 690,
+      "passed": 690,
+      "failed": 0,
+      "sha256": "9fa222eaad446d2ac7571ce04e544490de5921d6669ffaf35da2b1c849bc4eba"
+    },
+    "stress": {
+      "total": 25,
+      "passed": 25,
+      "failed": 0,
+      "sha256": "0a9b7b31999af4796bc86c84329115d752cf40dae1f0c7e6592f83ac34279d8c"
+    },
+    "volume": {
+      "total": 24,
+      "passed": 24,
+      "failed": 0,
+      "sha256": "75b14ea36c6d9f609b50538779df80cbb898046bd1d01becd2981f1df6c7db60"
+    }
+  }
+}

@@ -2,9 +2,12 @@
 import csv
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
+from datetime import datetime
 from statistics import mean
+from tempfile import TemporaryDirectory
 
 from factory.advance import check_report, need
 
@@ -71,6 +74,38 @@ def dev31():
     tree = subprocess.check_output(git + ["rev-parse", "HEAD:" + src], text=True).strip()
     need(tree == "f97a61f4264dc813330661431e492f220c1b612d", "dev31 snapshot")
     subprocess.run(git + ["diff", "--quiet", "HEAD", "--", src], check=True)
+    with TemporaryDirectory() as temp:
+        # A private disposable repository leaves the archive index and files untouched.
+        local = git + ["-C", temp]
+        subprocess.run(local + ["init", "-q"], check=True)
+        shutil.copytree(src, Path(temp) / "stage-1", ignore=shutil.ignore_patterns("__pycache__"))
+        subprocess.run(local + ["add", "stage-1"], check=True)
+        write = local + ["write-tree", "--prefix=stage-1/"]
+        need(subprocess.check_output(write, text=True).strip() == tree, "unexpected source files")
+        patch = str((bench / "dev31/bdebe6f.patch").resolve())
+        subprocess.run(local + ["apply", "--index", "--unidiff-zero", patch], check=True)
+        need(subprocess.check_output(write, text=True).strip() ==
+             "80a6e23cd0bdbe304e9d30498ffdd9eaac986d0e", "repair mismatch")
+    evidence = json.loads((data / "isolated-bdebe6f.json").read_text())
+    check_report(evidence, 1, "bdebe6f939d089fe8199e8f655bd9b698479bff3", "exposure")
+    print("Dev 3.1 / bdebe6f / verified repair and isolated report fields", evidence["checks"]["1"]["passed"])
+    probes = json.loads((data / "probes-bdebe6f.json").read_text())
+    close = json.loads((data / "closure-bdebe6f.json").read_text())
+    need(close["revision"] == probes["revision"] == evidence["revision"]
+         and close["tree"] == "80a6e23cd0bdbe304e9d30498ffdd9eaac986d0e"
+         and close["track"] == "exposure" and close["stage"] == 1, "mismatched closure")
+    expected = {"cache-concurrency": 88, "cache-invalidation": 72, "durability": 23,
+                "stage1": 690, "stress": 25, "volume": 24}
+    need(set(probes["suites"]) == set(expected), "missing suite")
+    for name, n in expected.items():
+        test = probes["suites"][name]
+        need(test["passed"] == test["total"] == n and test["failed"] == 0, name)
+    steps = ("dispatch", "build", "measure", "accept", "close", "next_part_1",
+             "next_part_2", "next_part_3")
+    times = [datetime.fromisoformat(close["melbourne"][k]) for k in steps]
+    need(all(a < b for a,b in zip(times,times[1:])) and
+         times[2] < datetime.fromisoformat(evidence["finished_at"]) < times[3], "receipt order")
+    print("Dev 3.1 / recorded checks", sum(expected.values()), "closure", times[4].isoformat())
     with open("experiments/ascent/Exposure-72.csv", newline="") as f:
         start = {int(r["seed"]): int(r["start_loss"]) for r in csv.DictReader(f)
                  if r["panel"] == "fresh_http"}

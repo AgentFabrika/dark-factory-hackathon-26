@@ -2,6 +2,14 @@
 
 İlk entegre sürüm `d2d8e2b0e6a8af34f676fcb805060ef102adf95f` ve [aşama 1 kaynakları](stage-1). Git ağaç kimliği `f97a61f4264dc813330661431e492f220c1b612d`. Başlangıç paketi `4c87496`. Bu ölçümler odaya aktarılmadı. Buradaki dosyalar yalnızca araştırma ve tekrarlama için. Yarışma odasına önceki ürün, veri, karar veya deney kodu taşınmamalı.
 
+## Birinci aşama kapandı
+
+Tek insan görevi 20.40.50'de verildi. İlk sürüm yük kontrolünde bir saniye sınırını aştı. Düzeltmeden sonra [BAND kayıtlarının özeti](../results/closure-bdebe6f.json) aynı `bdebe6f` sürümü için ilk geçerli BUILD 22.03.34, MEASURE 22.17.55, ACCEPT 22.26.24 ve CLOSE 22.26.32 zamanlarını gösteriyor. Saatler Melbourne yerel saati. İkinci görevin üç parçası 22.26.34–37 arasında iletildi. Dört aşamalı geliştirme koşusunun ilk geçişi 1 saat 45 dakika 42 saniye sürdü.
+
+- [İzole rapor özeti](../results/isolated-bdebe6f.json) ilk aşama için 8/8 geçiş gösteriyor. Raporun tamamı odanın çalışma alanında saklandı.
+- [Bağımsız kontroller](../results/probes-bdebe6f.json) 690 davranış, 25 stres, 23 kalıcılık, 24 veri hacmi, 72 önbellek geçersizleştirme ve 88 eşzamanlılık kontrolü içeriyor. Altı grupta toplam 922/922. Sayılar son test sürümüne ait. Grup başlıklarını saymadık.
+- `verify.py` kaynak ağacını yeniden kurar, rapor alanlarını, zaman sırasını ve ölçümleri karşılaştırır. Özetlerde özgün raporların SHA-256 değerleri var. Özel oda geçmişi arşivlenmediği için gönderici kimliklerini ve mesajları denetlemek yetkili oda erişimi gerektirir.
+
 ## Aynı 12 dünyada HTTP
 
 Her dünya 90 gün. Dünya başına puan `round(100 × max(0, 1 − kayıp / başlangıç_kaybı), 1)`. Ortalamayı bu puanlar üzerinden aldık. Başlangıç kayıpları [72 satırlık panelin](../../ascent/Exposure-72.csv) `fresh_http` grubundan. Bu 12 dünya artık geliştirme verisi. Aşama 1 tek başına yarışma puanını vermez.
