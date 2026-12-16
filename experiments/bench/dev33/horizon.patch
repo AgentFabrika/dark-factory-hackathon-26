@@ -1,0 +1,106 @@
+diff --git a/stage-1/app.py b/stage-1/app.py
+index 2d2a843..0804501 100644
+--- a/stage-1/app.py
++++ b/stage-1/app.py
+@@ -18,0 +19 @@ class Handler(BaseHTTPRequestHandler):
++    disable_nagle_algorithm = True
+diff --git a/stage-1/exposure/planner.py b/stage-1/exposure/planner.py
+index 3ac28c1..fd6e11f 100644
+--- a/stage-1/exposure/planner.py
++++ b/stage-1/exposure/planner.py
+@@ -1,11 +1 @@
+-"""Decision policy for POST /plans (spec sections 1, 10 and 14).
+-
+-Pure and deterministic: given the service's planner snapshot, return the upgrades to put on
+-that day's plan. It never mutates the snapshot.
+-
+-The policy improves on the starting policy in two independent ways:
+-- it values an upgrade by the combined weight of every open exposure it closes on that
+-  deployment and package, not by one exposure at a time;
+-- it picks, among released versions newer than the running one, the version that closes the
+-  most weight (newest on a tie) and satisfies rule 4 of section 1.
+-"""
++"""Lab only. Rank fixes by 14-day risk, availability and remaining advisories."""
+@@ -15,0 +6 @@ from functools import lru_cache
++from math import exp
+@@ -138,0 +130 @@ def make_plan(snapshot):
++    estimates = {}
+@@ -180,2 +172,6 @@ def make_plan(snapshot):
+-        if day > fix_by:
+-            weight *= 5
++        ident = (exp["advisory_id"], fix_by, weight)
++        estimate = estimates.get(ident)
++        if estimate is None:
++            estimate = ahead(advisories[ident[0]], day, fix_by, weight, explo == 10)
++            estimates[ident] = estimate
++        weight = estimate
+@@ -185,0 +182 @@ def make_plan(snapshot):
++    residual = {}
+@@ -241 +238,8 @@ def make_plan(snapshot):
+-            ranked.append((-best[1], dep_id, package, best[0]))
++            key = (package, best[0])
++            if key not in residual:
++                residual[key] = any(a["package"] == package and
++                    _in_union(_at(best[0]), union_by_id[adv_info[i][2]]) for i, a in advisories.items())
++            score = best[1] * (3 if not any(w < 5 for w in deployments[dep_id]["windows"]) else 1)
++            if residual[key]:
++                score /= 3
++            ranked.append((-score, dep_id, package, best[0]))
+@@ -245,0 +250,11 @@ def make_plan(snapshot):
++
++
++def ahead(adv, day, due, weight, known):
++    p = adv['likelihood'] / 1000
++    survive = p * exp(-.1 * (day - adv['published_day']))
++    q = 0 if known else survive / max(1e-15, 1 - p + survive)
++    # 14-day horizon, closed form for each part of the deadline split.
++    def cost(n):
++        return n + 9*q*(n - (1-exp(-.1*n))/(1-exp(-.1)))
++    early = max(0, min(14, due-day+1))
++    return round(weight * (5*cost(14) - 4*cost(early)) * 1000000)
+diff --git a/stage-1/exposure/store.py b/stage-1/exposure/store.py
+index e2e7351..55c903f 100644
+--- a/stage-1/exposure/store.py
++++ b/stage-1/exposure/store.py
+@@ -534,0 +535,7 @@ class Store:
++    def planning_inputs(self):
++        # The planner consumes a compact view. Ranking supplies its own tie order.
++        return [{"deployment_id": dep, "advisory_id": adv, "package": pkg, "fix_by": due}
++                for dep, adv, pkg, due in self.conn.execute(
++                    "SELECT deployment_id, advisory_id, package, fix_by "
++                    "FROM exposures WHERE closed_day IS NULL")]
++
+@@ -776 +783 @@ def validate_export_document(document):
+-        if scan["deployment_id"] not in deployment_ids:
++        if not _valid_id(scan["deployment_id"]) or scan["deployment_id"] not in deployment_ids:
+@@ -797 +804 @@ def validate_export_document(document):
+-        if chg["deployment_id"] not in deployment_ids:
++        if not _valid_id(chg["deployment_id"]) or chg["deployment_id"] not in deployment_ids:
+@@ -814 +821 @@ def validate_export_document(document):
+-        if exp["deployment_id"] not in deployment_ids:
++        if not _valid_id(exp["deployment_id"]) or exp["deployment_id"] not in deployment_ids:
+@@ -816 +823 @@ def validate_export_document(document):
+-        if exp["advisory_id"] not in advisory_by_id:
++        if not _valid_id(exp["advisory_id"]) or exp["advisory_id"] not in advisory_by_id:
+diff --git a/stage-1/exposure/service.py b/stage-1/exposure/service.py
+index 18469d8..3bee40d 100644
+--- a/stage-1/exposure/service.py
++++ b/stage-1/exposure/service.py
+@@ -4 +3,0 @@ from __future__ import annotations
+-import copy
+@@ -587 +586 @@ class Service:
+-            proposed = planner.make_plan(copy.deepcopy(snapshot))
++            proposed = planner.make_plan(snapshot)
+@@ -619,8 +618 @@ class Service:
+-        exposures = [{
+-            "deployment_id": exp["deployment_id"],
+-            "advisory_id": exp["advisory_id"],
+-            "package": exp["package"],
+-            "version": exp["version"],
+-            "opened_day": exp["opened_day"],
+-            "fix_by": exp["fix_by"],
+-        } for exp in self.store.list_open_exposures()]
++        exposures = self.store.planning_inputs()
+@@ -676 +668 @@ class Service:
+-            for exp in self.store.list_open_exposures():
++            for exp in snapshot["exposures"]:

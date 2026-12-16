@@ -155,8 +155,68 @@ def dev31():
                                             for k in ("original_s", "nodelay_s")])
 
 
+def dev33():
+    data = Path("experiments/bench/dev33")
+    with (data / "worlds.csv").open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    results = {(int(r["seed"]), r["rev"]): r for r in rows}
+    with open("experiments/ascent/Exposure-72.csv", newline="") as f:
+        start = {int(r["seed"]): int(r["start_loss"]) for r in csv.DictReader(f)
+                 if r["panel"] == "fresh_http"}
+    calibration, dev, reserved = {1, 4242}, set(range(340001, 340013)), set(range(962241, 962253))
+    ref = "86ffb52"
+    original = {"d68a843", "84b59e2", ref}
+    variants = {"wait", "deadline", "forecast", "discount", "capacity", "residual", "both", "horizon"}
+    panels = [(calibration, original), (dev, original | variants),
+              (reserved, {"starting", ref, "both", "horizon", "v4plus"})]
+    need(set(start) == dev and len(rows) == len(results) == 198 and
+         set(results) == {(s, p) for seeds, policies in panels for s in seeds for p in policies},
+         "dev33 panel coverage")
+    need(all(r["audit"] == "pass" and int(r["days"]) == 90 and int(r["loss"]) > 0 and
+             len(bytes.fromhex(r["plans"])) == 32 for r in rows), "dev33 invalid quarter")
+
+    def loss(s, p):
+        return int(results[s, p]["loss"])
+
+    for s in calibration | dev:
+        for key in ("plans", "loss"):
+            need(results[s, "84b59e2"][key] == results[s, ref][key], "planner change")
+    start.update({s: loss(s, "starting") for s in reserved})
+    for seeds, policies in panels[1:]:
+        for p in sorted(policies - {"starting"}):
+            points = [round(100 * max(0, 1 - loss(s, p)/start[s]), 1) for s in seeds]
+            wins = sum(loss(s, p) < loss(s, ref) for s in seeds)
+            print(f"Dev 3.3 / {min(seeds)} / {p} {mean(points):.3f} ({wins}/12 vs {ref})")
+        need(all(loss(s, "horizon") < loss(s, ref) for s in seeds), "dev33 gain")
+    data = json.loads((data / "evidence.json").read_text())
+    for name, sha in [("candidate", "23ca3bd57809d40c7b0da6b4a753f5736baeaa97"),
+                      ("horizon", "18a4148dae0b963edb379beb6f357b427c2d6d45")]:
+        report = data["isolated"][name]
+        check_report(report, 1, sha)
+        need(report["checks"]["1"]["passed"] == 8, "dev33 suite size")
+    series = data["http"]
+    for name, seeds in (("before", calibration), ("candidate", calibration), ("before-nodelay", {1}),
+                        ("horizon", {340001, 962241, 962242})):
+        need({r["seed"] for r in series[name]} == seeds and len(series[name]) == len(seeds), "HTTP seeds")
+        for r in series[name]:
+            need(r["audit"] == "pass" and r["days"] == 90 and r["calls"] > 0 and
+                 r["loss"] == loss(r["seed"], "horizon" if name == "horizon" else ref), "HTTP parity")
+    stress = data["stress"]
+    for key in ("before", "before-nodelay", "agent86ffb52", "candidate", "horizon"):
+        sample = stress[key]
+        repaired = key in ("candidate", "horizon")
+        need([r[0] for r in sample["plans"]] == [3, 4, 5] and
+             [r[2] for r in sample["plans"]] == [r[2] for r in stress["before"]["plans"]] and
+             all(r[1] > 0 and (r[1] <= 1) == repaired for r in sample["plans"]), "stress parity")
+        need(len({r["case"] for r in sample["imports"]}) == len(sample["imports"]) == 4 and
+             all(r["state_unchanged"] and r["status"] == (422 if repaired else 500)
+                 for r in sample["imports"]), "import probes")
+    print("Dev 3.3 / 198 audited quarters, 8 HTTP loss matches, 2 isolated lab services")
+
+
 if __name__ == "__main__":
     os.chdir(ROOT)
     reports()
     metrics()
     dev31()
+    dev33()

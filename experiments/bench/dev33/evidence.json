@@ -1,0 +1,388 @@
+{
+  "isolated": {
+    "candidate": {
+      "revision": "23ca3bd57809d40c7b0da6b4a753f5736baeaa97",
+      "claimed_stage": "1",
+      "mode": "isolated",
+      "state": "completed",
+      "track": "exposure",
+      "schema_version": 2,
+      "implementation_stage": "1",
+      "overshoot": null,
+      "share": 1.0,
+      "stages": {
+        "1": "pass"
+      },
+      "checks": {
+        "1": {
+          "collected": 8,
+          "passed": 8,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "deselected": 0,
+          "xfailed": 0,
+          "leaks": 0,
+          "fabrications": 0,
+          "economy": null,
+          "files": {
+            "stage_1/test_sample.py": {
+              "passed": 8,
+              "total": 8
+            }
+          }
+        }
+      },
+      "sha256": "e42f61046294308787372967e00ce32474898efc78719ab589aa61ec618ba24b"
+    },
+    "horizon": {
+      "revision": "18a4148dae0b963edb379beb6f357b427c2d6d45",
+      "claimed_stage": "1",
+      "mode": "isolated",
+      "state": "completed",
+      "track": "exposure",
+      "schema_version": 2,
+      "implementation_stage": "1",
+      "overshoot": null,
+      "share": 1.0,
+      "stages": {
+        "1": "pass"
+      },
+      "checks": {
+        "1": {
+          "collected": 8,
+          "passed": 8,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "deselected": 0,
+          "xfailed": 0,
+          "leaks": 0,
+          "fabrications": 0,
+          "economy": null,
+          "files": {
+            "stage_1/test_sample.py": {
+              "passed": 8,
+              "total": 8
+            }
+          }
+        }
+      },
+      "sha256": "6c1857d1dfb13a7949761d16e8d10a59acad48e0635e66746e08fc51439eeb33"
+    }
+  },
+  "stress": {
+    "before": {
+      "health_ms": 40.994,
+      "plans": [
+        [
+          3,
+          1.495,
+          "cb07a732e5b135fd22f5b492cd84b1b94fa9c5fc3f867aa64ad7e7dcdc8ae672"
+        ],
+        [
+          4,
+          1.47582,
+          "c2a1f5504e78f82bbb16f2b14af4cf4b123283c1337f78ec7577a3b2c35bef15"
+        ],
+        [
+          5,
+          1.47075,
+          "7802a6e9967a5852c817fb6b92936c2965af68cc7e72fd7712e7558e8872d9a8"
+        ]
+      ],
+      "imports": [
+        {
+          "case": "scans[0].deployment_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "changes[0].deployment_id=dict",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].deployment_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].advisory_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        }
+      ]
+    },
+    "before-nodelay": {
+      "health_ms": 0.2005,
+      "plans": [
+        [
+          3,
+          1.73674,
+          "cb07a732e5b135fd22f5b492cd84b1b94fa9c5fc3f867aa64ad7e7dcdc8ae672"
+        ],
+        [
+          4,
+          1.7683,
+          "c2a1f5504e78f82bbb16f2b14af4cf4b123283c1337f78ec7577a3b2c35bef15"
+        ],
+        [
+          5,
+          1.46925,
+          "7802a6e9967a5852c817fb6b92936c2965af68cc7e72fd7712e7558e8872d9a8"
+        ]
+      ],
+      "imports": [
+        {
+          "case": "scans[0].deployment_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "changes[0].deployment_id=dict",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].deployment_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].advisory_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        }
+      ]
+    },
+    "agent86ffb52": {
+      "health_ms": 40.992,
+      "plans": [
+        [
+          3,
+          1.57099,
+          "cb07a732e5b135fd22f5b492cd84b1b94fa9c5fc3f867aa64ad7e7dcdc8ae672"
+        ],
+        [
+          4,
+          1.43466,
+          "c2a1f5504e78f82bbb16f2b14af4cf4b123283c1337f78ec7577a3b2c35bef15"
+        ],
+        [
+          5,
+          1.36882,
+          "7802a6e9967a5852c817fb6b92936c2965af68cc7e72fd7712e7558e8872d9a8"
+        ]
+      ],
+      "imports": [
+        {
+          "case": "scans[0].deployment_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "changes[0].deployment_id=dict",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].deployment_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].advisory_id=list",
+          "status": 500,
+          "code": "internal_error",
+          "state_unchanged": true
+        }
+      ]
+    },
+    "candidate": {
+      "health_ms": 0.1875,
+      "plans": [
+        [
+          3,
+          0.48071,
+          "cb07a732e5b135fd22f5b492cd84b1b94fa9c5fc3f867aa64ad7e7dcdc8ae672"
+        ],
+        [
+          4,
+          0.46305,
+          "c2a1f5504e78f82bbb16f2b14af4cf4b123283c1337f78ec7577a3b2c35bef15"
+        ],
+        [
+          5,
+          0.47147,
+          "7802a6e9967a5852c817fb6b92936c2965af68cc7e72fd7712e7558e8872d9a8"
+        ]
+      ],
+      "imports": [
+        {
+          "case": "scans[0].deployment_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "changes[0].deployment_id=dict",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].deployment_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].advisory_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        }
+      ]
+    },
+    "horizon": {
+      "health_ms": 0.266,
+      "plans": [
+        [
+          3,
+          0.44168,
+          "cb07a732e5b135fd22f5b492cd84b1b94fa9c5fc3f867aa64ad7e7dcdc8ae672"
+        ],
+        [
+          4,
+          0.43784,
+          "c2a1f5504e78f82bbb16f2b14af4cf4b123283c1337f78ec7577a3b2c35bef15"
+        ],
+        [
+          5,
+          0.49479,
+          "7802a6e9967a5852c817fb6b92936c2965af68cc7e72fd7712e7558e8872d9a8"
+        ]
+      ],
+      "imports": [
+        {
+          "case": "scans[0].deployment_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "changes[0].deployment_id=dict",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].deployment_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].advisory_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        }
+      ]
+    }
+  },
+  "http": {
+    "before": [
+      {
+        "audit": "pass",
+        "calls": 5076,
+        "days": 90,
+        "elapsed_seconds": 224.19,
+        "loss": 39501711,
+        "seed": 1,
+        "slowest_seconds": 0.1679
+      },
+      {
+        "audit": "pass",
+        "calls": 5070,
+        "days": 90,
+        "elapsed_seconds": 219.39,
+        "loss": 48801187,
+        "seed": 4242,
+        "slowest_seconds": 0.1565
+      }
+    ],
+    "before-nodelay": [
+      {
+        "audit": "pass",
+        "calls": 5076,
+        "days": 90,
+        "elapsed_seconds": 23.04,
+        "loss": 39501711,
+        "seed": 1,
+        "slowest_seconds": 0.1368
+      }
+    ],
+    "candidate": [
+      {
+        "audit": "pass",
+        "calls": 5076,
+        "days": 90,
+        "elapsed_seconds": 24.18,
+        "loss": 39501711,
+        "seed": 1,
+        "slowest_seconds": 0.1321
+      },
+      {
+        "audit": "pass",
+        "calls": 5070,
+        "days": 90,
+        "elapsed_seconds": 24.48,
+        "loss": 48801187,
+        "seed": 4242,
+        "slowest_seconds": 0.1313
+      }
+    ],
+    "horizon": [
+      {
+        "audit": "pass",
+        "calls": 4997,
+        "days": 90,
+        "elapsed_seconds": 27.44,
+        "loss": 21302605,
+        "seed": 340001,
+        "slowest_seconds": 0.1432
+      },
+      {
+        "audit": "pass",
+        "calls": 4989,
+        "days": 90,
+        "elapsed_seconds": 24.43,
+        "loss": 24803693,
+        "seed": 962241,
+        "slowest_seconds": 0.1312
+      },
+      {
+        "audit": "pass",
+        "calls": 5046,
+        "days": 90,
+        "elapsed_seconds": 25.63,
+        "loss": 33706426,
+        "seed": 962242,
+        "slowest_seconds": 0.127
+      }
+    ]
+  }
+}

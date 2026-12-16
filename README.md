@@ -66,6 +66,7 @@ Koordinatör mesajı gönderen BAND kimliğini, üç kaydın aynı commit'i gös
 | Exposure aşama 1 · `a8227c8` | 8/8 izole test, bağımsız kabul var. Koordinatör kapanışı eksik. | [Rapor](runs/exposure/report-1.json) · [Bağımsız inceleme](runs/exposure/checks/mlproof-stage1/run-a8227c8/REPORT.md) |
 | Exposure geliştirme · `bdebe6f` | Aşama 1 kapandı. 8/8 izole, 922/922 ek kontrol. Süre sınırını aşan istekler 103/350 → 0/350. | [Ölçümler ve tekrar çalıştırma](experiments/bench/dev31/README.md) |
 | Üçüncü sayaç provası | Dört aşama da kapandı. Son sürümde kümülatif 24/24 izole test geçti. | [Sürümler ve zamanlar](runs/README.md) |
+| Exposure geliştirme · 3.3 | Ayrı 12 dünyada ajan 49,00, laboratuvar deneyi 53,16, v4+ 56,00. 3.3 koşusu operatör desteği aldı. | [198 simülasyon ve servis ölçümleri](experiments/bench/dev33/README.md) |
 | Fabrika v3.4 adayı | 62 yerel test geçti. Dört aşama, rol bazlı teslim, kesinti sonrası yeniden okuma ve yinelenen isteklerin engellenmesi denendi. Bu sayı ürün testlerini kapsamaz. | [Testlerin kapsamı](factory/FACTORY.md) |
 | Planlayıcı · 36 yeni 90 günlük senaryo | v3 **54,78** → v4 **56,43** → v4+ **56,57**. İyimser sınır **70,29**. | [72 satırlık panel](experiments/ascent/Exposure-72.csv) |
 | Uzun dönem · 12 ayrı 120/180 günlük senaryo | v4+ **63,12** → düzeltme **63,60**. 11/12 senaryoda kayıp düştü. | [Eşleştirilmiş sonuçlar](experiments/horizon/holdout.csv) |
