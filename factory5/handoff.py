@@ -102,7 +102,10 @@ class BandTransport:
             r = subprocess.run(cmd, capture_output=True, text=True)
             if r.returncode != 0:
                 raise HandoffError(f"band room messages failed: {r.stderr.strip()}")
-            data = json.loads(r.stdout)
+            try:
+                data = json.loads(r.stdout)
+            except ValueError as e:
+                raise HandoffError(f"band room messages returned bad json: {e}")
             if isinstance(data, list):
                 out.extend(data)
                 break
@@ -140,7 +143,11 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
             pass
     floor = sent_at - timedelta(seconds=5)
     for i in range(tries):
-        for m in transport.history(room):
+        try:
+            msgs = transport.history(room)
+        except (HandoffError, ValueError, OSError):
+            msgs = []  # a failed read is a miss, never a refusal: the message is already sent
+        for m in msgs:
             content = m.get("content") or ""
             at = _parse_time(m.get("inserted_at", ""))
             if content.startswith(first) and at is not None and at >= floor:

@@ -137,6 +137,44 @@ class PostTests(unittest.TestCase):
         self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, [], "e", tries=2, wait=0), "UNCONFIRMED")
 
 
+class HistoryFailureTests(unittest.TestCase):
+    def test_history_errors_are_unconfirmed(self):
+        for exc in (HandoffError("band failed"), ValueError("bad json"), OSError("gone")):
+            tr = FakeTransport()
+
+            def boom(room, exc=exc):
+                raise exc
+            tr.history = boom
+            self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, [], "e", tries=2, wait=0),
+                             "UNCONFIRMED")
+            self.assertEqual(len(tr.sent), 1)
+
+    def test_band_transport_paging(self):
+        import unittest.mock as mock
+        pages = [
+            {"messages": [{"content": "a"}], "has_more": True, "next_cursor": "C1"},
+            {"messages": [{"content": "b"}], "has_more": False, "next_cursor": None},
+        ]
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            page = pages[len(calls) - 1]
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(page), "")
+        with mock.patch.object(handoff.subprocess, "run", fake_run):
+            out = handoff.BandTransport().history("R")
+        self.assertEqual([m["content"] for m in out], ["a", "b"])
+        self.assertNotIn("--cursor", calls[0])
+        self.assertEqual(calls[1][-2:], ["--cursor", "C1"])
+
+    def test_band_transport_bad_json_is_handoff_error(self):
+        import unittest.mock as mock
+        with mock.patch.object(handoff.subprocess, "run",
+                               lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "not json", "")):
+            with self.assertRaises(HandoffError):
+                handoff.BandTransport().history("R")
+
+
 class CliTests(unittest.TestCase):
     def run_cli(self, args, cwd, seats, stdin="evidence"):
         env = dict(os.environ, FACTORY5_SEATS=str(seats))
