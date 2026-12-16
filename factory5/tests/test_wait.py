@@ -1,4 +1,6 @@
 import io
+import json
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -54,6 +56,16 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(band.calls[0], ["band", "inbox", "--wait", "--room", "r1", "--timeout", "100"])
         self.assertEqual(band.calls[1], ["band", "inbox", "--room", "r1", "--json-lines"])
         self.assertEqual(band.calls[2:], [["band", "ack", "m1"], ["band", "ack", "m2"]])
+
+    def test_woke_prints_sender_and_first_evidence_line(self):
+        content = "BLOCKED stage=1 sha=none\n@[[u1]]\n\nSTUCK no tool\nmore"
+        band = FakeBand([json.dumps({"id": "m1", "sender_id": "u1", "content": content}),
+                         json.dumps({"id": "m2", "sender_id": "u9", "content": "BLOCKED stage=1 sha=none\n\nSTUCK x"})])
+        with tempfile.TemporaryDirectory() as d:
+            sp = Path(d) / "seats.json"
+            sp.write_text(json.dumps({"seats": {"Verifier": {"id": "u1"}}}))
+            rc, out = run_wait(band, ("wait", "--room", "r1", "--seats", str(sp)))
+        self.assertEqual((rc, out), (0, "WOKE 2\nVerifier: STUCK no tool\nu9: STUCK x"))
 
     def test_timeout_when_queue_empty(self):
         band = FakeBand([])

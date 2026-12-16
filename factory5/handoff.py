@@ -166,11 +166,12 @@ def _band(cmd: list[str], **kw) -> subprocess.CompletedProcess:
         raise HandoffError(f"{' '.join(cmd[:2])} failed: {e}")
 
 
-def wait(room: str, timeout: int = WAIT_TIMEOUT) -> str:
+def wait(room: str, timeout: int = WAIT_TIMEOUT, names: dict | None = None) -> str:
     """Block until a message is queued for this room or the timeout ends, then ack the queue.
 
     Acking matters: `band inbox --wait` returns at once while unacked messages remain. If the
-    call returns early with nothing acked, sleep out the rest so a caller's loop cannot spin."""
+    call returns early with nothing acked, sleep out the rest so a caller's loop cannot spin.
+    After `WOKE n`, one line per acked message: `<sender>: <first evidence line>`."""
     import json
     if timeout < 1:
         raise HandoffError("--timeout must be at least 1 second")
@@ -182,7 +183,7 @@ def wait(room: str, timeout: int = WAIT_TIMEOUT) -> str:
     r = _band(["band", "inbox", "--room", room, "--json-lines"])
     if r.returncode != 0:
         raise HandoffError(f"band inbox failed: {r.stderr.strip() or r.stdout.strip()}")
-    acked = 0
+    acked, seen = 0, []
     for ln in r.stdout.splitlines():
         try:
             m = json.loads(ln)
@@ -191,8 +192,13 @@ def wait(room: str, timeout: int = WAIT_TIMEOUT) -> str:
         mid = (m.get("id") or m.get("message_id")) if isinstance(m, dict) else None
         if mid and _band(["band", "ack", str(mid)]).returncode == 0:
             acked += 1
+            lines = (m.get("content") or "").splitlines()[1:]
+            ev = next((x.strip() for x in lines if x.strip() and not x.strip().startswith("@[[")), "")
+            if ev:
+                sender = m.get("sender_id")
+                seen.append(f"{(names or {}).get(sender, sender)}: {ev}")
     if acked:
-        return f"WOKE {acked}"
+        return "\n".join([f"WOKE {acked}", *seen])
     rest = timeout - (time.monotonic() - start)
     if rest > 0:
         time.sleep(rest)
@@ -240,22 +246,6 @@ def _nudged_seat(r: Record) -> str | None:
         return None
     m = re.match(r"NUDGED (\w+)", _first_evidence(r))
     return m.group(1) if m else None
-
-
-def _unanswered_stuck(rs: list[Record]) -> tuple[str, str] | None:
-    """Earliest peer STUCK with no later Conductor DECISION whose first evidence line names that seat."""
-    for i, r in enumerate(rs):
-        if r.verb != "BLOCKED" or r.sender_id not in CONTRACT_SEATS:
-            continue
-        line = _first_evidence(r)
-        if not line.startswith("STUCK"):
-            continue
-        decision = re.compile(rf"DECISION\W*{r.sender_id}\b", re.IGNORECASE)
-        answered = any(d.verb == "BLOCKED" and d.sender_id == "Conductor" and decision.match(_first_evidence(d))
-                       for d in rs[i + 1:])
-        if not answered:
-            return r.sender_id, line
-    return None
 
 
 _ROLES = {"ASSIGN": ("Conductor",), "CLOSE": ("Conductor",), "BUILD": ("Builder",),
@@ -309,9 +299,6 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         return ship_best("stage budget of 2h exceeded")
     if failed and fix_rounds >= MAX_FIX_ROUNDS:
         return ship_best(f"fix rounds exhausted ({fix_rounds})")
-    stuck = _unanswered_stuck(rs)
-    if stuck:
-        return f"STUCK:{stuck[0]}", stuck[1]
     if failed:
         # Ladder step 2: a FIX with no new BUILD for 15 min goes back to the Builder once.
         # Measured from the first failing verdict, or from a later Optimizer HANDOFF.
@@ -385,11 +372,16 @@ def main(argv: list[str] | None = None, transport=None) -> int:
     n.add_argument("--seats", help="seats.json path (default: env FACTORY5_SEATS or factory5/seats.json)")
     w = sub.add_parser("wait")
     w.add_argument("--room", required=True)
+    w.add_argument("--seats", help="seats.json path, to name senders (default: env FACTORY5_SEATS or factory5/seats.json)")
     w.add_argument("--timeout", type=int, default=WAIT_TIMEOUT, help="seconds (default %(default)s)")
     a = ap.parse_args(argv)
     if a.cmd == "wait":
         try:
-            print(wait(a.room, a.timeout))
+            try:
+                names = {v["id"]: k for k, v in _load_seats(Path(a.seats) if a.seats else _seats_path()).items()}
+            except HandoffError:
+                names = {}
+            print(wait(a.room, a.timeout, names))
         except HandoffError as e:
             print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
             return 2

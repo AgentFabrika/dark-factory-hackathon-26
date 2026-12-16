@@ -100,45 +100,6 @@ class NextActionTests(unittest.TestCase):
                            rec("BUILD", "Builder", B, 20)]
         self.assertEqual(act(r, 6 + 16)[0], "WAIT_VERDICTS")
 
-    def test_stuck_surfaces_until_decision_names_the_seat(self):
-        r = contracts(("Builder", "Optimizer")) + [rec("BLOCKED", "Verifier", None, 3, "@[[c0]]\n\nSTUCK no tool")]
-        self.assertEqual(act(r, 4), ("STUCK:Verifier", "STUCK no tool"))
-        r.append(rec("BLOCKED", "Conductor", None, 5, "@[[v0]]\n\nDECISION Builder: unrelated"))
-        self.assertEqual(act(r, 6)[0], "STUCK:Verifier")
-        r.append(rec("BLOCKED", "Conductor", None, 6, "@[[v0]]\n\nDECISION Verifier: use the reference"))
-        self.assertEqual(act(r, 7)[0], "WAIT_CONTRACTS")
-
-    def test_second_stuck_needs_second_decision(self):
-        r = contracts() + [rec("BLOCKED", "Builder", None, 4, "\n\nSTUCK a"),
-                           rec("BLOCKED", "Conductor", None, 5, "\n\nDECISION Builder: x"),
-                           rec("BLOCKED", "Builder", None, 6, "\n\nSTUCK b")]
-        self.assertEqual(act(r, 7), ("STUCK:Builder", "STUCK b"))
-
-    def test_decision_match_is_loose_on_case_and_punctuation(self):
-        r = contracts() + [rec("BLOCKED", "Verifier", None, 4, "\n\nSTUCK x"),
-                           rec("BLOCKED", "Conductor", None, 5, "\n\nDECISION: verifier use the reference")]
-        self.assertEqual(act(r, 6)[0], "WAIT_BUILD")
-
-    def test_budget_outranks_open_stuck(self):
-        r = contracts() + [rec("BLOCKED", "Verifier", None, 4, "\n\nSTUCK x")]
-        self.assertEqual(act(r, 121)[0], "SHIP_BEST:none")
-
-    def test_close_outranks_open_stuck(self):
-        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("BLOCKED", "Optimizer", A, 6, "\n\nSTUCK x"),
-                           rec("ACCEPT", "Verifier", A, 7), rec("PASS", "Evaluator", A, 8)]
-        self.assertEqual(act(r, 9)[0], f"CLOSE:{A}")
-
-    def test_fix_rounds_exhausted_outranks_open_stuck(self):
-        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("REJECT", "Verifier", A, 6),
-                           rec("BUILD", "Builder", B, 8), rec("REJECT", "Verifier", B, 9),
-                           rec("BUILD", "Builder", C, 11), rec("BLOCKED", "Builder", C, 12, "\n\nSTUCK x"),
-                           rec("REJECT", "Verifier", C, 13)]
-        self.assertEqual(act(r, 14)[0], "SHIP_BEST:none")
-
-    def test_stuck_from_conductor_or_stranger_ignored(self):
-        r = contracts() + [rec("BLOCKED", "Conductor", None, 4, "\n\nSTUCK self")]
-        self.assertEqual(act(r, 5)[0], "WAIT_BUILD")
-
     def test_stalled_fix_measured_from_handoff(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("FAIL", "Evaluator", A, 6),
                            rec("BLOCKED", "Optimizer", C, 15, "@[[b0]]\n\nHANDOFF module")]

@@ -36,7 +36,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 | Nothing new for you, or `CONTRACT`, `BUILD`, `ACCEPT`, `REJECT`, `PASS` or `FAIL` | Run `next`. | its row |
 | `BLOCKED` starting `HANDOFF` or `MISMATCH` | Run `next`. | its row |
 | `next` prints `WAIT_CONTRACTS`, `WAIT_BUILD` or `WAIT_VERDICTS` | Nothing. | nothing |
-| `next` prints `STUCK:<Seat>` (a peer's unanswered `BLOCKED` starting `STUCK`) | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat |
+| `wait` printed `<Seat>: STUCK ...`: a peer's `BLOCKED` starting `STUCK` | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat |
 | `next` prints `NUDGE:<Seat>` | Name the record awaited (after a `FIX`: `BUILD after FIX`). | `BLOCKED` starting `NUDGED <Seat>` to that seat |
 | `next` prints `FIX:<sha>` | If the ledger has `FIX sent for <sha>`: nothing, the owner has it. Else copy the failing evidence. Owner: Builder for the service, and for a `FAIL` on the objective gate alone; Optimizer for any other policy module failure; both if unclear. Write `FIX sent for <sha>`; add 1 to fix rounds used. | `BLOCKED` starting `FIX` on that sha to the owner, or nothing |
 | `next` prints `CLOSE:<sha>` | Check `git -C <RESULT> status --porcelain` is empty and earlier stage folders are unchanged; a failed check is a `FIX:<sha>`. Write `outcome: closed`. | `CLOSE` on that sha to all four, then open the next stage |
@@ -83,7 +83,7 @@ From <Verifier|Evaluator>: <failing evidence, copied unchanged>
 Owner: <seat>, because <file or gate in the evidence>
 ```
 
-**DECISION.** Name the seat first, so `next` sees the answer.
+**DECISION.** Name the seat first.
 `python3 <KIT>/handoff.py post --room <ROOM> --verb BLOCKED --stage <N> --sha <latest 40-hex sha> --to <Seat>`
 ```text
 BLOCKED stage=<N> sha=<latest 40-hex sha>
