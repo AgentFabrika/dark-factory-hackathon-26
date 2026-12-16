@@ -114,8 +114,39 @@ class NextActionTests(unittest.TestCase):
     def test_second_stuck_needs_second_decision(self):
         r = contracts() + [rec("BLOCKED", "Builder", None, 4, "\n\nSTUCK a"),
                            rec("BLOCKED", "Conductor", None, 5, "\n\nDECISION Builder: x"),
-                           rec("BLOCKED", "Builder", None, 6, "\n\nSTUCK b (REPOST)")]
-        self.assertEqual(act(r, 7), ("STUCK:Builder", "STUCK b (REPOST)"))
+                           rec("BLOCKED", "Builder", None, 6, "\n\nSTUCK b")]
+        self.assertEqual(act(r, 7), ("STUCK:Builder", "STUCK b"))
+
+    def test_repost_stuck_answered_by_decision_after_original(self):
+        r = contracts() + [rec("BLOCKED", "Builder", None, 4, "\n\nSTUCK a"),
+                           rec("BLOCKED", "Conductor", None, 5, "\n\nDECISION Builder: x"),
+                           rec("BLOCKED", "Builder", None, 6, "\n\nSTUCK a (REPOST)")]
+        self.assertEqual(act(r, 7)[0], "WAIT_BUILD")
+
+    def test_repost_without_original_still_needs_decision(self):
+        r = contracts() + [rec("BLOCKED", "Builder", None, 4, "\n\nSTUCK c (REPOST)")]
+        self.assertEqual(act(r, 5)[0], "STUCK:Builder")
+
+    def test_decision_match_is_loose_on_case_and_punctuation(self):
+        r = contracts() + [rec("BLOCKED", "Verifier", None, 4, "\n\nSTUCK x"),
+                           rec("BLOCKED", "Conductor", None, 5, "\n\nDECISION: verifier use the reference")]
+        self.assertEqual(act(r, 6)[0], "WAIT_BUILD")
+
+    def test_budget_outranks_open_stuck(self):
+        r = contracts() + [rec("BLOCKED", "Verifier", None, 4, "\n\nSTUCK x")]
+        self.assertEqual(act(r, 121)[0], "SHIP_BEST:none")
+
+    def test_close_outranks_open_stuck(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("BLOCKED", "Optimizer", A, 6, "\n\nSTUCK x"),
+                           rec("ACCEPT", "Verifier", A, 7), rec("PASS", "Evaluator", A, 8)]
+        self.assertEqual(act(r, 9)[0], f"CLOSE:{A}")
+
+    def test_fix_rounds_exhausted_outranks_open_stuck(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("REJECT", "Verifier", A, 6),
+                           rec("BUILD", "Builder", B, 8), rec("REJECT", "Verifier", B, 9),
+                           rec("BUILD", "Builder", C, 11), rec("BLOCKED", "Builder", C, 12, "\n\nSTUCK x"),
+                           rec("REJECT", "Verifier", C, 13)]
+        self.assertEqual(act(r, 14)[0], "SHIP_BEST:none")
 
     def test_stuck_from_conductor_or_stranger_ignored(self):
         r = contracts() + [rec("BLOCKED", "Conductor", None, 4, "\n\nSTUCK self")]

@@ -243,16 +243,23 @@ def _nudged_seat(r: Record) -> str | None:
 
 
 def _unanswered_stuck(rs: list[Record]) -> tuple[str, str] | None:
-    """Earliest peer STUCK with no later Conductor DECISION whose first evidence line names that seat."""
+    """Earliest peer STUCK with no later Conductor DECISION whose first evidence line names that seat.
+
+    A STUCK repeated with ` (REPOST)` is answered by a DECISION after its original."""
     for i, r in enumerate(rs):
         if r.verb != "BLOCKED" or r.sender_id not in CONTRACT_SEATS:
             continue
         line = _first_evidence(r)
         if not line.startswith("STUCK"):
             continue
-        answered = any(d.verb == "BLOCKED" and d.sender_id == "Conductor"
-                       and re.match(rf"DECISION {r.sender_id}\b", _first_evidence(d))
-                       for d in rs[i + 1:])
+        since = i
+        if line.endswith(" (REPOST)"):
+            orig = line[: -len(" (REPOST)")]
+            since = next((j for j, o in enumerate(rs[:i]) if o.sender_id == r.sender_id
+                          and o.verb == "BLOCKED" and _first_evidence(o) == orig), i)
+        decision = re.compile(rf"DECISION\W*{r.sender_id}\b", re.IGNORECASE)
+        answered = any(d.verb == "BLOCKED" and d.sender_id == "Conductor" and decision.match(_first_evidence(d))
+                       for d in rs[since + 1:])
         if not answered:
             return r.sender_id, line
     return None
@@ -278,9 +285,6 @@ def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
 
     if any(r.verb == "CLOSE" for r in progress):
         return "NEXT_STAGE", "CLOSE recorded"
-    stuck = _unanswered_stuck(rs)
-    if stuck:
-        return f"STUCK:{stuck[0]}", stuck[1]
 
     shas: list[str] = []
     for r in builds:
@@ -313,6 +317,9 @@ def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
         return ship_best("stage budget of 2h exceeded")
     if failed and fix_rounds >= MAX_FIX_ROUNDS:
         return ship_best(f"fix rounds exhausted ({fix_rounds})")
+    stuck = _unanswered_stuck(rs)
+    if stuck:
+        return f"STUCK:{stuck[0]}", stuck[1]
     if failed:
         # Ladder step 2: a FIX with no new BUILD for 15 min goes back to the Builder once.
         # Measured from the first failing verdict, or from a later Optimizer HANDOFF.
