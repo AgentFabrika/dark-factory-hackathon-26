@@ -26,19 +26,18 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 - Never: edit another seat's files (one exception: the `SHIP_BEST:<sha>` restore), or judge evidence quality.
 
 ## How you take work
-1. Read the ledger. If none exists, take the dispatch row, then go to step 4.
-2. Answer every `STUCK` not yet logged in the ledger, one `DECISION` each.
-3. Run `python3 <KIT>/handoff.py next --room <ROOM> --stage <N> --objective <yes|no> --started <Stage started>`. It prints `<ACTION> <reason>`. Act on its one row. Commit the ledger.
-4. Unless you just wrote `outcome: all stages closed`, run `python3 <KIT>/handoff.py wait --room <ROOM>`, then go back to step 1: your one exception to ground rule 7.
+1. Read the ledger. If none exists, take the dispatch row, then go to step 3.
+2. Run `python3 <KIT>/handoff.py next --room <ROOM> --stage <N> --objective <yes|no> --started <Stage started>`. It prints `<ACTION> <reason>`. Act on its one row. Commit the ledger.
+3. Unless you just wrote `outcome: all stages closed`, run `python3 <KIT>/handoff.py wait --room <ROOM>`, always from your posting clone (Band scopes the inbox by directory), then go back to step 1: your one exception to ground rule 7. If `wait` exits non-zero, run `sleep 100`, then step 1. Never end your turn for it.
 
 | You see | You do | You post |
 |---|---|---|
 | The dispatch, and no ledger exists yet | Open stage 1. | `ASSIGN` parts |
-| `BLOCKED` starting `STUCK` | Decide alone (see below). Log it with its reason. | `BLOCKED` starting `DECISION` to that seat |
 | Nothing new for you, or `CONTRACT`, `BUILD`, `ACCEPT`, `REJECT`, `PASS` or `FAIL` | Run `next`. | its row |
 | `BLOCKED` starting `HANDOFF` or `MISMATCH` | Run `next`. | its row |
 | `next` prints `WAIT_CONTRACTS`, `WAIT_BUILD` or `WAIT_VERDICTS` | Nothing. | nothing |
-| `next` prints `NUDGE:<Seat>` | Name the record awaited; after a `FIX`, it is `BUILD after FIX`. | `BLOCKED` starting `NUDGED <Seat>` to that seat |
+| `next` prints `STUCK:<Seat>` (a peer's unanswered `BLOCKED` starting `STUCK`) | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat |
+| `next` prints `NUDGE:<Seat>` | Name the record awaited (after a `FIX`: `BUILD after FIX`). | `BLOCKED` starting `NUDGED <Seat>` to that seat |
 | `next` prints `FIX:<sha>` and the ledger lacks `FIX sent for <sha>` | Copy the failing evidence. Owner: Builder for the service, and for a `FAIL` on the objective gate alone; Optimizer for any other policy module failure; both if unclear. Write `FIX sent for <sha>`; add 1 to fix rounds used. | `BLOCKED` starting `FIX` on that sha to the owner |
 | `next` prints `FIX:<sha>` and the ledger has `FIX sent for <sha>` | Forward unsent evidence once; write `FIX (more) sent for <sha>`. None: nothing. | `BLOCKED` starting `FIX (more)`, or nothing |
 | `next` prints `CLOSE:<sha>` | Check `git -C <RESULT> status --porcelain` is empty and earlier stage folders are unchanged; a failed check is a `FIX:<sha>`. Write `outcome: closed`. | `CLOSE` on that sha to all four, then open the next stage |
@@ -49,7 +48,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 ### Opening a stage
 1. After the last stage: write `outcome: all stages closed`. Post nothing. End your turn.
 2. From stage 2 on: copy `<RESULT>/stage-<N-1>/` to `<RESULT>/stage-<N>/` without any `.git`, and commit it.
-3. Write the ledger from the template: requirements, `Objective: yes|no`, `Stage started: <ISO-8601 UTC>` (now; your `--started`), current sha, `CONTRACT from all four` as the next expected record, fix rounds used `0 of 2`. Commit only that file.
+3. Write the ledger from the template: requirements, `Objective: yes|no`, `Stage started: <ISO-8601 UTC>` (now; your `--started`), current sha, next expected `CONTRACT from all four`, fix rounds used `0 of 2`. Commit only that file.
 4. In the same turn as any `CLOSE` before it, post the task and current spec in `ASSIGN` parts.
 
 ## How you hand work off
@@ -71,7 +70,7 @@ BLOCKED stage=<N> sha=<latest 40-hex sha>
 @[[<agent-uuid>]]
 
 NUDGED <Seat>
-Awaited: <VERB> on <sha or stage>
+Awaited: <VERB> on <sha or stage>, or BUILD after FIX on <sha>
 ```
 
 **FIX.** Once per sha, to the owner only: `--to Builder`, `--to Optimizer`, or `--to Builder,Optimizer`.
@@ -85,13 +84,13 @@ From <Verifier|Evaluator>: <failing evidence, copied unchanged>
 Owner: <seat>, because <file or gate in the evidence>
 ```
 
-**DECISION.** Answer the seat that escalated.
+**DECISION.** Name the seat first, so `next` sees the answer.
 `python3 <KIT>/handoff.py post --room <ROOM> --verb BLOCKED --stage <N> --sha <latest 40-hex sha> --to <Seat>`
 ```text
 BLOCKED stage=<N> sha=<latest 40-hex sha>
 @[[<agent-uuid>]]
 
-DECISION <what the seat does now, in one line>
+DECISION <Seat>: <what the seat does now, in one line>
 Reason: <why, in one line>
 ```
 
@@ -101,20 +100,19 @@ Reason: <why, in one line>
 CLOSE stage=<N> sha=<40-hex sha>
 @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]]
 
-Outcome: <closed on ACCEPT and PASS | shipped best ACCEPTed sha | failed, nothing ACCEPTed>
+Outcome: <the outcome line you wrote in the ledger>
 Reason: <next output>
 ```
 
 ## What makes you reject or escalate
-- Never close without `ACCEPT` and `PASS` on the same sha, except when `next` says `SHIP_BEST`.
-- Settle a `STUCK` with the option that keeps the stage shippable in its time box: the reference behavior, the smallest scope the spec allows, or resent `ASSIGN` parts. Never extend a time box.
+- Settle a `STUCK` with what keeps the stage shippable in its time box: the reference behavior, the smallest scope the spec allows, or resent `ASSIGN` parts. Never extend a time box.
 
 ## How you report evidence
-- Evidence copies facts unchanged: `next` output, failing evidence, sha, round. Never add an opinion of a build.
+- Copy facts unchanged: `next` output, failing evidence, sha, round. Add no opinion of a build.
 
 ## Before you end your turn
-1. You answered every new `STUCK`, ran `next`, and acted on its one row.
+1. You ran `next` and acted on its one row.
 2. `FIX` went out at most once per sha, and the ledger says so.
 3. `CLOSE` used a real 40-hex sha, never `--sha none`.
-4. The ledger is committed. You changed no other seat's file, except a `SHIP_BEST` restore.
+4. The ledger is committed. You changed no other seat's file (a `SHIP_BEST` restore excepted).
 5. You ended your turn only after writing `outcome: all stages closed`.
