@@ -64,7 +64,7 @@ class Transport(TestCase):
             if args[1] == "cat-file":
                 return "tree"
             self.assertEqual(args[1], "rev-parse")
-            return "a" * 40
+            return getattr(self, "head", "a" * 40)
         if args[1] == "status":
             return json.dumps(
                 {
@@ -255,3 +255,42 @@ class Transport(TestCase):
             if missing=="MEASURE":
                 self.as_role("MLTune","--post","MEASURE","1","a"*40)
         self.assertEqual(self.invoke(),"WAIT_REVIEW")
+
+    def test_silent_repair_gets_one_reminder_even_across_component_commit(self):
+        self.invoke("--deliver")
+        for verb, actor in [("BUILD", "MLCore"), ("MEASURE", "MLTune"), ("REJECT", "MLProof")]:
+            self.as_role(actor, "--post", verb, "1", "a"*40)
+        count = len(self.rows)
+        self.assertEqual(self.as_role("MLFlow", "--deliver"), "REPAIR")
+        clock = [0]
+        def advance(dt):
+            self.assertEqual(len(self.rows), count)
+            clock[0] += dt
+            if clock[0] >= 10:
+                self.head = "b"*40
+        with patch.object(a.time, "monotonic", lambda: clock[0]), patch.object(a.time, "sleep", advance):
+            self.assertEqual(self.invoke("--deliver", "--watch", "12"), "WAIT_AUTHORS")
+        self.assertEqual(clock[0], 12)
+        self.assertEqual(len(self.rows), count+1)
+        self.assertEqual(set(self.rows[-1]["mention_names"]), {self.cfg["ids"]["MLCore"]})
+        self.assertIn("a"*40, self.rows[-1]["content"])
+        self.assertFalse(self.rows[-1]["content"].startswith("V3 "))
+        with patch.object(a.time,"monotonic",lambda:clock[0]), \
+             patch.object(a.time,"sleep",lambda dt:clock.__setitem__(0,clock[0]+dt)):
+            self.assertEqual(self.invoke("--deliver","--watch","12"),"WAIT_AUTHORS")
+        self.assertEqual(len(self.rows),count+1)
+        self.assertEqual(self.as_role("MLCore","--post","BUILD","1","b"*40),"RECORDED")
+
+    def test_routed_reject_still_at_same_head_is_never_closed(self):
+        self.invoke("--deliver")
+        self.as_role("MLCore", "--post", "BUILD", "1", "a"*40)
+        self.as_role("MLProof", "--post", "REJECT", "1", "a"*40)
+        count=len(self.rows)
+        clock=[0]
+        with patch.object(a.time,"monotonic",lambda:clock[0]), \
+             patch.object(a.time,"sleep",lambda dt:clock.__setitem__(0,clock[0]+dt)):
+            self.assertEqual(self.as_role("MLFlow","--deliver","--watch","20"),"REPAIR")
+        self.assertEqual(clock[0],20)
+        self.assertEqual(len(self.rows),count+1)
+        self.assertEqual(self.invoke(),"REPAIR")
+        self.assertEqual(set(self.rows[-1]["mention_names"]),{self.cfg["ids"]["MLCore"]})

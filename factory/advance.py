@@ -350,6 +350,19 @@ def correction(cfg, messages, head, action, expired):
     start = max(m["inserted_at"] for m in messages if m.get("message_type") == "text"
                 and m.get("sender_id") == ids["MLFlow"]
                 and m["content"].strip().startswith(f"V3 PART {n} "))
+    last_build = next((v for k, i, v in reversed(events) if k == "BUILD" and i == n), None)
+    repair = (action == "REPAIR" or "BUILD" not in have) and ("REJECT", n, last_build) in events
+    if repair:
+        if not expired:
+            return action, None
+        # A component commit can change HEAD while the integrated repair is still missing.
+        # Bind the reminder to the rejected handoff, never to a moving component commit.
+        text = (f"Receipt check {n} {last_build}\n{recipients(cfg, ('MLCore',))}\n"
+                "A review is still unresolved. Resume the existing repair if it paused. "
+                "Coordinate with the component owner as needed, preserve the rejected commit, "
+                "and post a new integrated BUILD only after testing it. If blocked, report "
+                "the specific obstacle to the coordinator. No acknowledgement needed.")
+        return request_once(cfg, messages, action, text)
     if "BUILD" not in have:
         # A prose handoff may wake the writer. It cannot establish a BUILD.
         if not any(m.get("message_type") == "text" and m.get("sender_id") == ids["MLCore"]
@@ -373,7 +386,11 @@ def correction(cfg, messages, head, action, expired):
             f"Missing {instruction}. Finish your own checks first. If ready, pipe your evidence "
             f"to python3 ../../factory/advance.py ../../factory/room.json --post {verb} {n} {head}. "
             "Choose one verb. Report an actual blocker instead if necessary. No acknowledgement.")
-    if any(m.get("sender_id") == ids["MLFlow"] and m.get("content","").strip() == text
+    return request_once(cfg, messages, action, text)
+
+
+def request_once(cfg, messages, action, text):
+    if any(m.get("sender_id") == cfg["ids"]["MLFlow"] and m.get("content","").strip() == text
            for m in messages):
         return action, None
     return "REQUEST", text
@@ -401,6 +418,7 @@ def reconcile(cfg, read, decide, send, root, watch=0, *, sender="MLFlow"):
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         pending = root / "uncertain"
         until = 0
+        initial = None
         while True:
             messages = read()
             if pending.exists():
@@ -418,8 +436,12 @@ def reconcile(cfg, read, decide, send, root, watch=0, *, sender="MLFlow"):
                 else:
                     return "UNCERTAIN"
             action, body = decide(messages)
+            if initial is None:
+                initial = action
             if body is None:
-                if action in ("WAIT_AUTHORS", "WAIT_REVIEW") and time.monotonic() < deadline:
+                # A newly observed rejection must first be routed to the authors.
+                waiting = action in ("WAIT_AUTHORS", "WAIT_REVIEW") or action == initial == "REPAIR"
+                if waiting and time.monotonic() < deadline:
                     time.sleep(min(10, max(0, deadline - time.monotonic())))
                     continue
                 return action
@@ -521,7 +543,7 @@ def main():
             need(action == "VERIFIED", "incomplete or inactive assignment")
             return receipt(cfg, index(messages, cfg), repo, reports,
                            (kind, int(stage), revision), evidence)
-        if a.deliver and action in ("WAIT_AUTHORS", "WAIT_REVIEW"):
+        if a.deliver and action in ("WAIT_AUTHORS", "WAIT_REVIEW", "REPAIR"):
             return correction(cfg, messages, head, action,
                               bool(a.watch) and time.monotonic() >= deadline)
         return action, body

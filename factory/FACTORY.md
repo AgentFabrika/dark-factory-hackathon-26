@@ -1,6 +1,22 @@
-# Memory Leak · rehearsal v3.3
+# Memory Leak · rehearsal v3.4 candidate
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
+
+## Recovery in 3.4
+
+A rejection first returns control to the coordinator to route the discrepancy. The coordinator then starts one foreground watch for that rejection. After 900 seconds without a replacement BUILD, it can request resumption once from the integrating author. The request is tied to the rejected revision even when a component commit moves HEAD. It cannot produce evidence, accept a change, or wake a room after a complete outage. Evidence for a replacement revision must be fresh.
+
+During 3.3 a handoff revision was amended. For a fresh, disposable development checkout using the default Git hooks directory, install the optional local [reference-transaction](reference-transaction) hook before dispatch. It refuses non-fast-forward branch updates even with commit --no-verify. It cannot enforce authorship, branch selection or prevent deliberate bypass. Never install it in an existing team repository. With the working directory set to the factory kit and REPO set to the new checkout, use this on Linux.
+
+```sh
+test -d "$REPO/.git" &&
+  ! git -C "$REPO" config --get core.hooksPath &&
+  test ! -e "$REPO/.git/hooks/reference-transaction" &&
+  test ! -L "$REPO/.git/hooks/reference-transaction" &&
+  install -D -m 0755 reference-transaction "$REPO/.git/hooks/reference-transaction"
+```
+
+The 3.3 development run needed an operator wake-up and is ineligible for submission. The kit retains a strict one-dispatch policy. Archive results, experiment code and prior workspace state stay out of the room. The new guidance covers boundary checks and bounded paired experiments without specifying a solution.
 
 ## Role-owned handoffs in 3.3
 

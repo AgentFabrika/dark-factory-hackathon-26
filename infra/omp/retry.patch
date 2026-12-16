@@ -26,10 +26,10 @@ diff --git a/packages/ai/src/auth-gateway/server.ts b/packages/ai/src/auth-gatew
  			const classified = classifyGatewayError(error);
  			logger.warn("auth-gateway streamSimple threw", { format: route.label, error: classified.message, peer });
 diff --git a/packages/ai/src/stream.ts b/packages/ai/src/stream.ts
-index 5def41af7f..184c19ea00 100644
+index 5def41af7f..53d0d368de 100644
 --- a/packages/ai/src/stream.ts
 +++ b/packages/ai/src/stream.ts
-@@ -1028,30 +1028,58 @@ async function resolveWithThinkingLoopRetries(
+@@ -1028,30 +1028,84 @@ async function resolveWithThinkingLoopRetries(
  	signal: AbortSignal | undefined,
  	dispatch: () => AssistantMessageEventStream,
  	onAttempt?: (message: AssistantMessage) => void,
@@ -49,6 +49,19 @@ index 5def41af7f..184c19ea00 100644
 +			// reaches the client, never replay this request, even on a late stall.
 +			if (!committed && prefix.length < 32768 && (event.type === "start" || event.type.startsWith("thinking_"))) {
 +				prefix.push(event);
++				continue;
++			}
++			if (!committed && event.type === "done" && isSilentGatewayStop(event.message)) {
++				if (attempt === THINKING_LOOP_MAX_ATTEMPTS) {
++					const error: AssistantMessage = {
++						...event.message,
++						content: [],
++						stopReason: "error",
++						errorMessage: "Gateway exhausted its retries without an answer or tool call",
++					};
++					output.push({ type: "error", reason: "error", error });
++					return error;
++				}
 +				continue;
 +			}
 +			if (!committed && event.type === "error" && isRetryableThinkingLoop(event.error)) {
@@ -73,7 +86,10 @@ index 5def41af7f..184c19ea00 100644
 -		// misclassify as a 502): throwIfAborted before backoff, and scheduler.wait
 -		// rejects if the abort lands mid-delay.
 -		signal?.throwIfAborted();
-+		const retry = !committed && isRetryableThinkingLoop(message) && attempt < THINKING_LOOP_MAX_ATTEMPTS;
++		const retry =
++			!committed &&
++			attempt < THINKING_LOOP_MAX_ATTEMPTS &&
++			(isRetryableThinkingLoop(message) || (output !== undefined && isSilentGatewayStop(message)));
 +		if (!output || retry) onAttempt?.(message);
 +		if (!retry) {
 +			if (!committed && isRetryableThinkingLoop(message)) signal?.throwIfAborted();
@@ -86,6 +102,16 @@ index 5def41af7f..184c19ea00 100644
  	}
 -	if (thinkingLoopRetry) signal?.throwIfAborted();
 -	return message;
++}
++
++// Some streaming providers signal a successful stop after a preamble alone.
++// Only the opted-in gateway can discard an entirely uncommitted attempt.
++function isSilentGatewayStop(message: AssistantMessage): boolean {
++	return (
++		message.stopReason === "stop" &&
++		message.content.some(part => part.type === "thinking") &&
++		message.content.every(part => part.type === "thinking" || (part.type === "text" && !part.text.trim()))
++	);
 +}
 +
 +/** Charge discarded attempts separately. The normal stream receipt accounts for the final attempt. */
@@ -106,16 +132,25 @@ index 5def41af7f..184c19ea00 100644
  
  export async function complete<TApi extends Api>(
 diff --git a/packages/ai/test/auth-gateway-thinking-loop.test.ts b/packages/ai/test/auth-gateway-thinking-loop.test.ts
-index 8e6aa8a745..4f6766403f 100644
+index 8e6aa8a745..463d4dbff7 100644
 --- a/packages/ai/test/auth-gateway-thinking-loop.test.ts
 +++ b/packages/ai/test/auth-gateway-thinking-loop.test.ts
-@@ -181,3 +181,64 @@ describe("auth-gateway auth retry", () => {
+@@ -181,3 +181,84 @@ describe("auth-gateway auth retry", () => {
  		}
  	});
  });
 +
 +describe("gateway pre-output loop recovery", () => {
-+	for (const scenario of ["recover", "exhaust", "tool", "disabled", "unrelated"] as const) {
++	for (const scenario of [
++		"recover",
++		"exhaust",
++		"tool",
++		"disabled",
++		"unrelated",
++		"silent",
++		"silent-exhaust",
++		"visible",
++	] as const) {
 +		it(`streams a single safe outcome for ${scenario}`, async () => {
 +			registerMockApi();
 +			const dir = await fs.mkdtemp(path.join(os.tmpdir(), "gw-stream-loop-"));
@@ -123,7 +158,13 @@ index 8e6aa8a745..4f6766403f 100644
 +			storage.keys.setRuntime("openrouter", "test-key");
 +			const mock = createMockModel({ provider: "openrouter", id: "google/gemini-3.5-flash" });
 +			const loop = { type: "thinking" as const, thinking: loopThinking() };
-+			if (scenario === "tool") {
++			if (scenario === "silent" || scenario === "silent-exhaust") {
++				for (let i = 0; i < (scenario === "silent-exhaust" ? 3 : 1); i++) {
++					mock.push({ content: [{ type: "thinking", thinking: "mock preamble" }] });
++				}
++			} else if (scenario === "visible") {
++				mock.push({ content: [{ type: "thinking", thinking: "mock preamble" }, "already answered"] });
++			} else if (scenario === "tool") {
 +				mock.push({ content: [{ type: "toolCall", name: "read", arguments: { path: "/x" } }, loop] });
 +			} else if (scenario === "unrelated") {
 +				mock.push({ throw: "unrelated failure" });
@@ -152,8 +193,13 @@ index 8e6aa8a745..4f6766403f 100644
 +					}),
 +				});
 +				const wire = await res.text();
-+				expect(mock.calls.length).toBe(scenario === "exhaust" ? 3 : scenario === "recover" ? 2 : 1);
-+				if (scenario === "recover") {
++				const recovered = scenario === "recover" || scenario === "silent";
++				const exhausted = scenario === "exhaust" || scenario === "silent-exhaust";
++				expect(mock.calls.length).toBe(exhausted ? 3 : recovered ? 2 : 1);
++				if (scenario === "visible") {
++					expect(wire).toContain("already answered");
++					expect(wire).not.toContain("recovered");
++				} else if (recovered) {
 +					expect(wire).toContain("recovered");
 +					expect(wire).not.toContain("reasoning_content");
 +					expect(wire).not.toContain("upstream_error");

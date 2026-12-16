@@ -32,7 +32,7 @@ Yeni bir prova için [v3.1 prosedürü](../factory/FACTORY.md) rol, oda, erişim
 
 ## Model çağrısı kesildiğinde
 
-[OMP yaması](omp/retry.patch) OpenAI chat yoluna `PI_GATEWAY_RETRY_THINKING_LOOPS=1` ile açılan sınırlı tekrar ekler. Henüz kullanıcıya yanıt veya araç çağrısı ulaşmadıysa belirli model döngüsü hatalarını yeniden dener. Dışarıya araç olayı iletildikten sonra aynı isteği tekrarlamaz. Odadaki `CLOSE` kararını üretme yetkisi koordinatörde kalır.
+[OMP yaması](omp/retry.patch) OpenAI chat yoluna `PI_GATEWAY_RETRY_THINKING_LOOPS=1` ile açılan sınırlı tekrar ekler. İlk deneme dahil üst sınır üç. Belirli model döngüsü hatalarında ve yalnızca iç üretimden sonra görünür yanıt vermeden normal biten akışlarda yeniden dener. Kullanıcıya metin veya araç olayı iletildikten sonra aynı isteği tekrarlamaz. Bu sınırlı telafi, görev için doğrulanmış bir teslim kaydı üretmez. Odadaki `CLOSE` kararını üretme yetkisi koordinatörde kalır.
 
 Yama [BASE](omp/BASE) içindeki OMP revizyonu için hazırlandı. O revizyonun temiz dosyalarında `git apply --check` ile sınandı. Diğer OMP geliştirmeleri ve sağlayıcı ayarları dahil edilmedi. Fabrika testleri yama olmadan çalışır.
 

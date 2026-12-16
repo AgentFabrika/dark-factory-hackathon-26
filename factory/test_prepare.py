@@ -132,3 +132,29 @@ class ParkedTemplates(TestCase):
                       [dict(target,room="stale"),target]]:
             with self.assertRaises(ValueError):
                 check(*items)
+
+
+class LinearHistory(TestCase):
+    def test_published_build_survives_amend_and_allows_followup(self):
+        import subprocess
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            def git(*args, check=True):
+                return subprocess.run(
+                    ["git", "-c", "user.name=Writer", "-c", "user.email=writer@example.invalid",
+                     "-c", "commit.gpgsign=false", "-c", "core.hooksPath="+str(path/".git/hooks"),
+                     *args], cwd=path, text=True, capture_output=True, check=check)
+            git("init", "-q", "-b", "main")
+            hook = path/".git/hooks/reference-transaction"
+            hook.parent.mkdir(exist_ok=True)
+            shutil.copyfile(Path(prepare.__file__).with_name("reference-transaction"),hook)
+            hook.chmod(0o700)
+            git("commit","--allow-empty","-qm","initial")
+            git("commit","--allow-empty","-qm","build")
+            before = git("rev-parse","HEAD").stdout.strip()
+            refused=git("commit","--amend","--allow-empty","--no-verify","-qm","changed",check=False)
+            self.assertNotEqual(refused.returncode,0)
+            self.assertEqual(git("rev-parse","HEAD").stdout.strip(),before)
+            self.assertNotEqual(git("update-ref","refs/heads/main","HEAD~1",check=False).returncode,0)
+            git("commit","--allow-empty","-qm","repair")
+            self.assertEqual(git("rev-parse","HEAD^").stdout.strip(),before)
