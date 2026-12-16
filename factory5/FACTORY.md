@@ -134,7 +134,7 @@ Full steps: [`RUNBOOK.md`](RUNBOOK.md). In short:
 2. `sh factory5/setup.sh <WORKSPACE>`: creates the five Band agents, installs a copy of each mandate with paths filled in, saves the team, seeds the result repository with one commit, writes `seats.json`.
 3. In Band Desktop, per seat: grant room-text-history read and peer messaging; set a separate git author. (Printed as a checklist by `setup.sh`.)
 4. Create a room; `band team add --room <ROOM> "Five-seat factory"`; write the room id into `seats.json`.
-5. Fill [`TASK.md`](TASK.md) and send it once, mentioning the Conductor. Then hands off.
+5. Fill a copy of [`TASK.md`](TASK.md) and send it once, mentioning the Conductor. Then hands off.
 6. The Conductor's last `CLOSE` is its final report (its evidence lists every stage's outcome). Then run `python3 factory5/metrics.py --room <ROOM>` and `python -m harness usage` for `usage.json`.
 
 ## 8. Cost and time
@@ -172,7 +172,7 @@ The kit was over-engineered before it ever ran. Each review round added a rule a
 - seven tests that locked exact mandate sentences;
 - a dead `--objective` flag.
 
-Result: 128 → 106 tests, `setup.sh` 186 → 146 lines, mandates 7,151 → about 6,700 words.
+Result: 128 → 106 tests at the audit, `setup.sh` 186 → 146 lines, mandates 7,151 → about 6,700 words.
 
 **Principle from now on: add a rule only when a room log shows the failure.**
 

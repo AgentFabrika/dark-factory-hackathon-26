@@ -108,7 +108,9 @@ Verify an S or M entry before quoting its numbers.
 | D13 | Building Effective Agents, Anthropic, Dec 2024 | https://www.anthropic.com/engineering/building-effective-agents · M | Simple workflows. Stopping conditions in the harness. |
 | D14 | Harness engineering, OpenAI, Feb 2026 | https://openai.com/index/harness-engineering/ · V | Runs over 6 hours with the repository as the system of record. |
 
-## E. Mandate (system prompt) format
+## E. Mandate (system prompt) format and the simplicity audit
+
+This section covers sources for the mandate format and for the simplicity audit (E8).
 
 Used by `docs/superpowers/specs/2026-12-17-mandate-format.md`. Searched 2026-12-17; primary pages not opened in full, so all are S.
 

@@ -1,7 +1,7 @@
 """Read the outcome of a room: what closed, how long, how much human input.
 
 Usage: python3 factory5/metrics.py --room R [--seats PATH]
-Reads room messages only. Spend comes from usage.json, not from here.
+Reads room messages only. Spend is not read here.
 """
 from __future__ import annotations
 
