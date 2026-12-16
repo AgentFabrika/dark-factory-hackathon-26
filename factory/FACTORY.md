@@ -33,6 +33,10 @@ The provider was OpenCode Go with deepseek-v4.1-flash. Counts come from the four
 
 The separate 3.4 rehearsal started on 16 December at 19:06:12 Melbourne time with a new repository and empty provider state. Four previously parked development identities were bound to new launchers. Their earlier room bindings stayed dormant. This tests the factory in development. Use the strict preflight and fresh identities for a judged run.
 
+### Ownership experiment for 3.5
+
+At the 3.4 development checkpoint `db44e45`, the two authors had added 1,714 and 214 lines outside tests since `81b6782`. The integrating author also prepared the decision inputs, owned the reference behavior and validated the result. This left a narrow interface for the second author. The new assignment moves behavior-specific preparation and the reference comparison to the second author. The integrating author still checks results independently. There is no target line ratio. Review the actual ownership of working behavior, interaction checks, defects found and time to a verified BUILD. Compare equivalent stages and exclude the copied predecessor. This is an unmeasured change.
+
 ## Human contact checks for 3.5
 
 At 19:10:14 Melbourne time on 16 December, the 3.4 coordinator opened a BAND question addressed to the owner. No answer was sent. The team continued. The participant guide rules out asking for a decision, even before any reply. Treat that run as development evidence only. A single owner text is insufficient evidence of autonomy. The question appeared under `attention`, outside the text history. Ordinary owner mentions require separate review and by themselves do not establish human input.
