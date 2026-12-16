@@ -121,8 +121,15 @@ The typed record format, sha check and confirmed `post` are also `code, unit-tes
 - **One human message.** The dispatch ([`TASK.md`](TASK.md)) gives the task, the spec location, the stages and the room. It chooses no design. After it, no seat asks the human anything (ground rule 8: "Decide alone: never ask the human, and never wait for a human"). A seat that cannot proceed posts `STUCK`; the Conductor decides or records the blocker as the stage outcome.
 - **No outside process.** Liveness is in-band: the Conductor's own bounded `wait`. No watchdog, hook or script posts into the room.
 - **Stages are sequential.** The Conductor reads and posts a spec only when its stage opens, and changes nothing in a closed folder.
-- **Seats run in an OS sandbox.** Each seat's OpenCode starts under a macOS Seatbelt profile ([`sandbox/`](sandbox/)), so instruction-level isolation is backed by file confinement on the operator's machine: a seat reads system paths, the kit, the kickoff checkout and its own private folder, and writes only `band-work/` (never another seat's private folder). Home-folder data, other repositories, launchd, AppleEvents and the keychain are refused; `tests/test_sandbox.py` probes this.
-- **Limits of the sandbox:** the network is open (Seatbelt cannot filter domains); each seat holds a copy of the OpenCode login; Docker is reachable for the harness's isolated mode, and a container can mount whatever Docker Desktop's file sharing allows (the runbook restricts it). `sandbox-exec` is deprecated by Apple but is the mechanism macOS agent tools (Codex, Claude Code) use.
+- **Seats run in an OS sandbox.** Each seat's OpenCode starts under a macOS Seatbelt profile ([`sandbox/`](sandbox/)) with a clean environment, so instruction-level isolation is backed by file confinement on the operator's machine: a seat reads system paths, the kit, the kickoff checkout and its own private folder, and writes only `band-work/` (never another seat's private folder). Home-folder files, user preferences, other repositories, the operator's terminals, other Unix sockets, launchd, AppleEvents and the keychain are refused; `tests/test_sandbox.py` probes this. Docker is off by default.
+- **Limits of the sandbox** (operational rules in the runbook's "Before a run: hygiene"):
+  - a seat can read the arguments and environment of every process the operator runs (Seatbelt cannot narrow this), so tokens in other processes are exposed;
+  - the Band socket is open: a seat can use the Band Human API (`band room ...`) as its agent;
+  - the network is open (Seatbelt cannot filter domains), so unauthenticated local services on loopback are reachable, and listening is not confined;
+  - a seat can plant git config or hooks in the result repository that would run unconfined if the operator ran `git` there;
+  - each seat can read its copy of the OpenCode login;
+  - Docker, when turned on, reaches whatever Docker Desktop's file sharing allows;
+  - `sandbox-exec` is deprecated by Apple, though macOS agent tools (Codex, Claude Code) still use it.
 - **What the tools do not prevent:** a seat editing files outside its write set inside `band-work/`; a seat reading test sources beyond running them; a model asking the human a question if the OpenCode question tool is available (the launcher denies it; to be checked in the first room). The mandates forbid each of these; the Verifier's audit and the room log are the only checks.
 - **Mandates hold no problem vocabulary.** `tests/test_mandates.py` checks them against the event's term list and needs the kickoff checkout: without it that test errors.
 - **Start the judged run with empty seat memory**, in a fresh room and a fresh result repository.
@@ -133,10 +140,10 @@ Full steps: [`RUNBOOK.md`](RUNBOOK.md). In short:
 
 1. `cd factory5 && python3.12 -m unittest`. Stop on any failure.
 2. `sh factory5/setup.sh <WORKSPACE>`: creates the five Band agents, installs a copy of each mandate with paths filled in, saves the team, seeds the result repository with one commit, writes `seats.json`.
-3. In Band Desktop, per seat: grant room-text-history read and peer messaging; set a separate git author (Desktop only; the CLI flags exist only on `band agent create`). (Printed as a checklist by `setup.sh`.) Posting also needs the "files outside workspace" grant (RUNBOOK step 3).
+3. In Band Desktop, per seat: grant room-text-history read and peer messaging; set a separate git author (Desktop only; the CLI flags exist only on `band agent create`). (Printed as a checklist by `setup.sh`.) Do not grant files outside the workspace unless a seat reports a permission prompt.
 4. Create a room; `band team add --room <ROOM> "Five-seat factory"`; write the room id into `seats.json`.
 5. Fill a copy of [`TASK.md`](TASK.md) and send it once, mentioning the Conductor. Then hands off.
-6. The Conductor's last `CLOSE` is its final report (its evidence lists every stage's outcome). Then run `python3 factory5/metrics.py --room <ROOM>` and `python -m harness usage <WORKSPACE> --out <WORKSPACE>/band-work/result/usage.json` for `usage.json`.
+6. The Conductor's last `CLOSE` is its final report (its evidence lists every stage's outcome). Then run `python3 factory5/metrics.py --room <ROOM>` and `<KICKOFF>/.venv/bin/python -m harness usage <WORKSPACE> --out <WORKSPACE>/band-work/result/usage.json` for `usage.json`.
 
 ## 8. Cost and time
 
