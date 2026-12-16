@@ -1,4 +1,4 @@
-# Memory Leak · development rehearsal 3.4
+# Memory Leak · development candidate 3.5
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
 
@@ -32,6 +32,55 @@ The provider was OpenCode Go with deepseek-v4.1-flash. Counts come from the four
 [Development evidence](../experiments/bench/dev33/closure.json) records 4 retained commits from the integrating author and 2 from the component author. Their additions outside tests were 1,966 and 291 lines respectively. These counts flag a possible imbalance. They cannot measure effort or quality. The original room and unchanged official session export are required for an authorship audit.
 
 The separate 3.4 rehearsal started on 16 December at 19:06:12 Melbourne time with a new repository and empty provider state. Four previously parked development identities were bound to new launchers. Their earlier room bindings stayed dormant. This tests the factory in development. Use the strict preflight and fresh identities for a judged run.
+
+## Human contact checks for 3.5
+
+At 19:10:14 Melbourne time on 16 December, the 3.4 coordinator opened a BAND question addressed to the owner. No answer was sent. The team continued. The participant guide rules out asking for a decision, even before any reply. Treat that run as development evidence only. A single owner text is insufficient evidence of autonomy. The question appeared under `attention`, outside the text history. Ordinary owner mentions require separate review and by themselves do not establish human input.
+
+Use the [guest launch template](../infra/vm/launch) only in a fresh disposable x86-64 Linux guest with Landlock ABI 3 or newer and the paths below. In the operator checkout run `python3 ../infra/vm/probe.py` with OpenCode 1.19.6 installed at /usr/local/bin/opencode. It uses local ACP, a synthetic MCP server and a loopback model stand-in. The control exposed the BAND question tool. With the launcher, the model request omitted that tool and retained the same other 12 tools including the silent end-turn tool. The native question permission is denied too. This does not test a hosted BAND session, prohibit arbitrary shell messages or detect every possible request in free text. Retest when the runtime or tool names change.
+
+After preparing the guest paths in step 2 below, install only the launcher at the workspace root and set each BAND OpenCode command to its corresponding absolute symlink with the `acp` argument. From the operator checkout in this directory, with ROOT pointing at the new workspace, run
+
+```sh
+set -eu
+: "${ROOT:?set the new guest workspace}"
+test ! -e "$ROOT/launch" && test ! -L "$ROOT/launch" || exit 1
+install -m 0755 ../infra/vm/launch "$ROOT/launch"
+for role in mlflow mlcore mltune mlproof
+do
+    ln -s launch "$ROOT/$role"
+    "$ROOT/$role" --test
+done
+```
+
+Each seat has separate OpenCode data, cache and state directories. The launcher keeps the factory and kickoff read-only. It assumes a guest-local Docker daemon and a dedicated guest OpenCode configuration with no extra instructions, other credentials or saved context. The guest is the isolation boundary. Seat-level path restrictions alone do not isolate Docker, the network or a shared operating-system account.
+
+During operator preflight both text and attention channels must be empty apart from permitted setup events. After dispatch, from the operator checkout run `python3 -B audit.py "$ROOT/factory/room.json"`. It reads both channels through all pages without sending. An exit status of one calls for review. The output distinguishes owner text count, agent mentions, direct questions and other attention records. Inspect the full official event export and approvals separately. The audit cannot certify eligibility. Keep audit.py and the ACP probe outside seat workspaces. Never change an active room to repair its record.
+
+### Measuring OpenCode use
+
+Use a dedicated state directory per seat per run. On the operator side set START and END to the original dispatch and confirmed closure timestamps with UTC offsets. This query reproduced the four counts above. It prints the model, count, total tokens and cached reads per seat. A missing row requires investigation. It cannot reconstruct the bill.
+
+```sh
+python3 -B - "$ROOT" "$START" "$END" <<'PY'
+import datetime as dt, json, pathlib, sqlite3, sys
+root=pathlib.Path(sys.argv[1])
+start,end=[int(dt.datetime.fromisoformat(v).timestamp()*1000) for v in sys.argv[2:4]]
+assert start<end
+for role in json.loads((root/'factory/room.json').read_text())['ids']:
+    db=root/'state'/role.lower()/'data/opencode/opencode.db'
+    with sqlite3.connect(db.resolve().as_uri()+'?mode=ro', uri=True) as con:
+        rows=con.execute("""
+          SELECT json_extract(data,'$.modelID'),count(*),
+                 sum(json_extract(data,'$.tokens.total')),
+                 sum(json_extract(data,'$.tokens.cache.read'))
+          FROM message
+          WHERE time_created>=? AND time_updated<=?
+                AND json_extract(data,'$.tokens.total')>0
+          GROUP BY 1""",(start,end)).fetchall()
+    print(role,rows or 'missing')
+PY
+```
 
 ## Recovery in 3.4
 
@@ -106,7 +155,7 @@ If a review arrives after the bounded wait, the reviewer mentions both MLFlow an
 
 ## Local check
 
-The 68 local tests cover room delivery, recovery and revision checks. A separate replay checked all four original toy revisions and their cumulative isolated reports against the new Git checks. That replay exercises historical evidence and cannot demonstrate a new live four-stage completion.
+The 75 local tests cover room delivery, recovery, revision checks and detection of owner contact. A separate replay checked all four original toy revisions and their cumulative isolated reports against the new Git checks. That replay exercises historical evidence and cannot demonstrate a new live four-stage completion.
 
 Run `python3 -B -m unittest -v` here using Linux, Python 3.11+ and Git. The tests use disposable Git history and a simulated BAND transport. test_chain.py launches the command as a new process with a local BAND stand-in on PATH. Four invented briefs, four Git trees, 12-message pages, three process failures after delivery, and a final replay exercise the handoff. The run must reconstruct every byte and issue exactly one closure for each revision. The exercise never runs the product or later official suites.
 

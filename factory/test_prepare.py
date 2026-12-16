@@ -51,9 +51,9 @@ class Binding(TestCase):
                   host_sessions=[dict(room=self.room),dict(room=self.other_room)],cwd=str(self.cwd))
         return json.dumps({'data':dict(state='connected',peer=peer)})
 
-    def invoke(self,track,events=()):
+    def invoke(self,track,events=(),alerts=()):
         argv=['prepare.py',self.room,'--root',str(self.root),'--track',track,'--sessions',*advance.ROLES]
-        with patch.object(prepare,'__file__',str(self.here/'prepare.py')),patch.object(sys,'argv',argv),patch.object(prepare,'command',self.command),patch.object(prepare,'history',return_value=events):
+        with patch.object(prepare,'__file__',str(self.here/'prepare.py')),patch.object(sys,'argv',argv),patch.object(prepare,'command',self.command),patch.object(prepare,'history',side_effect=lambda room,channel: events if channel=='text' else alerts):
             prepare.main()
         cfg=json.loads((self.here/'room.json').read_text())
         cfg['task']=advance.assignment(self.here,self.root,track)
@@ -99,6 +99,11 @@ class Binding(TestCase):
         self.other_room=str(uuid4())
         with self.assertRaisesRegex(ValueError,'elsewhere'):
             self.invoke('toy')
+
+    def test_attention_before_dispatch(self):
+        with self.assertRaisesRegex(ValueError, "empty rehearsal"):
+            self.invoke("exposure", alerts=[dict(message_type="attention")])
+        self.assertFalse((self.here/"dispatch.txt").exists())
 
     def test_permission_setup_before_dispatch(self):
         e=dict(message_type="system",system_event="agent_permissions_changed",

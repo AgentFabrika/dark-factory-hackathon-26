@@ -97,7 +97,7 @@ def main():
         and m.get("chat_id") == a.room
         and m.get("sender_type") == "Agent"
         and m.get("sender_id") in ids.values()
-        for m in history(a.room)
+        for channel in ("text", "attention") for m in history(a.room, channel)
     ), "only an empty rehearsal room")
     task = assignment(here, root, a.track)
     need(not (here / "room.json").exists(), "already bound")

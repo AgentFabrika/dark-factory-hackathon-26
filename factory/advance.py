@@ -324,13 +324,14 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *, ver
     raise ValueError("invalid sequence")
 
 
-def history(room):
+def history(room, channel="text"):
+    need(channel in ("text", "attention"), "unexpected history channel")
     rows = []
     cursors = set()
     args = []
     while True:
         d = json.loads(
-            command("band", "room", "messages", room, "--type", "text", "--json", *args)
+            command("band", "room", "messages", room, "--type", channel, "--json", *args)
         )
         rows.extend(d["messages"])
         if not d["has_more"]:

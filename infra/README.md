@@ -26,7 +26,7 @@ git clone https://github.com/band-ai/starfield-buildathon-2026.git
 git -C starfield-buildathon-2026 checkout --detach 4c874963df9ac43f06327dd9367e254a2c697dd1
 ```
 
-Yeni bir prova için [v3.1 prosedürü](../factory/FACTORY.md) rol, oda, erişim ve ilk görev adımlarını tanımlar. Yalnız seçilen görev şablonu, dört rol dosyası, `prepare.py` ve `advance.py` yeni prova çalışma alanına girer. Ajan başına ayrı oturum gerekir. Örnek raporlar, geçmiş ürünler ve araştırma sonuçları ayrı tutulur.
+Yeni bir prova için [v3.5 prosedürü](../factory/FACTORY.md) rol, oda, erişim ve ilk görev adımlarını tanımlar. Ajanlara yalnız seçilen görev şablonu, dört rol dosyası, `prepare.py` ve `advance.py` verilir. [Başlatıcı](vm/launch) konukta her rol için ayrı durum dizini ve oturuma özel soru kısıtını ayarlar. [Yerel ACP deneyi](vm/probe.py) ve oda denetimi operatörde kalır. Ajan başına ayrı oturum gerekir. Örnek raporlar, geçmiş ürünler ve araştırma sonuçları ayrı tutulur.
 
 [Üçüncü provanın başlatıcısı](../runs/toy-03/launch) Linux Landlock ile dosya erişimini sınırlar. Komut adı role göre `r3flow`, `r3core`, `r3tune` veya `r3proof` idi. [seat.py](../runs/toy-03/seat.py) gerçek ajanlar oluşturur, otomatik araç onayını açar ve konuktaki model erişimini kullanır. [restrict.py](../runs/toy-03/restrict.py) BAND yetkilerini değiştirir. Bu iki dosya tarihsel kurulum kaydıdır. Test komutları bunları çağırmaz. Eski oturum adlarını mevcut bir makinede yeniden kullanma.
 
