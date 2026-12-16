@@ -1,4 +1,4 @@
-"""Foreground tool for the coordinator in a fresh rehearsal. Default is read-only."""
+"""Foreground assignment and role-owned receipt tool. Default is read-only."""
 
 import argparse
 import fcntl
@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -102,7 +103,7 @@ def proof(reports, n, sha, track="exposure"):
     check_report(json.loads(p.read_text()), n, sha, track)
 
 
-def gate(repo, reports, n, sha, frozen, track="exposure"):
+def check_tree(repo, n, sha, frozen):
     def git(*args):
         return command("git", *args, cwd=repo)
 
@@ -123,6 +124,10 @@ def gate(repo, reports, n, sha, frozen, track="exposure"):
         not any((repo / f"stage-{j}").exists() for j in range(n + 1, 5)),
         "later folder already present",
     )
+
+
+def gate(repo, reports, n, sha, frozen, track="exposure"):
+    check_tree(repo, n, sha, frozen)
     proof(reports, n, sha, track)
 
 
@@ -190,8 +195,8 @@ def index(messages, cfg):
     return events
 
 
-def recipients(cfg):
-    return " ".join("@[[" + cfg["ids"][r] + "]]" for r in ROLES[1:])
+def recipients(cfg, roles=ROLES[1:]):
+    return " ".join("@[[" + cfg["ids"][r] + "]]" for r in roles)
 
 
 def parts(cfg, n, read_spec):
@@ -313,10 +318,71 @@ def history(room):
         args = ["--cursor", c]
 
 
-def publish(cfg, body):
-    need(body.splitlines()[1:2] == [recipients(cfg)], "missing direct recipients")
+def receipt(cfg, events, repo, reports, request, evidence):
+    kind, n, revision = request
+    head = command("git", "rev-parse", "HEAD", cwd=repo)
+    need(re.fullmatch(r"[a-f0-9]{7,40}", revision) and head.startswith(revision)
+         and command("git", "rev-parse", "--verify", revision+"^{commit}", cwd=repo) == head,
+         "pass the checked commit, not a moving ref")
+    need(evidence != "Describe your actual results, evidence paths, decision and limits here."
+         and 0 < len(evidence) <= 4000 and not re.search(r"@|(?m:^V3 )|\x00", evidence),
+         "use plain evidence without mentions or protocol headers (1-4000 characters)")
+    existing = {k for k, i, rev in events if i == n and rev == head}
+    if kind in existing:
+        return "RECORDED", None
+    need(not existing.intersection({"ACCEPT", "REJECT"}), "review already decided")
+    need(kind == "BUILD" or "BUILD" in existing, "wait for BUILD on the checked commit")
+    need(kind != "ACCEPT" or "MEASURE" in existing, "wait for matching MEASURE")
+    frozen = {i: rev for k, i, rev in events if k == "CLOSE"}
+    check_tree(repo, n, head, frozen)
+    if kind == "ACCEPT":
+        proof(reports, n, head, cfg.get("track", "exposure"))
+    names = recipients(cfg, tuple(r for r in ROLES if r != AUTHORS[kind]))
+    return "POST", f"V3 {kind} {n} {head}\n{names}\n{evidence}"
+
+
+def correction(cfg, messages, head, action, expired):
+    """Only the coordinator may request evidence. A request never becomes a vote."""
+    events = index(messages, cfg)
+    n = 1 + sum(k == "CLOSE" for k, _, _ in events)
+    have = {k for k, i, rev in events if i == n and rev == head}
+    ids = cfg["ids"]
+    start = max(m["inserted_at"] for m in messages if m.get("message_type") == "text"
+                and m.get("sender_id") == ids["MLFlow"]
+                and m["content"].strip().startswith(f"V3 PART {n} "))
+    if "BUILD" not in have:
+        # A prose handoff may wake the writer. It cannot establish a BUILD.
+        if not any(m.get("message_type") == "text" and m.get("sender_id") == ids["MLCore"]
+                   and ids["MLFlow"] in (m.get("mention_names") or {})
+                   and m["inserted_at"] > start and head in m["content"] and re.search(r"\bBUILD\b", m["content"])
+                   for m in messages):
+            return action, None
+        role, verb = "MLCore", "BUILD"
+    elif expired and "MEASURE" not in have:
+        role, verb = "MLTune", "MEASURE"
+    elif expired and action == "WAIT_REVIEW":
+        role, verb = "MLProof", "ACCEPT"
+    else:
+        return action, None
+    if role == "MLProof":
+        instruction = (f"review decision. Use --post REJECT {n} {head} for a real defect. "
+                       "Only after independent verification and isolated success use ACCEPT")
+    else:
+        instruction = verb
+    text = (f"Receipt check {n} {head}\n{recipients(cfg, (role,))}\n"
+            f"Missing {instruction}. Finish your own checks first. If ready, pipe your evidence "
+            f"to python3 ../../factory/advance.py ../../factory/room.json --post {verb} {n} {head}. "
+            "Choose one verb. Report an actual blocker instead if necessary. No acknowledgement.")
+    if any(m.get("sender_id") == ids["MLFlow"] and m.get("content","").strip() == text
+           for m in messages):
+        return action, None
+    return "REQUEST", text
+
+
+def publish(cfg, body, targets=ROLES[1:]):
+    need(body.splitlines()[1:2] == [recipients(cfg, targets)], "missing direct recipients")
     msg = body
-    for name in ROLES[1:]:
+    for name in targets:
         msg = msg.replace(
             "@[[" + cfg["ids"][name] + "]]", "@" + cfg["handles"][name], 1
         )
@@ -326,7 +392,7 @@ def publish(cfg, body):
         command("band", "send", cfg["room"], "--body-file", f.name)
 
 
-def reconcile(cfg, read, decide, send, root, watch=0):
+def reconcile(cfg, read, decide, send, root, watch=0, *, sender="MLFlow"):
     # The room proves delivery. A crash between the intent and the observed
     # receipt is ambiguous, so do not resend on a timeout.
     deadline = time.monotonic() + watch
@@ -340,7 +406,7 @@ def reconcile(cfg, read, decide, send, root, watch=0):
             if pending.exists():
                 key = pending.read_text().strip()
                 if any(
-                    m["sender_id"] == cfg["ids"]["MLFlow"]
+                    m["sender_id"] == cfg["ids"][sender]
                     and m["chat_id"] == cfg["room"]
                     and digest(m["content"].strip()) == key
                     for m in messages
@@ -388,6 +454,8 @@ def main():
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--verify-parts", type=int, choices=range(1, 5),
                       help="Read-only validation of the current assignment for recipients")
+    mode.add_argument("--post", nargs=3, metavar=("VERB", "STAGE", "REVISION"),
+                      help="Post a role-owned handoff with evidence read from stdin")
     mode.add_argument(
         "--deliver",
         action="store_true",
@@ -397,8 +465,8 @@ def main():
         "--watch", type=int, choices=range(0, 901), metavar="0..900", default=0
     )
     a = ap.parse_args()
-    if a.verify_parts is not None and a.watch:
-        ap.error("--verify-parts cannot watch or deliver")
+    if not a.deliver and a.watch:
+        ap.error("--watch requires --deliver")
     cfg = json.loads(a.config.read_text())
     packet = Path(__file__).resolve().parent
     root = Path(cfg["root"]).resolve()
@@ -424,19 +492,42 @@ def main():
         "bad identifier",
     )
 
+    role = "MLFlow"
+    if a.post:
+        kind, stage, revision = a.post
+        need(kind in ("BUILD", "MEASURE", "ACCEPT", "REJECT")
+             and stage in ("1","2","3","4"), "invalid handoff or stage")
+        role = AUTHORS[kind]
+        a.verify_parts = int(stage)
+        need(not sys.stdin.isatty(), "pipe evidence on stdin")
+        raw = sys.stdin.read(4002)
+        need(len(raw) <= 4001, "evidence too long")
+        evidence = raw.strip()
+    deadline = time.monotonic() + a.watch
+
     def decide(messages):
-        return next_step(
+        head = command("git", "rev-parse", "HEAD", cwd=repo)
+        action, body = next_step(
             cfg,
             messages,
-            command("git", "rev-parse", "HEAD", cwd=repo),
+            head,
             lambda n, sha, old: gate(repo, reports, n, sha, old, track),
             lambda n: (spec / f"stage-{n}.md").read_text(),
             lambda n, sha: proof(reports, n, sha, track),
             verify_parts=a.verify_parts,
         )
 
+        if a.post:
+            need(action == "VERIFIED", "incomplete or inactive assignment")
+            return receipt(cfg, index(messages, cfg), repo, reports,
+                           (kind, int(stage), revision), evidence)
+        if a.deliver and action in ("WAIT_AUTHORS", "WAIT_REVIEW"):
+            return correction(cfg, messages, head, action,
+                              bool(a.watch) and time.monotonic() >= deadline)
+        return action, body
+
     read = lambda: history(cfg["room"])
-    if not a.deliver:
+    if not (a.deliver or a.post):
         action, body = decide(read())
         print(action, body.splitlines()[0] if body else "")
         return
@@ -446,29 +537,34 @@ def main():
         peer = d["peer"]
         need(
             d["state"] == "connected"
-            and peer["agent_id"] == cfg["ids"]["MLFlow"]
-            and peer["handle"].lstrip("@") == cfg["handles"]["MLFlow"]
+            and peer["agent_id"] == cfg["ids"][role]
+            and peer["handle"].lstrip("@") == cfg["handles"][role]
             and any(
                 s["room"] == cfg["room"] and s["presence"] == "live"
                 for s in peer["host_sessions"]
             ),
-            "coordinator must be attached to this exact fresh room",
+            "actor must be attached to this exact room",
         )
 
     check_identity()
 
     def deliver(body):
         check_identity()
-        publish(cfg, body)
+        targets = tuple(r for r in ROLES if r != role)
+        if body.startswith("Receipt check "):
+            targets = tuple(r for r in ROLES[1:] if recipients(cfg, (r,)) == body.splitlines()[1])
+            need(len(targets) == 1 and role == "MLFlow", "invalid reminder")
+        publish(cfg, body, targets)
 
+    control = reports.parent / "control" / cfg["room"]
     print(
         reconcile(
             cfg,
             read,
             decide,
             deliver,
-            reports.parent / "control" / cfg["room"],
-            a.watch,
+            control / role if a.post else control,
+            a.watch, sender=role,
         )
     )
 

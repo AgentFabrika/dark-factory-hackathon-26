@@ -1,6 +1,22 @@
-# Memory Leak · rehearsal v3.1
+# Memory Leak · rehearsal v3.3
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
+
+## Role-owned handoffs in 3.3
+
+In the 3.2 rehearsal the integrating author announced a full revision in ordinary prose. The second author wrote a measurement to disk. Neither produced a recognized receipt, so the coordinator timed out in WAIT_AUTHORS despite activity. No result or chat from that rehearsal is an input to a new run.
+
+Run the following from the result checkout. Supply the actual evidence on standard input. Use the checked commit ID or an unambiguous 7–40 character prefix. Choose the verb yourself.
+
+```sh
+python3 ../../factory/advance.py ../../factory/room.json --post VERB N SHA < /absolute/path/to/evidence.txt
+```
+
+MLCore owns BUILD, MLTune owns MEASURE and MLProof alone owns ACCEPT or REJECT. The tool verifies the live sender, open assignment, clean tree, checked commit and prerequisites. It adds the full revision and three mentions. Each sender has an independent lock and pending intent. RECORDED means the room contains the receipt, including on retry. The authors remain responsible for their evidence. The tool cannot prove that a written claim is true. Acceptance still requires both handoffs and the matching completed isolated report. Rejection requires BUILD. A repaired revision needs fresh evidence.
+
+A plain BUILD announcement naming the complete current commit and addressing MLFlow triggers at most one targeted correction on coordinator delivery. An expired watch can ask for missing measurement or independent review. Requests cannot supply evidence or close a stage. The coordinator must be awake to issue requests. There is no background process. Use an explicit new dispatch only for a fresh run.
+
+For development only, `prepare.py --practice-reuse` permits parked identities when every previous room is dormant with a different workspace and launcher. The new room needs a distinct launch command, exact workspace and no existing provider session. Use fresh per-role runtime storage, retain only current room access in the workflow, block old work paths and install the new mandates. Identity reuse is recorded in room.json. It cannot establish server-side isolation from a previous room. Use the strict default and new identities for a judged run.
 
 ## Development changes after v3.1
 

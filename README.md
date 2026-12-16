@@ -51,9 +51,13 @@ Her gün yeni paket sürümleri ve duyurular gelir. Her kurulumun bakım pencere
 | MLTune | Karar bileşenini geliştirir, entegre sürümü alternatifle karşılaştırır | `MEASURE` |
 | MLProof | Kabul ölçütlerini belirler, temiz kopyada izole test ve ek kontroller yapar | `ACCEPT` veya `REJECT` |
 
-v3.1'de koordinatör mesajı gönderen BAND kimliğini, üç kaydın aynı commit'i göstermesini, temiz Git durumunu, eski aşamaların değişmemesini ve kümülatif raporu denetler. Ret alan sürüm yeni bir commit gerektirir. Oda kapanışı görülmeden sonraki şartname okunmaz. İletim belirsizse araç önce oda geçmişini kontrol eder.
+Koordinatör mesajı gönderen BAND kimliğini, üç kaydın aynı commit'i göstermesini, temiz Git durumunu, eski aşamaların değişmemesini ve kümülatif raporu denetler. Ret alan sürüm yeni bir commit gerektirir. Oda kapanışı görülmeden sonraki şartname okunmaz. İletim belirsizse araç önce oda geçmişini kontrol eder.
 
-**İlk koşudan çıkan ders** · Exposure'da testler ve bağımsız kabul hazırken koordinatörün model çağrısı kesildi. Kapanış yayımlanmadı. Yeni akışta koordinatörün başlattığı komut eksik kayıtları bekleyebilir ve koşullar sağlandığında geçişi tamamlayabilir. [İlk sürüm](history/factory-v1) · [v2](history/factory-v2) · [v3](history/factory-v3) · [v3.1](factory)
+**İlk koşudan çıkan ders** · Exposure'da testler ve bağımsız kabul hazırken koordinatörün model çağrısı kesildi. Kapanış yayımlanmadı. Yeni akışta koordinatörün başlattığı komut eksik kayıtları bekleyebilir ve koşullar sağlandığında geçişi tamamlayabilir. [İlk sürüm](history/factory-v1) · [v2](history/factory-v2) · [v3](history/factory-v3) · [v3.3](factory)
+
+**3.2'de teslim neden durdu?** Geliştirici `d68a843` sürümünü düz metinde duyurdu. Ölçümcü sonuçları diske yazdı. Odaya geçerli bir `BUILD` veya `MEASURE` kaydı ulaşmadı. Koordinatör 15 dakika bekleyip `WAIT_AUTHORS` durumunda kaldı. Önceki sürümün yerel testleri yeni sürümün bağımsız kabulü yerine geçmez.
+
+3.3'te her rol kendi kanıtını ve kontrol ettiği commit'i `--post` ile bildirir. Araç göndericiyi doğrular, tam commit kimliğini ve alıcıları ekler, odayı yeniden okuyarak teslimi denetler. Koordinatör eksik kaydı sorumlusundan bir kez isteyebilir. Yeniden oynatma testinde 3.2'deki bildirimi gören araç yalnız geliştiriciye düzeltme isteği hazırladı. İkinci isteği engelledi ve aşamayı açık tuttu.
 
 ## Hangi sonuç neyi gösteriyor?
 
@@ -62,7 +66,7 @@ v3.1'de koordinatör mesajı gönderen BAND kimliğini, üç kaydın aynı commi
 | Exposure aşama 1 · `a8227c8` | 8/8 izole test, bağımsız kabul var. Koordinatör kapanışı eksik. | [Rapor](runs/exposure/report-1.json) · [Bağımsız inceleme](runs/exposure/checks/mlproof-stage1/run-a8227c8/REPORT.md) |
 | Exposure geliştirme · `bdebe6f` | Aşama 1 kapandı. 8/8 izole, 922/922 ek kontrol. Süre sınırını aşan istekler 103/350 → 0/350. | [Ölçümler ve tekrar çalıştırma](experiments/bench/dev31/README.md) |
 | Üçüncü sayaç provası | Dört aşama da kapandı. Son sürümde kümülatif 24/24 izole test geçti. | [Sürümler ve zamanlar](runs/README.md) |
-| Fabrika v3.1 | 54 yerel regresyon testi. Alıcı kontrolü ve yeni karşılaştırma kuralı henüz canlı koşuda denenmedi. | [Testlerin kapsamı](factory/FACTORY.md) |
+| Fabrika v3.3 | 59 yerel test geçti. Dört aşama, rol bazlı teslim, kesinti sonrası yeniden okuma ve yinelenen isteklerin engellenmesi denendi. Bu sayı ürün testlerini kapsamaz. | [Testlerin kapsamı](factory/FACTORY.md) |
 | Planlayıcı · 36 yeni 90 günlük senaryo | v3 **54,78** → v4 **56,43** → v4+ **56,57**. İyimser sınır **70,29**. | [72 satırlık panel](experiments/ascent/Exposure-72.csv) |
 | Uzun dönem · 12 ayrı 120/180 günlük senaryo | v4+ **63,12** → düzeltme **63,60**. 11/12 senaryoda kayıp düştü. | [Eşleştirilmiş sonuçlar](experiments/horizon/holdout.csv) |
 

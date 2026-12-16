@@ -112,3 +112,23 @@ class Binding(TestCase):
                     ("system_event","other"),("chat_id",str(uuid4())),("sender_type","User")):
             with self.subTest(k=k), self.assertRaisesRegex(ValueError,"empty rehearsal"):
                 self.invoke("exposure",[e,dict(e,**{k:v})])
+
+
+class ParkedTemplates(TestCase):
+    def test_only_an_empty_distinct_development_session(self):
+        root = Path('/home/lab/new-room')
+        repo = root/'band-work/result'
+        def seat(room, root):
+            return dict(room=room, presence='dormant',provider_session_id=None,
+                        runtime=dict(spawn=dict(cwd=str(root/'band-work/result'),
+                                               command=str(root/'mlcore'))))
+        target=seat('new',root)
+        prior=seat('old',Path('/home/lab/old-room'))
+        def check(*items):
+            prepare.practice_binding(dict(host_sessions=list(items)), 'new',repo,"MLCore")
+        check(prior,target)
+        for items in [[prior], [prior,target,target], [target,dict(prior,presence="live")],
+                      [prior,dict(target,provider_session_id="stale")], [prior,dict(prior,room='new')],
+                      [dict(target,room="stale"),target]]:
+            with self.assertRaises(ValueError):
+                check(*items)

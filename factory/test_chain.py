@@ -17,10 +17,11 @@ import json, os, sys
 from pathlib import Path
 cfg=json.loads(Path('room.json').read_text())
 rows=json.loads(Path('messages.json').read_text())
+actor=os.environ.get("ACTOR","MLFlow")
 args=sys.argv[1:]
 if args==['status','--json']:
     print(json.dumps({'data':{'state':'connected','peer':{
-        'agent_id':cfg['ids']['MLFlow'],'handle':cfg['handles']['MLFlow'],
+        'agent_id':cfg['ids'][actor],'handle':cfg['handles'][actor],
         'host_sessions':[{'presence':'live','room':cfg['room']}]}}}))
 elif args[:5]==['room','messages',cfg['room'],'--type','text']:
     offset=int(args[-1]) if '--cursor' in args else 0
@@ -39,7 +40,7 @@ else:
         sys.exit('error: message must include at least one @handle mention')
     assert len(tags)==3
     assert not (Path(args[3]).stat().st_mode & 0o077)
-    rows.append(dict(id=str(len(rows)),chat_id=cfg['room'],sender_id=cfg['ids']['MLFlow'],
+    rows.append(dict(id=str(len(rows)),chat_id=cfg['room'],sender_id=cfg['ids'][actor],
         message_type='text',inserted_at=f'{len(rows):04d}',sender_type='Agent',
         content=body,mention_names=tags))
     Path('messages.json').write_text(json.dumps(rows))
@@ -69,12 +70,17 @@ class Chain(unittest.TestCase):
                     message_type='text',inserted_at=f'{len(rows):04d}',content=body,
                     mention_names={uid:r for r,uid in ids.items() if tag(r) in body}))
                 messages.write_text(json.dumps(rows))
-            def run(expected,crash='!'):
-                p=subprocess.run([sys.executable,'-B',str(tool),'room.json','--deliver'],cwd=root,
-                    capture_output=True,text=True,timeout=50,
+            def run(expected,crash='!',post=None):
+                args = ["--post",*post] if post else ["--deliver"]
+                actor = a.AUTHORS[post[0]] if post else "MLFlow"
+                p=subprocess.run([sys.executable,'-B',str(tool),'room.json',*args],cwd=root,
+                    input="synthetic evidence for CLI replay",capture_output=True,text=True,timeout=50,
                     env={'PATH':directory+os.pathsep+os.defpath,'HOME':directory,
-                         'CRASH_AFTER':crash,'GIT_CONFIG_NOSYSTEM':'1'})
-                if expected=='CRASH':
+                         'ACTOR':actor,'CRASH_AFTER':crash,'GIT_CONFIG_NOSYSTEM':'1'})
+                if expected=='DIRTY':
+                    self.assertNotEqual(p.returncode,0)
+                    self.assertIn('working tree moved or dirty',p.stderr)
+                elif expected=='CRASH':
                     self.assertNotEqual(p.returncode,0)
                     self.assertIn('BAND send failed',p.stderr)
                 else:
@@ -116,7 +122,18 @@ class Chain(unittest.TestCase):
                        checks={str(j):base.REPORT['checks']['1'] for j in range(1,n+1)})
                 (out/'report.json').write_text(json.dumps(r))
                 for verb in ['BUILD','MEASURE','ACCEPT']:
-                    add(a.AUTHORS[verb],f'V3 {verb} {n} {rev}\n'+tag('MLFlow')+' synthetic evidence')
+                    request=[verb,str(n),rev[:12]]
+                    if n==1 and verb=="BUILD":
+                        (folder/"dummy").write_text("uncommitted change")
+                        run("DIRTY", post=request)
+                        (folder/"dummy").write_text(str(n))
+                        run("CRASH","V3 BUILD 1 ",post=request)
+                    run("RECORDED",post=request)
+                    info=json.loads(messages.read_text())
+                    self.assertEqual(sum(m["content"].splitlines()[0]==f"V3 {verb} {n} {rev}"
+                                         for m in info),1)
+                    self.assertEqual(info[-1]["sender_id"],ids[a.AUTHORS[verb]])
+                    self.assertEqual(set(info[-1]["mention_names"]),set(ids.values())-{ids[a.AUTHORS[verb]]})
                 if n==1:
                     run('CRASH','V3 CLOSE 1 ')
                 if n==2:

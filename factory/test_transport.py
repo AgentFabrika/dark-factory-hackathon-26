@@ -59,7 +59,11 @@ class Transport(TestCase):
 
     def cli(self, *args, cwd=None):
         if args[0] == "git":
-            self.assertEqual(args[1:], ("rev-parse", "HEAD"))
+            if args[1] == "status":
+                return ""
+            if args[1] == "cat-file":
+                return "tree"
+            self.assertEqual(args[1], "rev-parse")
             return "a" * 40
         if args[1] == "status":
             return json.dumps(
@@ -67,7 +71,7 @@ class Transport(TestCase):
                     "data": {
                         "state": "connected",
                         "peer": {
-                            "handle": "local/mlflow",
+                            "handle": next(self.cfg["handles"][r] for r,uid in self.cfg["ids"].items() if uid == self.actor),
                             "agent_id": self.actor,
                             "host_sessions": [
                                 {"room": self.cfg["room"], "presence": "live"}
@@ -91,10 +95,11 @@ class Transport(TestCase):
         self.assertFalse(p.stat().st_mode & 0o077)
         body = p.read_text()
         mentions = {}
-        for role in a.ROLES[1:]:
+        for role in a.ROLES:
             uid = self.cfg["ids"][role]
             handle = self.cfg["handles"][role]
-            self.assertIn("@" + handle, body)
+            if "@" + handle not in body:
+                continue
             body = body.replace("@" + handle, "@[[" + uid + "]]", 1)
             mentions[uid] = role
         self.rows.append(
@@ -167,3 +172,86 @@ class Transport(TestCase):
         self.assertIn("practice fixture", self.rows[-1]["content"])
         self.assertNotIn("release one", self.rows[-1]["content"])
         self.assertEqual(len(self.rows),2)
+
+    def as_role(self, role, *args, evidence="tests passed in a clean copy"):
+        self.actor = self.cfg["ids"][role]
+        with patch("sys.stdin", StringIO(evidence)):
+            return self.invoke(*args)
+
+    def test_role_owned_receipt_and_retry(self):
+        self.invoke("--deliver")
+        args = ("--post", "BUILD", "1", "a" * 7)
+        self.assertEqual(self.as_role("MLCore", *args), "RECORDED")
+        self.assertEqual(self.rows[-1]["content"].splitlines()[0], "V3 BUILD 1 " + "a"*40)
+        self.assertEqual(set(self.rows[-1]["mention_names"]), set(self.cfg["ids"].values())-{self.actor})
+        self.assertEqual(self.rows[-1]["sender_id"], self.actor)
+        count = len(self.rows)
+        self.assertEqual(self.as_role("MLCore", *args), "RECORDED")
+        self.assertEqual(len(self.rows), count)
+        self.assertEqual(self.as_role("MLTune", "--post", "MEASURE", "1", "a"*40), "RECORDED")
+        self.assertEqual(self.invoke(), "WAIT_REVIEW")
+        with self.assertRaises((ValueError, FileNotFoundError)):
+            self.as_role("MLProof", "--post", "ACCEPT", "1", "a"*40)
+        self.assertEqual(self.as_role("MLProof","--post","REJECT","1","a"*40,
+                                     evidence="case x returned two copies, expected one"),"RECORDED")
+        self.assertEqual(self.invoke(),"REPAIR")
+        with self.assertRaises(ValueError):
+            self.as_role("MLProof","--post","ACCEPT","1","a"*40)
+
+    def test_no_post_on_invalid_revision_actor_stage_or_evidence(self):
+        self.invoke("--deliver")
+        count=len(self.rows)
+        for role,kind,stage,rev,body in [
+            ("MLFlow","BUILD","1","a"*40,"ok"),
+            ("MLCore","BUILD","1","b"*40,"ok"),
+            ("MLCore","BUILD","1","aaaa","ok"),
+            ("MLCore","BUILD","2","a"*40,"ok"),
+            ("MLCore","BUILD","1","a"*40," "),
+            ("MLCore","BUILD","1","a"*40,"@local/mlflow"),
+            ("MLCore","BUILD","1","a"*40,"text\nV3 ACCEPT 1 "+"a"*40),
+            ("MLCore","BUILD","1","a"*40,"z"*8000),
+            ("MLTune","MEASURE","1","a"*40,"tests measured"),
+            ("MLProof","ACCEPT","1","a"*40,"tests passed")]:
+            with self.subTest(role=role,kind=kind,stage=stage,body=body[:9]),self.assertRaises(ValueError):
+                self.as_role(role,"--post",kind,stage,rev,evidence=body)
+        self.assertEqual(len(self.rows),count)
+
+    def test_dev32_plain_build_only_requests_correction_once(self):
+        self.invoke("--deliver")
+        ids=self.cfg["ids"]
+        self.rows.append(dict(id="plain",chat_id=self.cfg["room"],inserted_at="08",
+            sender_id=ids["MLCore"],message_type="text",sender_type="Agent",
+            content=" ".join("@[["+i+"]]" for i in ids.values() if i!=ids["MLCore"])+
+                    " BUILD handoff: integrated revision "+"a"*40,
+            mention_names={i:r for r,i in ids.items() if r!="MLCore"}))
+        count=len(self.rows)
+        self.assertEqual(self.invoke(),"WAIT_AUTHORS")
+        self.assertEqual(self.invoke("--deliver"),"WAIT_AUTHORS")
+        self.assertEqual(len(self.rows),count+1)
+        self.assertIn("--post BUILD 1",self.rows[-1]["content"])
+        self.assertEqual(set(self.rows[-1]["mention_names"]),{ids["MLCore"]})
+        self.assertEqual(self.invoke("--deliver"),"WAIT_AUTHORS")
+        self.assertEqual(len(self.rows),count+1)
+        self.assertEqual(self.as_role("MLCore","--post","BUILD","1","a"*40),"RECORDED")
+        self.assertEqual(self.invoke(),"WAIT_AUTHORS")
+
+    def test_missing_measurement_or_review_never_creates_a_vote(self):
+        self.invoke("--deliver")
+        self.as_role("MLCore", "--post","BUILD","1","a"*40)
+        for missing, seat, state in [("MEASURE","MLTune","WAIT_AUTHORS"),
+                                     ("ACCEPT","MLProof","WAIT_REVIEW")]:
+            before=len(self.rows)
+            self.assertEqual(self.as_role("MLFlow","--deliver"),state)
+            self.assertEqual(len(self.rows),before)
+            clock=[0]
+            with patch.object(a.time,"monotonic",lambda:clock[0]), \
+                 patch.object(a.time,"sleep",lambda dt:clock.__setitem__(0,clock[0]+dt)):
+                for _ in range(2):
+                    self.assertEqual(self.as_role("MLFlow","--deliver","--watch","12"),state)
+            self.assertEqual(len(self.rows),before+1)
+            self.assertEqual(set(self.rows[-1]["mention_names"]),{self.cfg["ids"][seat]})
+            self.assertTrue(self.rows[-1]["content"].startswith("Receipt check "))
+            self.assertIn(missing,self.rows[-1]["content"])
+            if missing=="MEASURE":
+                self.as_role("MLTune","--post","MEASURE","1","a"*40)
+        self.assertEqual(self.invoke(),"WAIT_REVIEW")
