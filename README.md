@@ -4,6 +4,12 @@ Four coding agents work together in BAND to build and test a service in four sta
 
 [Hackathon](https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon) · [Participant guide](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md) · [Stage 1 specification](experiments/lab/stage-1.md)
 
+## Follow a real build
+
+[Agent traces across nine rooms](runs/traces/README.md) · [Architecture decisions and open questions](runs/traces/decisions.md) · [Four HTTP examples](runs/traces/dev33/http/README.md)
+
+In the 3.3 rehearsal the stage 4 service passed 32 published checks. The reviewer still rejected it for a 1.1475-second request. Follow the [defect, split repair and replacement build](runs/traces/README.md#start-with-a-rejected-build), then run the updated service locally against 65 recorded HTTP requests. The traces preserve interventions and rejected builds. They are development evidence.
+
 ## Where to start
 
 | Goal | First step |
@@ -23,6 +29,7 @@ Use Linux, Git and Python 3.12. These checks run without a BAND session, Docker,
 git clone --branch Ata https://github.com/atacolak/dark-factory.git
 cd dark-factory
 python3 -B verify.py
+python3 -B runs/traces/dev33/http/replay.py
 (cd factory && python3 -B -m unittest -q)
 (cd runs/exposure/stage-1 && PYTHONPATH=. python3 -B -m unittest discover -s tests -q)
 (cd experiments/lab && python3 -B run.py --mine 11 12 13)

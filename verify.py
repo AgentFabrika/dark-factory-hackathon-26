@@ -305,6 +305,58 @@ def dev33_stage_two():
           round(mean(row["score"] for row in panel), 2), "/ UI at four widths")
 
 
+def traces():
+    """Check archive consistency, independent of the live BAND client."""
+    base = Path("runs/traces")
+    rooms = ("toy-01", "toy-02", "toy-03", "exposure", "dev31", "dev32", "dev33", "dev34", "dev35")
+    events = closures = 0
+    for name in rooms:
+        records = [json.loads(line) for line in (base / name / "events.jsonl").read_text().splitlines()]
+        times = [datetime.fromisoformat(r["time"]) for r in records]
+        need(times == sorted(times), f"{name}: unordered trace")
+        events += len(records)
+        commits = {r["revision"] for r in records if r["kind"] == "git"}
+        reports = {}
+        decisions = {}
+        numbers = []
+        closed = []
+        for r in records:
+            rev = r.get("revision")
+            if r["kind"] == "harness":
+                need(rev in commits and r["mode"] == "isolated", f"{name}: report provenance")
+                reports[rev] = r
+            if r["kind"] != "band":
+                continue
+            numbers.append(r["sequence"])
+            if r["seat"] == "operator":
+                need("text" not in r and "source_sha256" not in r, f"{name}: private body")
+            if not rev:
+                continue
+            n = r["stage"]
+            seen = decisions.setdefault((n, rev), set())
+            if r["action"] == "CLOSE":
+                need({"BUILD", "MEASURE", "ACCEPT"} <= seen and "REJECT" not in seen,
+                     f"{name}: decision mismatch at {rev}")
+                report = reports[rev]
+                need(n == len(closed) + 1 and report["highest_contiguous"] == n,
+                     f"{name}: stage order")
+                need(set(report["checks"]) == {str(i) for i in range(1, n + 1)}
+                     and all(v["collected"] == v["passed"] > 0 for v in report["checks"].values()),
+                     f"{name}: incomplete published checks at {rev}")
+                closed.append(rev)
+                closures += 1
+            seen.add(r["action"])
+        need(numbers == list(range(1, len(numbers) + 1)), f"{name}: text sequence")
+        if name == "dev33":
+            for stage in range(1, 5):
+                walk = json.loads((base / name / "http" / f"stage-{stage}.json").read_text())
+                rev = walk["revision"]
+                need(rev in commits and "BUILD" in decisions[stage, rev], "unknown example build")
+                if stage <= len(closed):
+                    need(rev == closed[stage - 1], "example and closure differ")
+    print(f"Traces: {len(rooms)} rooms, {events} events, {closures} matched closures")
+
+
 if __name__ == "__main__":
     os.chdir(ROOT)
     reports()
@@ -313,3 +365,4 @@ if __name__ == "__main__":
     dev33()
     dev33_handoff()
     dev33_stage_two()
+    traces()

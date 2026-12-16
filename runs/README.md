@@ -1,5 +1,7 @@
 # Run history · 15 December 2026
 
+See the [nine-room trace archive](traces/README.md) for the later development snapshots, matched Git commits, selected handoffs and [decision history](traces/decisions.md).
+
 Times are local to Melbourne (UTC+11). `REVISION` records the last archived revision of each source repository. `trees.json` records the original Git tree IDs for each isolated report. Commits in this archive have separate IDs.
 
 ## First Exposure run

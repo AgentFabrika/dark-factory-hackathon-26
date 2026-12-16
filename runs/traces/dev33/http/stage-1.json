@@ -1,0 +1,442 @@
+{
+  "stage": 1,
+  "revision": "ab6476791b63845afca54f586fd635049d28f83d",
+  "tree": "489a5e3b3a60c5d2d2a484ca32d8dac1e4b85dff",
+  "runtime": "stage-1",
+  "events": [
+    {
+      "step": 1,
+      "request": {
+        "method": "POST",
+        "path": "/_test/reset",
+        "role": null,
+        "body": {
+          "deployments": [
+            {
+              "criticality": 5,
+              "deployment_id": "pay",
+              "team_id": "shop",
+              "windows": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            },
+            {
+              "criticality": 3,
+              "deployment_id": "reports",
+              "team_id": "shop",
+              "windows": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "feed_token": "feed",
+          "ops_token": "ops",
+          "scanner_token": "scanner",
+          "teams": [
+            {
+              "team_id": "shop",
+              "token": "shop"
+            }
+          ]
+        }
+      },
+      "status": 204,
+      "response": null,
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "step": 2,
+      "request": {
+        "method": "POST",
+        "path": "/releases",
+        "role": "feed",
+        "key": "event-2",
+        "body": {
+          "day": 0,
+          "package": "ledger",
+          "version": "1.0.0"
+        }
+      },
+      "status": 201,
+      "response": {
+        "release": {
+          "day": 0,
+          "package": "ledger",
+          "version": "1.0.0"
+        }
+      },
+      "response_sha256": "189553326f06fe6b5458be7c9b593831815d8f59c31a4d71c9656e5b4b9d9d8a"
+    },
+    {
+      "step": 3,
+      "request": {
+        "method": "POST",
+        "path": "/releases",
+        "role": "feed",
+        "key": "event-3",
+        "body": {
+          "day": 0,
+          "package": "ledger",
+          "version": "1.1.0"
+        }
+      },
+      "status": 201,
+      "response": {
+        "release": {
+          "day": 0,
+          "package": "ledger",
+          "version": "1.1.0"
+        }
+      },
+      "response_sha256": "392690b78a7e0182862f341977866cbe6d2670a043cdf7254ba16c6ca5a75cf3"
+    },
+    {
+      "step": 4,
+      "request": {
+        "method": "POST",
+        "path": "/deployments/pay/scans",
+        "role": "scanner",
+        "key": "event-4",
+        "body": {
+          "day": 0,
+          "packages": [
+            {
+              "package": "ledger",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      },
+      "status": 200,
+      "response": {
+        "deployment": {
+          "criticality": 5,
+          "deployment_id": "pay",
+          "last_scan_day": 0,
+          "packages": [
+            {
+              "package": "ledger",
+              "version": "1.0.0"
+            }
+          ],
+          "team_id": "shop",
+          "windows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "response_sha256": "daac415f2f941b99d85fc60d7379b56a587c71b369e6c547ba08af0fd530ad56"
+    },
+    {
+      "step": 5,
+      "request": {
+        "method": "POST",
+        "path": "/deployments/reports/scans",
+        "role": "scanner",
+        "key": "event-5",
+        "body": {
+          "day": 0,
+          "packages": [
+            {
+              "package": "ledger",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      },
+      "status": 200,
+      "response": {
+        "deployment": {
+          "criticality": 3,
+          "deployment_id": "reports",
+          "last_scan_day": 0,
+          "packages": [
+            {
+              "package": "ledger",
+              "version": "1.0.0"
+            }
+          ],
+          "team_id": "shop",
+          "windows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "response_sha256": "e747073698a02579e1fbe45898b83bea44cbf30a049f9d09b7eceb39e122e4d9"
+    },
+    {
+      "step": 6,
+      "request": {
+        "method": "POST",
+        "path": "/advisories",
+        "role": "feed",
+        "key": "event-6",
+        "body": {
+          "advisory_id": "A7",
+          "day": 1,
+          "likelihood": 100,
+          "package": "ledger",
+          "ranges": [
+            {
+              "fixed": "1.1.0",
+              "introduced": "1.0.0"
+            }
+          ],
+          "severity": 90
+        }
+      },
+      "status": 201,
+      "response": {
+        "advisory": {
+          "advisory_id": "A7",
+          "exploited_day": null,
+          "likelihood": 100,
+          "package": "ledger",
+          "published_day": 1,
+          "ranges": [
+            {
+              "fixed": "1.1.0",
+              "introduced": "1.0.0"
+            }
+          ],
+          "severity": 90
+        }
+      },
+      "response_sha256": "e3b5ce5d11d0b8a07a486f36ff2da192852ca14fdbc0655d2deea4f871ba90f8"
+    },
+    {
+      "step": 7,
+      "request": {
+        "method": "GET",
+        "path": "/exposures",
+        "role": "ops"
+      },
+      "status": 200,
+      "response": {
+        "exposures": [
+          {
+            "advisory_id": "A7",
+            "deployment_id": "pay",
+            "exploited": false,
+            "fix_by": 8,
+            "opened_day": 1,
+            "overdue": false,
+            "package": "ledger",
+            "version": "1.0.0"
+          },
+          {
+            "advisory_id": "A7",
+            "deployment_id": "reports",
+            "exploited": false,
+            "fix_by": 8,
+            "opened_day": 1,
+            "overdue": false,
+            "package": "ledger",
+            "version": "1.0.0"
+          }
+        ],
+        "has_more": false
+      },
+      "response_sha256": "2e9ae054dbc2eac8cc30aae9890228e24d493f204c0da8f766528133989458ea"
+    },
+    {
+      "step": 8,
+      "request": {
+        "method": "GET",
+        "path": "/summary",
+        "role": "ops"
+      },
+      "status": 200,
+      "response": {
+        "day": 1,
+        "exploited_open": 0,
+        "open_exposures": 2,
+        "overdue": 0,
+        "risk": 720
+      },
+      "response_sha256": "39ad68c84d1a6ea812cba3921dc5bc3c00f30c205b828a3eb7f7fd497410b5a4"
+    },
+    {
+      "step": 9,
+      "request": {
+        "method": "POST",
+        "path": "/plans",
+        "role": "ops",
+        "key": "first-plan",
+        "body": {
+          "day": 1,
+          "slots": 1
+        }
+      },
+      "status": 201,
+      "response": {
+        "plan": {
+          "day": 1,
+          "slots": 1,
+          "upgrades": [
+            {
+              "deployment_id": "pay",
+              "package": "ledger",
+              "version": "1.1.0"
+            }
+          ]
+        }
+      },
+      "response_sha256": "b2fdf020328f30389acb02f5e7fbe4f46ab3b40d8803f7439de97d29ee8dc5db"
+    },
+    {
+      "step": 10,
+      "action": "SIGKILL and restart with the same SQLite files"
+    },
+    {
+      "step": 11,
+      "request": {
+        "method": "POST",
+        "path": "/plans",
+        "role": "ops",
+        "key": "first-plan",
+        "body": {
+          "day": 1,
+          "slots": 1
+        }
+      },
+      "status": 201,
+      "response": {
+        "plan": {
+          "day": 1,
+          "slots": 1,
+          "upgrades": [
+            {
+              "deployment_id": "pay",
+              "package": "ledger",
+              "version": "1.1.0"
+            }
+          ]
+        }
+      },
+      "response_sha256": "b2fdf020328f30389acb02f5e7fbe4f46ab3b40d8803f7439de97d29ee8dc5db"
+    },
+    {
+      "step": 12,
+      "request": {
+        "method": "POST",
+        "path": "/plans",
+        "role": "ops",
+        "key": "first-plan",
+        "body": {
+          "day": 1,
+          "slots": 2
+        }
+      },
+      "status": 409,
+      "response": {
+        "error": {
+          "code": "idempotency_key_reuse",
+          "message": "idempotency key reused with a different request"
+        }
+      },
+      "response_sha256": "a022663856b3bd5070d61694f9eb4525851cc4397523a03272d9a82e2fa62085"
+    },
+    {
+      "step": 13,
+      "request": {
+        "method": "GET",
+        "path": "/summary",
+        "role": "ops"
+      },
+      "status": 200,
+      "response": {
+        "day": 1,
+        "exploited_open": 0,
+        "open_exposures": 2,
+        "overdue": 0,
+        "risk": 720
+      },
+      "response_sha256": "39ad68c84d1a6ea812cba3921dc5bc3c00f30c205b828a3eb7f7fd497410b5a4"
+    },
+    {
+      "step": 14,
+      "request": {
+        "method": "POST",
+        "path": "/deployments/pay/scans",
+        "role": "scanner",
+        "key": "event-14",
+        "body": {
+          "day": 2,
+          "packages": [
+            {
+              "package": "ledger",
+              "version": "1.1.0"
+            }
+          ]
+        }
+      },
+      "status": 200,
+      "response": {
+        "deployment": {
+          "criticality": 5,
+          "deployment_id": "pay",
+          "last_scan_day": 2,
+          "packages": [
+            {
+              "package": "ledger",
+              "version": "1.1.0"
+            }
+          ],
+          "team_id": "shop",
+          "windows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "response_sha256": "1e1489c2d04c415a656b4af487b94f082289c7c41b920f0f2fe24f8ef4f221f8"
+    },
+    {
+      "step": 15,
+      "request": {
+        "method": "GET",
+        "path": "/summary",
+        "role": "ops"
+      },
+      "status": 200,
+      "response": {
+        "day": 2,
+        "exploited_open": 0,
+        "open_exposures": 1,
+        "overdue": 0,
+        "risk": 270
+      },
+      "response_sha256": "51d8323c9a6542274d5d04f711b241f516ed06ed183c3b41378870b1f4ee4ad6"
+    }
+  ]
+}

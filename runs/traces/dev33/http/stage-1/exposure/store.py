@@ -1,0 +1,894 @@
+"""SQLite-backed durable state for the Exposure service."""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import re
+import sqlite3
+
+from . import versions
+
+EXPORT_FORMAT = "exposure-export-1"
+
+PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+
+BANDS = ((90, 7), (70, 30), (40, 90), (0, 180))
+
+
+def fix_by_day(opened_day, severity):
+    for floor, days in BANDS:
+        if severity >= floor:
+            return opened_day + days
+    return opened_day + 180
+
+
+def canonical_json(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def response_json(obj):
+    return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
+
+
+def _is_int(value):
+    return type(value) is int
+
+
+def _is_str(value):
+    return type(value) is str
+
+
+def _exact(obj, keys):
+    return type(obj) is dict and set(obj.keys()) == set(keys)
+
+
+def _valid_package(value):
+    return _is_str(value) and PACKAGE_RE.fullmatch(value) is not None
+
+
+def _valid_id(value):
+    return _is_str(value) and ID_RE.fullmatch(value) is not None
+
+
+def _valid_windows(value):
+    if type(value) is not list or not value:
+        return False
+    seen = set()
+    for item in value:
+        if not _is_int(item) or item < 0 or item > 6 or item in seen:
+            return False
+        seen.add(item)
+    return True
+
+
+def _valid_version_text(value):
+    return versions.is_version(value)
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta(
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS teams(
+    team_id TEXT PRIMARY KEY
+);
+CREATE TABLE IF NOT EXISTS tokens(
+    token TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    team_id TEXT,
+    current INTEGER NOT NULL,
+    issued_day INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS deployments(
+    deployment_id TEXT PRIMARY KEY,
+    team_id TEXT NOT NULL,
+    criticality INTEGER NOT NULL,
+    windows TEXT NOT NULL,
+    packages TEXT NOT NULL,
+    last_scan_day INTEGER
+);
+CREATE TABLE IF NOT EXISTS releases(
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    package TEXT NOT NULL,
+    version TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    UNIQUE(package, version)
+);
+CREATE TABLE IF NOT EXISTS advisories(
+    advisory_id TEXT PRIMARY KEY,
+    package TEXT NOT NULL,
+    ranges TEXT NOT NULL,
+    severity INTEGER NOT NULL,
+    likelihood INTEGER NOT NULL,
+    published_day INTEGER NOT NULL,
+    exploited_day INTEGER
+);
+CREATE TABLE IF NOT EXISTS scans(
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    deployment_id TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    packages TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS changes(
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    deployment_id TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    criticality INTEGER,
+    windows TEXT
+);
+CREATE TABLE IF NOT EXISTS exposures(
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    deployment_id TEXT NOT NULL,
+    advisory_id TEXT NOT NULL,
+    package TEXT NOT NULL,
+    version TEXT NOT NULL,
+    opened_day INTEGER NOT NULL,
+    fix_by INTEGER NOT NULL,
+    closed_day INTEGER
+);
+CREATE INDEX IF NOT EXISTS exposures_open_pair
+    ON exposures(closed_day, deployment_id, advisory_id);
+CREATE INDEX IF NOT EXISTS exposures_deployment_open
+    ON exposures(deployment_id, closed_day);
+CREATE INDEX IF NOT EXISTS exposures_planner_open
+    ON exposures(closed_day, deployment_id, advisory_id, package, version,
+                 opened_day, fix_by);
+CREATE TABLE IF NOT EXISTS plans(
+    day INTEGER PRIMARY KEY,
+    slots INTEGER NOT NULL,
+    upgrades TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS idempotency(
+    caller TEXT NOT NULL,
+    key TEXT NOT NULL,
+    path TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status INTEGER NOT NULL,
+    response TEXT NOT NULL,
+    PRIMARY KEY(caller, key)
+);
+"""
+
+TABLES = (
+    "idempotency",
+    "plans",
+    "exposures",
+    "changes",
+    "scans",
+    "advisories",
+    "releases",
+    "deployments",
+    "teams",
+    "tokens",
+    "meta",
+)
+
+
+def _row_deployment(row):
+    return {
+        "deployment_id": row[0],
+        "team_id": row[1],
+        "criticality": row[2],
+        "windows": json.loads(row[3]),
+        "packages": json.loads(row[4]),
+        "last_scan_day": row[5],
+    }
+
+
+def _row_advisory(row):
+    return {
+        "advisory_id": row[0],
+        "package": row[1],
+        "ranges": json.loads(row[2]),
+        "severity": row[3],
+        "likelihood": row[4],
+        "published_day": row[5],
+        "exploited_day": row[6],
+    }
+
+
+class Store:
+    def __init__(self, db_path):
+        self.db_path = db_path
+        if db_path != ":memory:":
+            directory = os.path.dirname(os.path.abspath(db_path))
+            os.makedirs(directory, exist_ok=True)
+        self.conn = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None,
+                                    timeout=30.0)
+        self.conn.execute("PRAGMA journal_mode=WAL")
+        self.conn.execute("PRAGMA synchronous=FULL")
+        self.conn.execute("PRAGMA foreign_keys=OFF")
+        self.conn.execute("PRAGMA busy_timeout=30000")
+        self.conn.executescript(SCHEMA)
+        self.conn.execute("INSERT OR IGNORE INTO meta(key, value) VALUES('highest_day', '0')")
+
+    def close(self):
+        self.conn.close()
+
+    @contextlib.contextmanager
+    def transaction(self):
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except BaseException:
+            self.conn.execute("ROLLBACK")
+            raise
+        else:
+            self.conn.execute("COMMIT")
+
+    def _clear(self):
+        for table in TABLES:
+            self.conn.execute(f"DELETE FROM {table}")
+        try:
+            self.conn.execute("DELETE FROM sqlite_sequence")
+        except sqlite3.Error:
+            pass
+
+    # ---- meta -------------------------------------------------------------------------
+
+    def highest_day(self):
+        row = self.conn.execute(
+            "SELECT value FROM meta WHERE key='highest_day'").fetchone()
+        return int(row[0]) if row else 0
+
+    def set_highest_day(self, day):
+        self.conn.execute(
+            "INSERT INTO meta(key, value) VALUES('highest_day', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(int(day)),))
+
+    # ---- reset / import / export ------------------------------------------------------
+
+    def reset(self, body):
+        with self.transaction():
+            self._clear()
+            self.set_highest_day(0)
+            tokens = [
+                (body["feed_token"], "feed", None, 1, 0),
+                (body["scanner_token"], "scanner", None, 1, 0),
+                (body["ops_token"], "ops", None, 1, 0),
+            ]
+            for team in body["teams"]:
+                self.conn.execute("INSERT INTO teams(team_id) VALUES(?)", (team["team_id"],))
+                tokens.append((team["token"], "team", team["team_id"], 1, 0))
+            self.conn.executemany(
+                "INSERT INTO tokens(token, kind, team_id, current, issued_day) "
+                "VALUES(?,?,?,?,?)", tokens)
+            self.conn.executemany(
+                "INSERT INTO deployments(deployment_id, team_id, criticality, windows, "
+                "packages, last_scan_day) VALUES(?,?,?,?,?,NULL)",
+                [(dep["deployment_id"], dep["team_id"], dep["criticality"],
+                  response_json(dep["windows"]), "{}")
+                 for dep in body["deployments"]])
+
+    def export_document(self):
+        state = {"highest_day": self.highest_day()}
+        state["teams"] = [
+            {"team_id": row[0]}
+            for row in self.conn.execute("SELECT team_id FROM teams ORDER BY team_id")]
+        state["tokens"] = [
+            {"token": row[0], "kind": row[1], "team_id": row[2],
+             "current": bool(row[3]), "issued_day": row[4]}
+            for row in self.conn.execute(
+                "SELECT token, kind, team_id, current, issued_day FROM tokens ORDER BY rowid")]
+        state["deployments"] = [
+            {**_row_deployment(row)}
+            for row in self.conn.execute(
+                "SELECT deployment_id, team_id, criticality, windows, packages, last_scan_day "
+                "FROM deployments ORDER BY deployment_id")]
+        state["releases"] = [
+            {"package": row[0], "version": row[1], "day": row[2]}
+            for row in self.conn.execute(
+                "SELECT package, version, day FROM releases ORDER BY seq")]
+        state["advisories"] = [
+            _row_advisory(row)
+            for row in self.conn.execute(
+                "SELECT advisory_id, package, ranges, severity, likelihood, published_day, "
+                "exploited_day FROM advisories ORDER BY advisory_id")]
+        state["scans"] = [
+            {"deployment_id": row[0], "day": row[1], "packages": json.loads(row[2])}
+            for row in self.conn.execute(
+                "SELECT deployment_id, day, packages FROM scans ORDER BY seq")]
+        state["changes"] = [
+            {"deployment_id": row[0], "day": row[1], "criticality": row[2],
+             "windows": None if row[3] is None else json.loads(row[3])}
+            for row in self.conn.execute(
+                "SELECT deployment_id, day, criticality, windows FROM changes ORDER BY seq")]
+        state["exposures"] = [
+            {"deployment_id": row[0], "advisory_id": row[1], "package": row[2],
+             "version": row[3], "opened_day": row[4], "fix_by": row[5],
+             "closed_day": row[6]}
+            for row in self.conn.execute(
+                "SELECT deployment_id, advisory_id, package, version, opened_day, fix_by, "
+                "closed_day FROM exposures ORDER BY seq")]
+        state["plans"] = [
+            {"day": row[0], "slots": row[1], "upgrades": json.loads(row[2])}
+            for row in self.conn.execute(
+                "SELECT day, slots, upgrades FROM plans ORDER BY day")]
+        state["idempotency"] = [
+            {"caller": row[0], "key": row[1], "path": row[2], "body": row[3],
+             "status": row[4], "response": row[5]}
+            for row in self.conn.execute(
+                "SELECT caller, key, path, body, status, response FROM idempotency "
+                "ORDER BY rowid")]
+        checksum = hashlib.sha256(canonical_json(state).encode("utf-8")).hexdigest()
+        return {"format": EXPORT_FORMAT, "checksum": checksum, "state": state}
+
+    def import_document(self, document):
+        state = validate_export_document(document)
+        with self.transaction():
+            self._clear()
+            self.set_highest_day(state["highest_day"])
+            self.conn.executemany(
+                "INSERT INTO teams(team_id) VALUES(?)",
+                [(team["team_id"],) for team in state["teams"]])
+            self.conn.executemany(
+                "INSERT INTO tokens(token, kind, team_id, current, issued_day) "
+                "VALUES(?,?,?,?,?)",
+                [(tok["token"], tok["kind"], tok["team_id"], int(tok["current"]),
+                  tok["issued_day"]) for tok in state["tokens"]])
+            self.conn.executemany(
+                "INSERT INTO deployments(deployment_id, team_id, criticality, windows, "
+                "packages, last_scan_day) VALUES(?,?,?,?,?,?)",
+                [(dep["deployment_id"], dep["team_id"], dep["criticality"],
+                  response_json(dep["windows"]),
+                  response_json({k: dep["packages"][k] for k in sorted(dep["packages"])}),
+                  dep["last_scan_day"]) for dep in state["deployments"]])
+            self.conn.executemany(
+                "INSERT INTO releases(package, version, day) VALUES(?,?,?)",
+                [(rel["package"], rel["version"], rel["day"]) for rel in state["releases"]])
+            self.conn.executemany(
+                "INSERT INTO advisories(advisory_id, package, ranges, severity, likelihood, "
+                "published_day, exploited_day) VALUES(?,?,?,?,?,?,?)",
+                [(adv["advisory_id"], adv["package"], response_json(adv["ranges"]),
+                  adv["severity"], adv["likelihood"], adv["published_day"],
+                  adv["exploited_day"]) for adv in state["advisories"]])
+            self.conn.executemany(
+                "INSERT INTO scans(deployment_id, day, packages) VALUES(?,?,?)",
+                [(scan["deployment_id"], scan["day"], response_json(scan["packages"]))
+                 for scan in state["scans"]])
+            self.conn.executemany(
+                "INSERT INTO changes(deployment_id, day, criticality, windows) "
+                "VALUES(?,?,?,?)",
+                [(chg["deployment_id"], chg["day"], chg["criticality"],
+                  None if chg["windows"] is None else response_json(chg["windows"]))
+                 for chg in state["changes"]])
+            self.conn.executemany(
+                "INSERT INTO exposures(deployment_id, advisory_id, package, version, "
+                "opened_day, fix_by, closed_day) VALUES(?,?,?,?,?,?,?)",
+                [(exp["deployment_id"], exp["advisory_id"], exp["package"], exp["version"],
+                  exp["opened_day"], exp["fix_by"], exp["closed_day"])
+                 for exp in state["exposures"]])
+            self.conn.executemany(
+                "INSERT INTO plans(day, slots, upgrades) VALUES(?,?,?)",
+                [(plan["day"], plan["slots"], response_json(plan["upgrades"]))
+                 for plan in state["plans"]])
+            self.conn.executemany(
+                "INSERT INTO idempotency(caller, key, path, body, status, response) "
+                "VALUES(?,?,?,?,?,?)",
+                [(row["caller"], row["key"], row["path"], row["body"], row["status"],
+                  row["response"]) for row in state["idempotency"]])
+
+    # ---- tokens / teams ---------------------------------------------------------------
+
+    def authenticate(self, token):
+        row = self.conn.execute(
+            "SELECT kind, team_id FROM tokens WHERE token=? AND current=1",
+            (token,)).fetchone()
+        return (row[0], row[1]) if row else None
+
+    def token_exists(self, token):
+        return self.conn.execute(
+            "SELECT 1 FROM tokens WHERE token=?", (token,)).fetchone() is not None
+
+    def team_exists(self, team_id):
+        return self.conn.execute(
+            "SELECT 1 FROM teams WHERE team_id=?", (team_id,)).fetchone() is not None
+
+    def rotate_token(self, kind, team_id, new_token, day):
+        if team_id is None:
+            self.conn.execute(
+                "UPDATE tokens SET current=0 WHERE kind=? AND team_id IS NULL AND current=1",
+                (kind,))
+        else:
+            self.conn.execute(
+                "UPDATE tokens SET current=0 WHERE kind=? AND team_id=? AND current=1",
+                (kind, team_id))
+        self.conn.execute(
+            "INSERT INTO tokens(token, kind, team_id, current, issued_day) "
+            "VALUES(?,?,?,1,?)", (new_token, kind, team_id, day))
+
+    # ---- releases ---------------------------------------------------------------------
+
+    def release_exists(self, package, version):
+        return self.conn.execute(
+            "SELECT 1 FROM releases WHERE package=? AND version=?",
+            (package, version)).fetchone() is not None
+
+    def add_release(self, package, version, day):
+        self.conn.execute(
+            "INSERT INTO releases(package, version, day) VALUES(?,?,?)",
+            (package, version, day))
+
+    def list_releases(self):
+        return [
+            {"package": row[0], "version": row[1], "day": row[2]}
+            for row in self.conn.execute(
+                "SELECT package, version, day FROM releases ORDER BY seq")]
+
+    def released_versions_by_package(self):
+        result = {}
+        for row in self.conn.execute("SELECT package, version FROM releases"):
+            result.setdefault(row[0], []).append(row[1])
+        for package in result:
+            result[package].sort(key=versions.parse_version)
+        return result
+
+    # ---- advisories -------------------------------------------------------------------
+
+    def advisory_exists(self, advisory_id):
+        return self.conn.execute(
+            "SELECT 1 FROM advisories WHERE advisory_id=?", (advisory_id,)).fetchone() is not None
+
+    def add_advisory(self, advisory_id, package, ranges, severity, likelihood, day):
+        self.conn.execute(
+            "INSERT INTO advisories(advisory_id, package, ranges, severity, likelihood, "
+            "published_day, exploited_day) VALUES(?,?,?,?,?,?,NULL)",
+            (advisory_id, package, response_json(ranges), severity, likelihood, day))
+
+    def get_advisory(self, advisory_id):
+        row = self.conn.execute(
+            "SELECT advisory_id, package, ranges, severity, likelihood, published_day, "
+            "exploited_day FROM advisories WHERE advisory_id=?", (advisory_id,)).fetchone()
+        return _row_advisory(row) if row else None
+
+    def list_advisories(self):
+        return [
+            _row_advisory(row)
+            for row in self.conn.execute(
+                "SELECT advisory_id, package, ranges, severity, likelihood, published_day, "
+                "exploited_day FROM advisories ORDER BY advisory_id")]
+
+    def set_exploited(self, advisory_id, day):
+        self.conn.execute(
+            "UPDATE advisories SET exploited_day=? WHERE advisory_id=?", (day, advisory_id))
+
+    def advisories_for_packages(self, packages):
+        if not packages:
+            return []
+        marks = ",".join("?" for _ in packages)
+        rows = self.conn.execute(
+            f"SELECT advisory_id, package, ranges, severity, likelihood, published_day, "
+            f"exploited_day FROM advisories WHERE package IN ({marks}) ORDER BY advisory_id",
+            tuple(packages)).fetchall()
+        return [_row_advisory(row) for row in rows]
+
+    # ---- deployments / scans / changes ------------------------------------------------
+
+    def deployment_exists(self, deployment_id):
+        return self.conn.execute(
+            "SELECT 1 FROM deployments WHERE deployment_id=?",
+            (deployment_id,)).fetchone() is not None
+
+    def get_deployment(self, deployment_id):
+        row = self.conn.execute(
+            "SELECT deployment_id, team_id, criticality, windows, packages, last_scan_day "
+            "FROM deployments WHERE deployment_id=?", (deployment_id,)).fetchone()
+        return _row_deployment(row) if row else None
+
+    def list_deployments(self):
+        return [
+            _row_deployment(row)
+            for row in self.conn.execute(
+                "SELECT deployment_id, team_id, criticality, windows, packages, last_scan_day "
+                "FROM deployments ORDER BY deployment_id")]
+
+    def set_deployment_packages(self, deployment_id, packages, day):
+        self.conn.execute(
+            "UPDATE deployments SET packages=?, last_scan_day=? WHERE deployment_id=?",
+            (response_json({k: packages[k] for k in sorted(packages)}), day, deployment_id))
+
+    def apply_change(self, deployment_id, day, criticality, windows):
+        if criticality is not None and windows is not None:
+            self.conn.execute(
+                "UPDATE deployments SET criticality=?, windows=? WHERE deployment_id=?",
+                (criticality, response_json(windows), deployment_id))
+        elif criticality is not None:
+            self.conn.execute(
+                "UPDATE deployments SET criticality=? WHERE deployment_id=?",
+                (criticality, deployment_id))
+        elif windows is not None:
+            self.conn.execute(
+                "UPDATE deployments SET windows=? WHERE deployment_id=?",
+                (response_json(windows), deployment_id))
+
+    def add_scan(self, deployment_id, day, packages):
+        self.conn.execute(
+            "INSERT INTO scans(deployment_id, day, packages) VALUES(?,?,?)",
+            (deployment_id, day,
+             response_json([{"package": p, "version": packages[p]}
+                            for p in sorted(packages)])))
+
+    def add_change(self, deployment_id, day, criticality, windows):
+        self.conn.execute(
+            "INSERT INTO changes(deployment_id, day, criticality, windows) VALUES(?,?,?,?)",
+            (deployment_id, day, criticality,
+             None if windows is None else response_json(windows)))
+
+    # ---- exposures --------------------------------------------------------------------
+
+    def exposure_exists_open(self, deployment_id, advisory_id):
+        return self.conn.execute(
+            "SELECT 1 FROM exposures WHERE deployment_id=? AND advisory_id=? "
+            "AND closed_day IS NULL", (deployment_id, advisory_id)).fetchone() is not None
+
+    def open_exposures_for_deployment(self, deployment_id):
+        return [
+            {"seq": row[0], "deployment_id": row[1], "advisory_id": row[2],
+             "package": row[3], "version": row[4], "opened_day": row[5],
+             "fix_by": row[6], "closed_day": row[7]}
+            for row in self.conn.execute(
+                "SELECT seq, deployment_id, advisory_id, package, version, opened_day, "
+                "fix_by, closed_day FROM exposures WHERE deployment_id=? AND closed_day IS NULL "
+                "ORDER BY advisory_id", (deployment_id,))]
+
+    def list_open_exposures(self):
+        return [
+            {"seq": row[0], "deployment_id": row[1], "advisory_id": row[2],
+             "package": row[3], "version": row[4], "opened_day": row[5],
+             "fix_by": row[6], "closed_day": row[7]}
+            for row in self.conn.execute(
+                "SELECT seq, deployment_id, advisory_id, package, version, opened_day, "
+                "fix_by, closed_day FROM exposures WHERE closed_day IS NULL "
+                "ORDER BY deployment_id, advisory_id")]
+
+    def planner_open_exposures(self):
+        return [
+            {"deployment_id": row[0], "advisory_id": row[1], "package": row[2],
+             "version": row[3], "opened_day": row[4], "fix_by": row[5]}
+            for row in self.conn.execute(
+                "SELECT deployment_id, advisory_id, package, version, opened_day, fix_by "
+                "FROM exposures WHERE closed_day IS NULL")]
+
+    def add_exposure(self, deployment_id, advisory_id, package, version, opened_day, fix_by):
+        self.conn.execute(
+            "INSERT INTO exposures(deployment_id, advisory_id, package, version, opened_day, "
+            "fix_by, closed_day) VALUES(?,?,?,?,?,?,NULL)",
+            (deployment_id, advisory_id, package, version, opened_day, fix_by))
+
+    def update_exposure_version(self, seq, version):
+        self.conn.execute("UPDATE exposures SET version=? WHERE seq=?", (version, seq))
+
+    def close_exposure(self, seq, day):
+        self.conn.execute("UPDATE exposures SET closed_day=? WHERE seq=?", (day, seq))
+
+    def query_open_exposures(self, team_id, deployment_id, after, limit):
+        where = ["e.closed_day IS NULL"]
+        params = []
+        if team_id is not None:
+            where.append("d.team_id = ?")
+            params.append(team_id)
+        if deployment_id is not None:
+            where.append("e.deployment_id = ?")
+            params.append(deployment_id)
+        if after is not None:
+            where.append("(e.deployment_id > ? OR (e.deployment_id = ? AND e.advisory_id > ?))")
+            params.extend([after[0], after[0], after[1]])
+        sql = (
+            "SELECT e.deployment_id, e.advisory_id, e.package, e.version, e.opened_day, "
+            "e.fix_by, (a.exploited_day IS NOT NULL) "
+            "FROM exposures e JOIN deployments d ON d.deployment_id = e.deployment_id "
+            "JOIN advisories a ON a.advisory_id = e.advisory_id "
+            "WHERE " + " AND ".join(where) +
+            " ORDER BY e.deployment_id, e.advisory_id LIMIT ?")
+        params.append(limit + 1)
+        rows = self.conn.execute(sql, tuple(params)).fetchall()
+        return rows
+
+    def summary_counts(self, day):
+        row = self.conn.execute(
+            "SELECT COUNT(*), "
+            "COALESCE(SUM(CASE WHEN ? > e.fix_by THEN 1 ELSE 0 END), 0), "
+            "COALESCE(SUM(CASE WHEN a.exploited_day IS NOT NULL THEN 1 ELSE 0 END), 0), "
+            "COALESCE(SUM(d.criticality * a.severity * "
+            "  (CASE WHEN a.exploited_day IS NOT NULL AND a.exploited_day <= ? THEN 10 ELSE 1 END) * "
+            "  (CASE WHEN ? > e.fix_by THEN 5 ELSE 1 END)), 0) "
+            "FROM exposures e "
+            "JOIN deployments d ON d.deployment_id = e.deployment_id "
+            "JOIN advisories a ON a.advisory_id = e.advisory_id "
+            "WHERE e.closed_day IS NULL", (day, day, day)).fetchone()
+        return {"open_exposures": int(row[0]), "overdue": int(row[1]),
+                "exploited_open": int(row[2]), "risk": int(row[3])}
+
+    # ---- plans ------------------------------------------------------------------------
+
+    def plan_exists(self, day):
+        return self.conn.execute(
+            "SELECT 1 FROM plans WHERE day=?", (day,)).fetchone() is not None
+
+    def add_plan(self, day, slots, upgrades):
+        self.conn.execute(
+            "INSERT INTO plans(day, slots, upgrades) VALUES(?,?,?)",
+            (day, slots, response_json(upgrades)))
+
+    # ---- idempotency ------------------------------------------------------------------
+
+    def get_idempotency(self, caller, key):
+        row = self.conn.execute(
+            "SELECT path, body, status, response FROM idempotency WHERE caller=? AND key=?",
+            (caller, key)).fetchone()
+        if not row:
+            return None
+        return {"path": row[0], "body": row[1], "status": row[2], "response": row[3]}
+
+    def put_idempotency(self, caller, key, path, canonical_body, status, response_text):
+        self.conn.execute(
+            "INSERT OR REPLACE INTO idempotency(caller, key, path, body, status, response) "
+            "VALUES(?,?,?,?,?,?)",
+            (caller, key, path, canonical_body, status, response_text))
+
+
+# ---- export document validation -------------------------------------------------------
+
+def _is_hex64(value):
+    return _is_str(value) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _valid_range(rng):
+    if not _exact(rng, ("introduced", "fixed")):
+        return False
+    introduced, fixed = rng["introduced"], rng["fixed"]
+    if introduced is not None and not _valid_version_text(introduced):
+        return False
+    if fixed is not None and not _valid_version_text(fixed):
+        return False
+    if introduced is not None and fixed is not None:
+        if versions.parse_version(introduced) >= versions.parse_version(fixed):
+            return False
+    return True
+
+
+def _valid_ranges(ranges):
+    if type(ranges) is not list or not (1 <= len(ranges) <= 10):
+        return False
+    return all(_valid_range(rng) for rng in ranges)
+
+
+def validate_export_document(document):
+    """Validate an export document; return its state or raise ValueError."""
+    if not _exact(document, ("format", "checksum", "state")):
+        raise ValueError("bad document shape")
+    if document["format"] != EXPORT_FORMAT:
+        raise ValueError("unknown format")
+    state = document["state"]
+    if type(state) is not dict:
+        raise ValueError("bad state")
+    if not _is_hex64(document["checksum"]):
+        raise ValueError("bad checksum")
+    expected = hashlib.sha256(canonical_json(state).encode("utf-8")).hexdigest()
+    if document["checksum"] != expected:
+        raise ValueError("checksum mismatch")
+    keys = ("highest_day", "teams", "tokens", "deployments", "releases", "advisories",
+            "scans", "changes", "exposures", "plans", "idempotency")
+    if set(state.keys()) != set(keys):
+        raise ValueError("bad state keys")
+    if not _is_int(state["highest_day"]) or state["highest_day"] < 0:
+        raise ValueError("bad highest_day")
+    if any(type(state[k]) is not list for k in keys if k != "highest_day"):
+        raise ValueError("bad lists")
+
+    team_ids = set()
+    for team in state["teams"]:
+        if not _exact(team, ("team_id",)) or not _valid_id(team["team_id"]):
+            raise ValueError("bad team")
+        if team["team_id"] in team_ids:
+            raise ValueError("duplicate team")
+        team_ids.add(team["team_id"])
+
+    token_set = set()
+    current_callers = {}
+    for tok in state["tokens"]:
+        if not _exact(tok, ("token", "kind", "team_id", "current", "issued_day")):
+            raise ValueError("bad token")
+        if not _is_str(tok["token"]) or not tok["token"]:
+            raise ValueError("bad token value")
+        if tok["token"] in token_set:
+            raise ValueError("duplicate token")
+        token_set.add(tok["token"])
+        if tok["kind"] not in ("feed", "scanner", "ops", "team"):
+            raise ValueError("bad token kind")
+        if not _is_int(tok["issued_day"]) or tok["issued_day"] < 0:
+            raise ValueError("bad issued_day")
+        if type(tok["current"]) is not bool:
+            raise ValueError("bad current")
+        if tok["kind"] == "team":
+            if not _valid_id(tok["team_id"]) or tok["team_id"] not in team_ids:
+                raise ValueError("bad token team")
+            caller = "team:" + tok["team_id"]
+        else:
+            if tok["team_id"] is not None:
+                raise ValueError("bad token team")
+            caller = tok["kind"]
+        if tok["current"]:
+            if caller in current_callers:
+                raise ValueError("duplicate current token")
+            current_callers[caller] = tok["token"]
+    if state["tokens"]:
+        wanted = {"feed", "scanner", "ops"} | {"team:" + t for t in team_ids}
+        if set(current_callers) != wanted:
+            raise ValueError("missing current token")
+
+    release_set = set()
+    for rel in state["releases"]:
+        if not _exact(rel, ("package", "version", "day")):
+            raise ValueError("bad release")
+        if not _valid_package(rel["package"]) or not _valid_version_text(rel["version"]):
+            raise ValueError("bad release value")
+        if not _is_int(rel["day"]) or rel["day"] < 0:
+            raise ValueError("bad release day")
+        key = (rel["package"], rel["version"])
+        if key in release_set:
+            raise ValueError("duplicate release")
+        release_set.add(key)
+
+    deployment_ids = set()
+    for dep in state["deployments"]:
+        if not _exact(dep, ("deployment_id", "team_id", "criticality", "windows",
+                            "packages", "last_scan_day")):
+            raise ValueError("bad deployment")
+        if not _valid_id(dep["deployment_id"]) or dep["deployment_id"] in deployment_ids:
+            raise ValueError("bad deployment id")
+        deployment_ids.add(dep["deployment_id"])
+        if not _valid_id(dep["team_id"]) or dep["team_id"] not in team_ids:
+            raise ValueError("bad deployment team")
+        if not _is_int(dep["criticality"]) or not (1 <= dep["criticality"] <= 5):
+            raise ValueError("bad deployment criticality")
+        if not _valid_windows(dep["windows"]):
+            raise ValueError("bad deployment windows")
+        if type(dep["packages"]) is not dict:
+            raise ValueError("bad deployment packages")
+        for package, version in dep["packages"].items():
+            if not _valid_package(package) or not _valid_version_text(version):
+                raise ValueError("bad deployment package")
+            if (package, version) not in release_set:
+                raise ValueError("unreleased deployment package")
+        last = dep["last_scan_day"]
+        if last is not None and (not _is_int(last) or last < 0):
+            raise ValueError("bad last_scan_day")
+        if dep["packages"] and last is None:
+            raise ValueError("packages without scan")
+
+    advisory_by_id = {}
+    for adv in state["advisories"]:
+        if not _exact(adv, ("advisory_id", "package", "ranges", "severity", "likelihood",
+                            "published_day", "exploited_day")):
+            raise ValueError("bad advisory")
+        if not _valid_id(adv["advisory_id"]) or adv["advisory_id"] in advisory_by_id:
+            raise ValueError("bad advisory id")
+        if not _valid_package(adv["package"]) or not _valid_ranges(adv["ranges"]):
+            raise ValueError("bad advisory package or ranges")
+        if not _is_int(adv["severity"]) or not (0 <= adv["severity"] <= 100):
+            raise ValueError("bad severity")
+        if not _is_int(adv["likelihood"]) or not (0 <= adv["likelihood"] <= 1000):
+            raise ValueError("bad likelihood")
+        if not _is_int(adv["published_day"]) or adv["published_day"] < 0:
+            raise ValueError("bad published_day")
+        if adv["exploited_day"] is not None and (
+                not _is_int(adv["exploited_day"]) or adv["exploited_day"] < 0):
+            raise ValueError("bad exploited_day")
+        advisory_by_id[adv["advisory_id"]] = adv
+
+    for scan in state["scans"]:
+        if not _exact(scan, ("deployment_id", "day", "packages")):
+            raise ValueError("bad scan")
+        if not _valid_id(scan["deployment_id"]) or scan["deployment_id"] not in deployment_ids:
+            raise ValueError("bad scan deployment")
+        if not _is_int(scan["day"]) or scan["day"] < 0:
+            raise ValueError("bad scan day")
+        if type(scan["packages"]) is not list:
+            raise ValueError("bad scan packages")
+        seen_packages = set()
+        for item in scan["packages"]:
+            if not _exact(item, ("package", "version")):
+                raise ValueError("bad scan package")
+            if not _valid_package(item["package"]) or not _valid_version_text(item["version"]):
+                raise ValueError("bad scan package value")
+            if item["package"] in seen_packages:
+                raise ValueError("duplicate scan package")
+            seen_packages.add(item["package"])
+            if (item["package"], item["version"]) not in release_set:
+                raise ValueError("unreleased scan package")
+
+    for chg in state["changes"]:
+        if not _exact(chg, ("deployment_id", "day", "criticality", "windows")):
+            raise ValueError("bad change")
+        if not _valid_id(chg["deployment_id"]) or chg["deployment_id"] not in deployment_ids:
+            raise ValueError("bad change deployment")
+        if not _is_int(chg["day"]) or chg["day"] < 0:
+            raise ValueError("bad change day")
+        if chg["criticality"] is None and chg["windows"] is None:
+            raise ValueError("empty change")
+        if chg["criticality"] is not None and (
+                not _is_int(chg["criticality"]) or not (1 <= chg["criticality"] <= 5)):
+            raise ValueError("bad change criticality")
+        if chg["windows"] is not None and not _valid_windows(chg["windows"]):
+            raise ValueError("bad change windows")
+
+    open_pairs = set()
+    for exp in state["exposures"]:
+        if not _exact(exp, ("deployment_id", "advisory_id", "package", "version",
+                            "opened_day", "fix_by", "closed_day")):
+            raise ValueError("bad exposure")
+        if not _valid_id(exp["deployment_id"]) or exp["deployment_id"] not in deployment_ids:
+            raise ValueError("bad exposure deployment")
+        if not _valid_id(exp["advisory_id"]) or exp["advisory_id"] not in advisory_by_id:
+            raise ValueError("bad exposure advisory")
+        adv = advisory_by_id[exp["advisory_id"]]
+        if exp["package"] != adv["package"] or not _valid_version_text(exp["version"]):
+            raise ValueError("bad exposure package or version")
+        if not _is_int(exp["opened_day"]) or exp["opened_day"] < 0:
+            raise ValueError("bad opened_day")
+        if not _is_int(exp["fix_by"]) or exp["fix_by"] != fix_by_day(
+                exp["opened_day"], adv["severity"]):
+            raise ValueError("bad fix_by")
+        if exp["closed_day"] is not None and (
+                not _is_int(exp["closed_day"]) or exp["closed_day"] < exp["opened_day"]):
+            raise ValueError("bad closed_day")
+        if exp["closed_day"] is None:
+            pair = (exp["deployment_id"], exp["advisory_id"])
+            if pair in open_pairs:
+                raise ValueError("duplicate open exposure")
+            open_pairs.add(pair)
+
+    plan_days = set()
+    for plan in state["plans"]:
+        if not _exact(plan, ("day", "slots", "upgrades")):
+            raise ValueError("bad plan")
+        if not _is_int(plan["day"]) or plan["day"] < 0 or plan["day"] in plan_days:
+            raise ValueError("bad plan day")
+        plan_days.add(plan["day"])
+        if not _is_int(plan["slots"]) or not (0 <= plan["slots"] <= 1000):
+            raise ValueError("bad plan slots")
+        if type(plan["upgrades"]) is not list:
+            raise ValueError("bad plan upgrades")
+        seen_upgrade = set()
+        for upg in plan["upgrades"]:
+            if not _exact(upg, ("deployment_id", "package", "version")):
+                raise ValueError("bad upgrade")
+            if not _valid_id(upg["deployment_id"]) or upg["deployment_id"] not in deployment_ids:
+                raise ValueError("bad upgrade deployment")
+            if not _valid_package(upg["package"]) or not _valid_version_text(upg["version"]):
+                raise ValueError("bad upgrade value")
+            if (upg["package"], upg["version"]) not in release_set:
+                raise ValueError("unreleased upgrade")
+            pair = (upg["deployment_id"], upg["package"])
+            if pair in seen_upgrade:
+                raise ValueError("duplicate upgrade")
+            seen_upgrade.add(pair)
+
+    idem_keys = set()
+    for row in state["idempotency"]:
+        if not _exact(row, ("caller", "key", "path", "body", "status", "response")):
+            raise ValueError("bad idempotency row")
+        if not _is_str(row["caller"]) or not _is_str(row["key"]) or not row["key"]:
+            raise ValueError("bad idempotency key")
+        if row["caller"] not in current_callers:
+            raise ValueError("bad idempotency caller")
+        if not _is_str(row["path"]) or not _is_str(row["body"]) or not _is_str(row["response"]):
+            raise ValueError("bad idempotency strings")
+        if not _is_int(row["status"]):
+            raise ValueError("bad idempotency status")
+        try:
+            json.loads(row["body"])
+            json.loads(row["response"])
+        except (ValueError, TypeError):
+            raise ValueError("bad idempotency json") from None
+        pair = (row["caller"], row["key"])
+        if pair in idem_keys:
+            raise ValueError("duplicate idempotency")
+        idem_keys.add(pair)
+
+    return state

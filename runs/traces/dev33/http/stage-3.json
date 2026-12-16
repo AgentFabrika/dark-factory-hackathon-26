@@ -1,0 +1,473 @@
+{
+  "stage": 3,
+  "revision": "1ed42aaa40b12e5529a9d35bca4ee35d56a523d1",
+  "tree": "c05129f337da6d3964dd582c850e8560429a265c",
+  "runtime": "../../../../experiments/bench/dev33/stage3/service",
+  "events": [
+    {
+      "step": 1,
+      "request": {
+        "method": "POST",
+        "path": "/_test/reset",
+        "role": null,
+        "body": {
+          "deployments": [
+            {
+              "criticality": 5,
+              "deployment_id": "pay",
+              "team_id": "shop",
+              "windows": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "feed_token": "feed",
+          "ops_token": "ops",
+          "scanner_token": "scanner",
+          "teams": [
+            {
+              "team_id": "shop",
+              "token": "shop"
+            }
+          ]
+        }
+      },
+      "status": 204,
+      "response": null,
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "step": 2,
+      "request": {
+        "method": "POST",
+        "path": "/releases",
+        "role": "feed",
+        "key": "event-2",
+        "body": {
+          "day": 0,
+          "ecosystem": "wren",
+          "package": "ledger",
+          "version": "1.0.0"
+        }
+      },
+      "status": 201,
+      "response": {
+        "release": {
+          "day": 0,
+          "ecosystem": "wren",
+          "package": "ledger",
+          "requires": [],
+          "version": "1.0.0"
+        }
+      },
+      "response_sha256": "e89114e8c700ce9b2b291fe575e1b9ebaf7fb48c1299ec386bb5ddceb574357e"
+    },
+    {
+      "step": 3,
+      "request": {
+        "method": "POST",
+        "path": "/releases",
+        "role": "feed",
+        "key": "event-3",
+        "body": {
+          "day": 0,
+          "ecosystem": "wren",
+          "package": "ledger",
+          "version": "1.1.0"
+        }
+      },
+      "status": 201,
+      "response": {
+        "release": {
+          "day": 0,
+          "ecosystem": "wren",
+          "package": "ledger",
+          "requires": [],
+          "version": "1.1.0"
+        }
+      },
+      "response_sha256": "78046341a0a114ccc6407abfa091361efecbd38afc23fca03e1f7c0c6885d9b4"
+    },
+    {
+      "step": 4,
+      "request": {
+        "method": "POST",
+        "path": "/releases",
+        "role": "feed",
+        "key": "event-4",
+        "body": {
+          "day": 0,
+          "ecosystem": "wren",
+          "package": "checkout",
+          "requires": [
+            {
+              "package": "ledger",
+              "range": {
+                "fixed": "1.1.0",
+                "introduced": "1.0.0"
+              }
+            }
+          ],
+          "version": "1.0.0"
+        }
+      },
+      "status": 201,
+      "response": {
+        "release": {
+          "day": 0,
+          "ecosystem": "wren",
+          "package": "checkout",
+          "requires": [
+            {
+              "package": "ledger",
+              "range": {
+                "fixed": "1.1.0",
+                "introduced": "1.0.0"
+              }
+            }
+          ],
+          "version": "1.0.0"
+        }
+      },
+      "response_sha256": "7ab2f1e732767d29c2d7996da8f2129e9727ba035fe40635d7495393c32c928d"
+    },
+    {
+      "step": 5,
+      "request": {
+        "method": "POST",
+        "path": "/releases",
+        "role": "feed",
+        "key": "event-5",
+        "body": {
+          "day": 0,
+          "ecosystem": "wren",
+          "package": "checkout",
+          "requires": [
+            {
+              "package": "ledger",
+              "range": {
+                "fixed": "2.0.0",
+                "introduced": "1.1.0"
+              }
+            }
+          ],
+          "version": "2.0.0"
+        }
+      },
+      "status": 201,
+      "response": {
+        "release": {
+          "day": 0,
+          "ecosystem": "wren",
+          "package": "checkout",
+          "requires": [
+            {
+              "package": "ledger",
+              "range": {
+                "fixed": "2.0.0",
+                "introduced": "1.1.0"
+              }
+            }
+          ],
+          "version": "2.0.0"
+        }
+      },
+      "response_sha256": "01fe1a0cf4dbcc6c883da4ad8e8aff8dfa66eb75864f86f68e90909ef1ff7fd5"
+    },
+    {
+      "step": 6,
+      "request": {
+        "method": "POST",
+        "path": "/deployments/pay/scans",
+        "role": "scanner",
+        "key": "event-6",
+        "body": {
+          "day": 0,
+          "packages": [
+            {
+              "ecosystem": "wren",
+              "package": "ledger",
+              "version": "1.0.0"
+            },
+            {
+              "ecosystem": "wren",
+              "package": "checkout",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      },
+      "status": 200,
+      "response": {
+        "deployment": {
+          "criticality": 5,
+          "deployment_id": "pay",
+          "last_scan_day": 0,
+          "packages": [
+            {
+              "ecosystem": "wren",
+              "package": "checkout",
+              "version": "1.0.0"
+            },
+            {
+              "ecosystem": "wren",
+              "package": "ledger",
+              "version": "1.0.0"
+            }
+          ],
+          "team_id": "shop",
+          "windows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "response_sha256": "d77cc6e4ec66601a19b1258a7ce90d122af6ce93b18840d5ab040f87d9494756"
+    },
+    {
+      "step": 7,
+      "request": {
+        "method": "POST",
+        "path": "/advisories",
+        "role": "feed",
+        "key": "event-7",
+        "body": {
+          "advisory_id": "A7",
+          "day": 1,
+          "ecosystem": "wren",
+          "likelihood": 100,
+          "package": "ledger",
+          "ranges": [
+            {
+              "fixed": "1.1.0",
+              "introduced": "1.0.0"
+            }
+          ],
+          "severity": 90
+        }
+      },
+      "status": 201,
+      "response": {
+        "advisory": {
+          "advisory_id": "A7",
+          "ecosystem": "wren",
+          "exploited_day": null,
+          "likelihood": 100,
+          "package": "ledger",
+          "published_day": 1,
+          "ranges": [
+            {
+              "fixed": "1.1.0",
+              "introduced": "1.0.0"
+            }
+          ],
+          "severity": 90
+        }
+      },
+      "response_sha256": "ae645d90404f3b81ec8222618d8fcdf0eb590384fd35c9c1587d442b0f5e5870"
+    },
+    {
+      "step": 8,
+      "request": {
+        "method": "GET",
+        "path": "/exposures",
+        "role": "ops"
+      },
+      "status": 200,
+      "response": {
+        "exposures": [
+          {
+            "advisory_id": "A7",
+            "deployment_id": "pay",
+            "ecosystem": "wren",
+            "exploited": false,
+            "fix_by": 8,
+            "opened_day": 1,
+            "overdue": false,
+            "package": "ledger",
+            "version": "1.0.0",
+            "via": [
+              "checkout"
+            ]
+          }
+        ],
+        "has_more": false
+      },
+      "response_sha256": "0878f8d179eeb6542b79e243d08a0fccad437127e26f2adadc051a3536c7aff6"
+    },
+    {
+      "step": 9,
+      "request": {
+        "method": "GET",
+        "path": "/summary",
+        "role": "ops"
+      },
+      "status": 200,
+      "response": {
+        "day": 1,
+        "exploited_open": 0,
+        "open_exposures": 1,
+        "overdue": 0,
+        "risk": 450
+      },
+      "response_sha256": "a5c9e41414b06d8831ff150c017f5b4408a6f11b35f2a9bd59e5b2a97c7c462b"
+    },
+    {
+      "step": 10,
+      "request": {
+        "method": "POST",
+        "path": "/plans",
+        "role": "ops",
+        "key": "event-10",
+        "body": {
+          "day": 1,
+          "slots": 1
+        }
+      },
+      "status": 201,
+      "response": {
+        "plan": {
+          "day": 1,
+          "slots": 1,
+          "upgrades": []
+        }
+      },
+      "response_sha256": "ea9700671d0db17097fe524f74c6fd6fe27f4edde7dce2a5f4d89f44d82f782c"
+    },
+    {
+      "step": 11,
+      "request": {
+        "method": "POST",
+        "path": "/plans",
+        "role": "ops",
+        "key": "event-11",
+        "body": {
+          "day": 2,
+          "slots": 2
+        }
+      },
+      "status": 201,
+      "response": {
+        "plan": {
+          "day": 2,
+          "slots": 2,
+          "upgrades": [
+            {
+              "deployment_id": "pay",
+              "ecosystem": "wren",
+              "package": "checkout",
+              "version": "2.0.0"
+            },
+            {
+              "deployment_id": "pay",
+              "ecosystem": "wren",
+              "package": "ledger",
+              "version": "1.1.0"
+            }
+          ]
+        }
+      },
+      "response_sha256": "9424009739d5d8547e233ef3ed925557a87db03c6816d0e78f66983a14cea10a"
+    },
+    {
+      "step": 12,
+      "request": {
+        "method": "POST",
+        "path": "/deployments/pay/scans",
+        "role": "scanner",
+        "key": "event-12",
+        "body": {
+          "day": 3,
+          "packages": [
+            {
+              "ecosystem": "wren",
+              "package": "ledger",
+              "version": "1.1.0"
+            },
+            {
+              "ecosystem": "wren",
+              "package": "checkout",
+              "version": "2.0.0"
+            }
+          ]
+        }
+      },
+      "status": 200,
+      "response": {
+        "deployment": {
+          "criticality": 5,
+          "deployment_id": "pay",
+          "last_scan_day": 3,
+          "packages": [
+            {
+              "ecosystem": "wren",
+              "package": "checkout",
+              "version": "2.0.0"
+            },
+            {
+              "ecosystem": "wren",
+              "package": "ledger",
+              "version": "1.1.0"
+            }
+          ],
+          "team_id": "shop",
+          "windows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "response_sha256": "43bc4b1c78aaf50de432984c0718594de4fa3d949f1115c2ae6d8a7310ee240d"
+    },
+    {
+      "step": 13,
+      "request": {
+        "method": "GET",
+        "path": "/summary",
+        "role": "ops"
+      },
+      "status": 200,
+      "response": {
+        "day": 3,
+        "exploited_open": 0,
+        "open_exposures": 0,
+        "overdue": 0,
+        "risk": 0
+      },
+      "response_sha256": "a7b39e0cc2f1aec307c10ccdd09094aa41a5e20dcb624bb5414e7b4ecd025391"
+    },
+    {
+      "step": 14,
+      "request": {
+        "method": "GET",
+        "path": "/summary?as_of=1",
+        "role": "ops"
+      },
+      "status": 200,
+      "response": {
+        "day": 1,
+        "exploited_open": 0,
+        "open_exposures": 1,
+        "overdue": 0,
+        "risk": 450
+      },
+      "response_sha256": "a5c9e41414b06d8831ff150c017f5b4408a6f11b35f2a9bd59e5b2a97c7c462b"
+    }
+  ]
+}
