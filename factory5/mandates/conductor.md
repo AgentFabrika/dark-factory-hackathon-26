@@ -27,7 +27,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 
 ## How you take work
 1. Read the ledger. If none exists, take the dispatch row, then go to step 3.
-2. Run `python3 <KIT>/handoff.py next --room <ROOM> --stage <N> --objective <yes|no> --started <Stage started>`. It prints `<ACTION> <reason>`. Act on its one row. Commit the ledger.
+2. Run `python3 <KIT>/handoff.py next --room <ROOM> --stage <N> --started <Stage started>`. It prints `<ACTION> <reason>`. Act on its one row. Commit the ledger.
 3. Unless you just wrote `outcome: all stages closed`, run `python3 <KIT>/handoff.py wait --room <ROOM>`, always from your posting clone (Band scopes the inbox by directory), then go back to step 1: your one exception to ground rule 7. If `wait` exits non-zero, run `sleep 100`, then step 1. Never end your turn for it.
 
 | You see | You do | You post |

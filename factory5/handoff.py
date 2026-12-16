@@ -268,10 +268,9 @@ def _role_ok(r: Record) -> bool:
     return allowed is None or r.sender_id in allowed
 
 
-def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
+def next_action(recs: list[Record], stage: int, now: datetime,
                 started: datetime) -> tuple[str, str]:
-    """Conductor decision rules. `objective` does not change which contracts are expected:
-    the Evaluator always posts one (constraint verifier when not objective)."""
+    """Conductor decision rules."""
     rs = [r for r in recs if r.stage == stage and _role_ok(r)]
     progress = [r for r in rs if _nudged_seat(r) is None]
     builds = [r for r in progress if r.verb == "BUILD" and r.sha]
@@ -381,7 +380,6 @@ def main(argv: list[str] | None = None, transport=None) -> int:
     n = sub.add_parser("next")
     n.add_argument("--room", required=True)
     n.add_argument("--stage", required=True, type=int)
-    n.add_argument("--objective", required=True, choices=("yes", "no"))
     n.add_argument("--started", required=True, help="stage start, ISO 8601")
     n.add_argument("--now", help="override current time, ISO 8601")
     n.add_argument("--seats", help="seats.json path (default: env FACTORY5_SEATS or factory5/seats.json)")
@@ -408,7 +406,7 @@ def main(argv: list[str] | None = None, transport=None) -> int:
         except (HandoffError, KeyError) as e:
             print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
             return 2
-        action, reason = next_action(recs, a.stage, a.objective == "yes", now, started)
+        action, reason = next_action(recs, a.stage, now, started)
         print(f"{action} {reason}")
         return 0
     try:

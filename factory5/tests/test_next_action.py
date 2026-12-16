@@ -23,8 +23,8 @@ def contracts(seats=("Builder", "Optimizer", "Verifier", "Evaluator")):
     return [rec("CONTRACT", s, minute=i) for i, s in enumerate(seats)]
 
 
-def act(recs, now_min=5, started_min=0, objective=True, stage=1):
-    return next_action(recs, stage, objective, T0 + timedelta(minutes=now_min),
+def act(recs, now_min=5, started_min=0, stage=1):
+    return next_action(recs, stage, T0 + timedelta(minutes=now_min),
                        T0 + timedelta(minutes=started_min))
 
 
@@ -34,9 +34,6 @@ class NextActionTests(unittest.TestCase):
         self.assertEqual(act(r)[0], "WAIT_CONTRACTS")
         r += [rec("CONTRACT", "Evaluator", minute=4)]
         self.assertEqual(act(r)[0], "WAIT_BUILD")
-
-    def test_wait_build_when_not_objective(self):
-        self.assertEqual(act(contracts(), objective=False)[0], "WAIT_BUILD")
 
     def test_close_requires_same_sha(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
@@ -222,7 +219,7 @@ class NextCliTests(unittest.TestCase):
             p.write_text(json.dumps({"room": "r", "seats": {k: {"id": v} for k, v in SEATS.items()}}))
             out = io.StringIO()
             with redirect_stdout(out):
-                code = handoff.main(["next", "--room", "r", "--stage", "1", "--objective", "yes",
+                code = handoff.main(["next", "--room", "r", "--stage", "1",
                                      "--started", "2026-12-17T09:00:00Z", "--now", "2026-12-17T09:05:00Z",
                                      "--seats", str(p)], transport=T())
         self.assertEqual(code, 0)
