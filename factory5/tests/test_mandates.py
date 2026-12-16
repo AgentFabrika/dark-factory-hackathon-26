@@ -176,7 +176,9 @@ class MandateTests(unittest.TestCase):
 
     def test_conductor_bounded_wait(self):
         text = read("conductor.md")
-        self.assertIn("band inbox --wait --room <ROOM> --timeout 300", text)
+        self.assertIn("python3 <KIT>/handoff.py wait --room <ROOM>", text)
+        self.assertNotIn("band inbox", text)
+        self.assertIn("ended your turn only after writing `outcome: all stages closed`", text)
         self.assertIn("unless your mandate gives a bounded wait", text)
 
     def test_no_optional_brackets_in_commands(self):

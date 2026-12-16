@@ -40,7 +40,7 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 | `REJECT` or `FAIL` on your sha | Read the evidence and reproduce it. Post nothing: the Conductor's `FIX` names the owner. | nothing |
 | `ACCEPT` or `PASS` | Nothing. | nothing |
 | `BLOCKED` starting `FIX` or `FIX (more)` | Fix with a new commit, never an amend. If only the objective gate failed, set the switch back to the reference behavior and keep the optimized module in the tree. If the evidence names only the policy module, wait for the Optimizer's new `HANDOFF`. | `BUILD` on the new sha, or nothing |
-| `BLOCKED` starting `NUDGED` | If an `ASSIGN` part is still missing, post `STUCK`. Else post the awaited record if its work is done or it is due (Building, step 2). Else end your turn. | the awaited record, or nothing |
+| `BLOCKED` starting `NUDGED` | If an `ASSIGN` part is still missing, post `STUCK`. If it awaits `BUILD after FIX`, set the switch to the reference behavior in a new commit and post `BUILD`. Else post the awaited record if its work is done or it is due (Building, step 2). Else end your turn. | the awaited record, or nothing |
 | `BLOCKED` starting `DECISION` | Do what it says. | what it asks for |
 | `CLOSE` | Stop work on this stage. | nothing |
 | Nothing new for you | Nothing. | nothing |
