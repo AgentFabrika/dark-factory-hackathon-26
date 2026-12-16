@@ -134,8 +134,15 @@
 - **Decision:** `factory/setup.sh` creates the five seats (`band agent create --transport opencode --runtime-model …`), installs the mandates (`band agent instructions`) and saves the team (`band team create`). A room is created and the team added with `band team add`.
 - **Consequences:** Setup becomes reproducible and auditable. It depends on Band CLI behavior, which we must test before relying on it.
 
+## ADR-010: Stronger model for the Conductor and the Verifier
+
+- **Status:** Accepted
+- **Context:** The most frequent multi-agent failures are coordination and verification failures [A8]. Cheap judges are fragile [A10], [A11].
+- **Decision:** The Conductor and Verifier run `opencode-go/deepseek-v4-pro`. The Builder, Optimizer and Evaluator run `opencode-go/deepseek-v4.1-flash`.
+- **Consequences:** Higher spend on two seats. Spend is reported per seat in `FACTORY.md`, because `harness usage` does not read OpenCode logs.
+
 ## Open items to agree with Ata
 
-1. Which factory becomes the judged run (Ata 3.6, five-seat, or a merge). Decide after the problem B and Exposure 1–2 rehearsals, using measured interventions, wall-clock time and review evidence.
+1. Which factory becomes the judged run. Each factory is judged on its own outcome efficiency (stages claimed, interventions, wall-clock time, spend, objective gain), not on a head-to-head comparison.
 2. When to freeze.
 3. Whether to port specific `advance.py` checks (delivery reconciliation, ancestry checks) into `handoff.py`.

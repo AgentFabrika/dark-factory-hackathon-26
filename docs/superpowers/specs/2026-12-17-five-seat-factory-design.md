@@ -136,7 +136,7 @@ Every mandate starts with `Harness:`, `Model:`, `Provider:` and `Effort:` lines.
 
 1. **Offline:** unit tests for `handoff.py` (record parsing, sha checks, delivery confirmation against a fake transport). Run `harness check` against a mock result repo to test the mandate vocabulary scan and the headers.
 2. **Problem B rehearsal.** We write a small synthetic two-stage spec with an embedded objective and its own simulator, for example a capacity-limited cache service scored on miss cost over request traces. The factory runs it in a dev room. This shows genericity and exercises the Optimizer and Evaluator roles cheaply.
-3. **Exposure rehearsal** of stages 1–2 in a dev room. Measure wall-clock time, tokens, interventions (target: zero), and the review that changed work.
+3. **Exposure rehearsal** of stages 1–2 in a dev room, measured with the outcome metrics in §10.9.
 4. **Judged run** in a fresh room and repo, after Ata agrees to the freeze.
 
 ## 9. Non-goals and anti-goals
@@ -171,7 +171,25 @@ Every mandate starts with `Harness:`, `Model:`, `Provider:` and `Effort:` lines.
    - Seats wait by ending their turn and wake when addressed. This must be confirmed in the first rehearsal, before anything relies on it.
 6. **Objective detection.** In ASSIGN the Conductor states whether the current spec defines a quantitative objective, which decides the Optimizer and Evaluator mode. No seat decides this on its own.
 7. **Time boxes.** CONTRACT 20 min, optimization 45 min, stall nudge 15 min, and a stage budget of 2 h before the anytime rule applies. If the schedule slips, Problem B is cut before the Exposure rehearsal.
-8. **Seat model.** All five seats run the same model through OpenCode by default (see the open question in the handover). Sonnet is used only by us, to build the factory tooling.
+8. **Seat model (decided by Irem).** All seats run through OpenCode with the OpenCode Go provider:
+
+   | Seat | Model |
+   |---|---|
+   | Conductor | `opencode-go/deepseek-v4-pro` |
+   | Verifier | `opencode-go/deepseek-v4-pro` |
+   | Builder | `opencode-go/deepseek-v4.1-flash` |
+   | Optimizer | `opencode-go/deepseek-v4.1-flash` |
+   | Evaluator | `opencode-go/deepseek-v4.1-flash` |
+
+   The stronger model goes where coordination and judgment fail most often: not recognizing termination, and incorrect verification [A8]. Sonnet is used only by us, to build the factory tooling.
+9. **How results are judged (decided by Irem).** No comparison with the previous factory. Each rehearsal is measured on outcome efficiency:
+   - stages claimed on shipped checks in isolated mode;
+   - human interventions (target 0);
+   - wall-clock time per stage;
+   - tokens per seat and spend;
+   - Evaluator paired objective gain over the reference;
+   - rejections that changed the work;
+   - p99 latency at maximum volume.
 
 ## 11. Left to the builder
 
