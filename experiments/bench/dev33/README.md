@@ -100,3 +100,20 @@ cp -R stage-1 "$tmp/"
   PYTHONPATH=. python3 -B -m unittest discover -s tests -q
 )
 ```
+
+## Geliştirme odasının kapanış kanıtı
+
+16 Aralık 2026 Melbourne saatiyle ilk görev 16.06.17'de verildi. 17.21.33'te inceleme `84b59e2` sürümünü reddetti. 18.12.07'de operatör tek devam mesajı gönderdi. İlk teslim `46381dc` de değiştirildiği için son commit'in geçmişinde yok. Bu iki nedenle koşuyu yalnızca geliştirme verisi olarak saklıyoruz.
+
+| Kayıt | Rol | Melbourne | Sürüm |
+|---|---|---|---|
+| BUILD | R3Core | 18.44.18 | ab64767 |
+| MEASURE | R3Tune | 19.04.16 | ab64767 |
+| ACCEPT | R3Proof | 19.05.16 | ab64767 |
+| CLOSE | R3Flow | 19.05.18 | ab64767 |
+
+İzole rapor 8/8, bağımsız davranış kontrolleri 1.174/1.174, kalıcılık 62/62. Aşama 2 görevinin üç parçası 19.05.19–22 arasında gönderildi ve eksiksiz doğrulandı. Bu aşamanın ürün sonucu henüz ölçülmedi.
+
+[Özet](closure.json) gerçek odanın karar, süre, Git ve kullanım verilerini içerir. Tüm yönlerde karşılıklı etiketleme görüldü. Bir etiket tek başına katkının niteliğini göstermez. Gönderici kimliklerini ve tartışmaları doğrulamak için özgün BAND kaydı gerekir. Özet, yarışma için gereken tam oturum indirmesinin yerini tutmaz.
+
+Kök dizindeki `python3 -B verify.py`, `stage-1` kopyasına [çalıştırma belgesini](RUN-ab64767.md) ve iki Core yamasını ekler. Git ağacı `489a5e3b3a60c5d2d2a484ca32d8dac1e4b85dff` ile eşleşmelidir. Ayrıca aynı sürümdeki dört kaydı, 12 yönlü ilişkiyi ve rapor sayaçlarını denetler.

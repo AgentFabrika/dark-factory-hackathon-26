@@ -215,9 +215,50 @@ def dev33():
     print("Dev 3.3 / 198 audited quarters, 8 HTTP loss matches, 3 isolated reports")
 
 
+def dev33_handoff():
+    folder = Path("experiments/bench/dev33")
+    record = json.loads((folder / "closure.json").read_text())
+    rev = "ab6476791b63845afca54f586fd635049d28f83d"
+    need(record["revision"] == rev and record["development_only"] is True and
+         len(record["owner_posts"]) == 2, "assisted development run only")
+    events = record["events"]
+    need([e["time"] for e in events] == sorted(e["time"] for e in events), "receipt order")
+    chain = [(e["event"], e["role"]) for e in events if e["revision"] == rev]
+    need(chain == [("BUILD", "R3Core"), ("MEASURE", "R3Tune"), ("ACCEPT", "R3Proof"),
+                   ("CLOSE", "R3Flow")], "dev33 handoff sequence")
+    need(record["missing_from_head"] == [events[0]["revision"]] and
+         events[0]["revision"].startswith("46381dc"), "known rewritten build")
+    need(any(e["event"] == "REJECT" and e["revision"].startswith("84b59e2") for e in events),
+         "missing rejection")
+    check_report(record["report"], 1, rev)
+    for name, count in (("probes", 1174), ("durability", 62)):
+        info = record[name]
+        need(info["passed"] == info["total"] == count and info["failed"] == 0, name)
+    roles = {role for _, role in chain}
+    edges = {(e["sender"], e["to"]) for e in record["directed_mentions"] if e["count"] > 0}
+    need(edges == {(a, b) for a in roles for b in roles if a != b}, "missing directed exchange")
+    need(set(record["opencode"]) == roles and record["spend"] is None, "usage coverage")
+    with TemporaryDirectory() as tmp:
+        dst = Path(tmp) / "stage-1"
+        shutil.copytree(folder / "stage-1", dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        shutil.copyfile(folder / "RUN-ab64767.md", dst / "RUN.md")
+        git = ["git", "-C", tmp, "-c", "core.hooksPath=/dev/null"]
+        for args in (["init", "-q"], ["add", "-f", "stage-1"]):
+            subprocess.run(git + args, check=True)
+        for name in ("8baf290.patch", "ab64767.patch"):
+            subprocess.run(git + ["apply", "--index", "--unidiff-zero", str((folder/name).resolve())],
+                           check=True)
+        tree = subprocess.check_output(git + ["write-tree", "--prefix=stage-1/"], text=True).strip()
+        need(tree == record["tree"] == "489a5e3b3a60c5d2d2a484ca32d8dac1e4b85dff", "dev33 tree")
+    start = datetime.fromisoformat(record["owner_posts"][0])
+    finish = datetime.fromisoformat(events[-1]["time"])
+    print("Dev 3.3 / assisted, verified stage 1 tree and evidence, elapsed", finish-start)
+
+
 if __name__ == "__main__":
     os.chdir(ROOT)
     reports()
     metrics()
     dev31()
     dev33()
+    dev33_handoff()

@@ -50,6 +50,8 @@ def main():
         not command("git", "ls-files", "stage-*", cwd=repo),
         "only a fresh rehearsal repository",
     )
+    starter = command("git", "rev-parse", "--verify", "HEAD", cwd=repo)
+    need(re.fullmatch(r"[a-f0-9]{40}", starter), "missing starter revision")
     ids = {}
     handles = {}
     for role, session in zip(ROLES, a.sessions):
@@ -102,7 +104,7 @@ def main():
     with (here / "dispatch.txt").open("x") as f:
         f.write("@" + handles["MLFlow"] + " " + task)
     with (here / "room.json").open("x") as f:
-        json.dump(dict(practice_reuse=a.practice_reuse, room=a.room, root=str(root), ids=ids, handles=handles, owner=owner, track=a.track, task_digest=digest(task)), f)
+        json.dump(dict(starter=starter, practice_reuse=a.practice_reuse, room=a.room, root=str(root), ids=ids, handles=handles, owner=owner, track=a.track, task_digest=digest(task)), f)
     print("Prepared the single rehearsal dispatch locally. Nothing sent.")
 
 

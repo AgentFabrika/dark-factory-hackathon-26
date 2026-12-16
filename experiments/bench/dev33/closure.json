@@ -1,0 +1,212 @@
+{
+  "revision": "ab6476791b63845afca54f586fd635049d28f83d",
+  "tree": "489a5e3b3a60c5d2d2a484ca32d8dac1e4b85dff",
+  "track": "exposure",
+  "development_only": true,
+  "owner_posts": [
+    "2026-12-16T16:06:17.980121+11:00",
+    "2026-12-16T18:12:07.831471+11:00"
+  ],
+  "events": [
+    {
+      "event": "BUILD",
+      "revision": "46381dc9009ea44ab1d4f3cbbd79180f754733d6",
+      "role": "R3Core",
+      "time": "2026-12-16T16:40:26.978945+11:00"
+    },
+    {
+      "event": "BUILD",
+      "revision": "84b59e2eb9cb42dfd6045a7203fab6f569871c0f",
+      "role": "R3Core",
+      "time": "2026-12-16T16:42:27.773577+11:00"
+    },
+    {
+      "event": "MEASURE",
+      "revision": "84b59e2eb9cb42dfd6045a7203fab6f569871c0f",
+      "role": "R3Tune",
+      "time": "2026-12-16T16:57:53.575508+11:00"
+    },
+    {
+      "event": "REJECT",
+      "revision": "84b59e2eb9cb42dfd6045a7203fab6f569871c0f",
+      "role": "R3Proof",
+      "time": "2026-12-16T17:21:33.130776+11:00"
+    },
+    {
+      "event": "BUILD",
+      "revision": "ab6476791b63845afca54f586fd635049d28f83d",
+      "role": "R3Core",
+      "time": "2026-12-16T18:44:18.462517+11:00"
+    },
+    {
+      "event": "MEASURE",
+      "revision": "ab6476791b63845afca54f586fd635049d28f83d",
+      "role": "R3Tune",
+      "time": "2026-12-16T19:04:16.309017+11:00"
+    },
+    {
+      "event": "ACCEPT",
+      "revision": "ab6476791b63845afca54f586fd635049d28f83d",
+      "role": "R3Proof",
+      "time": "2026-12-16T19:05:16.189036+11:00"
+    },
+    {
+      "event": "CLOSE",
+      "revision": "ab6476791b63845afca54f586fd635049d28f83d",
+      "role": "R3Flow",
+      "time": "2026-12-16T19:05:18.302743+11:00"
+    }
+  ],
+  "missing_from_head": [
+    "46381dc9009ea44ab1d4f3cbbd79180f754733d6"
+  ],
+  "report": {
+    "mode": "isolated",
+    "revision": "ab6476791b63845afca54f586fd635049d28f83d",
+    "claimed_stage": "1",
+    "track": "exposure",
+    "state": "completed",
+    "schema_version": 2,
+    "implementation_stage": "1",
+    "overshoot": null,
+    "share": 1.0,
+    "stages": {
+      "1": "pass"
+    },
+    "checks": {
+      "1": {
+        "collected": 8,
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0,
+        "economy": null,
+        "files": {
+          "stage_1/test_sample.py": {
+            "passed": 8,
+            "total": 8
+          }
+        }
+      }
+    },
+    "sha256": "60e42c23d488d945945056a9f1cacfd4d5248dc081144c93dfe31539bdeee385"
+  },
+  "probes": {
+    "passed": 1174,
+    "failed": 0,
+    "total": 1174,
+    "sha256": "fd38cdfce4138ec76a19d8b79489ea450e0a670579598f63beb2930fe8bc1e67"
+  },
+  "durability": {
+    "passed": 62,
+    "failed": 0,
+    "total": 62,
+    "sha256": "3026ab7fb4311c7193f792b23498f711ef41ee65ca2c972a5c3de060dadca11f"
+  },
+  "directed_mentions": [
+    {
+      "sender": "R3Core",
+      "to": "R3Flow",
+      "count": 3
+    },
+    {
+      "sender": "R3Core",
+      "to": "R3Proof",
+      "count": 3
+    },
+    {
+      "sender": "R3Core",
+      "to": "R3Tune",
+      "count": 10
+    },
+    {
+      "sender": "R3Flow",
+      "to": "R3Core",
+      "count": 5
+    },
+    {
+      "sender": "R3Flow",
+      "to": "R3Proof",
+      "count": 5
+    },
+    {
+      "sender": "R3Flow",
+      "to": "R3Tune",
+      "count": 6
+    },
+    {
+      "sender": "R3Proof",
+      "to": "R3Core",
+      "count": 3
+    },
+    {
+      "sender": "R3Proof",
+      "to": "R3Flow",
+      "count": 5
+    },
+    {
+      "sender": "R3Proof",
+      "to": "R3Tune",
+      "count": 4
+    },
+    {
+      "sender": "R3Tune",
+      "to": "R3Core",
+      "count": 11
+    },
+    {
+      "sender": "R3Tune",
+      "to": "R3Flow",
+      "count": 4
+    },
+    {
+      "sender": "R3Tune",
+      "to": "R3Proof",
+      "count": 2
+    }
+  ],
+  "git": {
+    "R3Core": {
+      "commits": 4,
+      "other_additions": 1966,
+      "test_additions": 359
+    },
+    "R3Tune": {
+      "commits": 2,
+      "other_additions": 291,
+      "test_additions": 234
+    }
+  },
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "opencode": {
+    "R3Flow": {
+      "completions": 45,
+      "tokens": 1877514,
+      "cache_read": 1732608,
+      "input": 130569
+    },
+    "R3Core": {
+      "completions": 161,
+      "tokens": 16369393,
+      "cache_read": 15444480,
+      "input": 760188
+    },
+    "R3Tune": {
+      "completions": 200,
+      "tokens": 17460444,
+      "cache_read": 16592768,
+      "input": 722859
+    },
+    "R3Proof": {
+      "completions": 122,
+      "tokens": 11962626,
+      "cache_read": 10989056,
+      "input": 738108
+    }
+  },
+  "spend": null
+}

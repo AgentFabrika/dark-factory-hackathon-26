@@ -294,3 +294,10 @@ class Transport(TestCase):
         self.assertEqual(len(self.rows),count+1)
         self.assertEqual(self.invoke(),"REPAIR")
         self.assertEqual(set(self.rows[-1]["mention_names"]),{self.cfg["ids"]["MLCore"]})
+
+    def test_integrated_handoff_requires_direct_delivery_to_all_peers(self):
+        self.invoke("--deliver")
+        self.as_role("MLCore","--post","BUILD","1","a"*40)
+        del self.rows[-1]["mention_names"][self.cfg["ids"]["MLProof"]]
+        with self.assertRaisesRegex(ValueError,"recipient"):
+            self.as_role("MLFlow","--deliver")

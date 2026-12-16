@@ -95,6 +95,8 @@ class Chain(unittest.TestCase):
                     '-c','core.hooksPath=/dev/null',*args,cwd=repo)
             git('init','-q')
             git('commit','--allow-empty','-qm','start')
+            cfg['starter']=git('rev-parse', 'HEAD')
+            (root/'room.json').write_text(json.dumps(cfg))
             add('owner',tag('MLFlow')+' '+task)
             briefs={n:f'fictional requirement {n} Δ\n'*280 for n in range(1,5)}
             for n,body in briefs.items():

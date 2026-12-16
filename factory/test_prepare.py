@@ -39,7 +39,7 @@ class Binding(TestCase):
 
     def command(self,*args,cwd=None):
         if args[0]=='git':
-            return ''
+            return 'f'*40 if args[1]=='rev-parse' else ''
         if args[1]=='whoami':
             return json.dumps({'id': self.owner})
         if args[1]=='room':
@@ -158,3 +158,73 @@ class LinearHistory(TestCase):
             self.assertNotEqual(git("update-ref","refs/heads/main","HEAD~1",check=False).returncode,0)
             git("commit","--allow-empty","-qm","repair")
             self.assertEqual(git("rev-parse","HEAD^").stdout.strip(),before)
+
+
+class Provenance(TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name)
+        self.git("init", "-q")
+        (self.repo/"mandates").mkdir()
+        (self.repo/"mandates"/"author.md").write_text("role")
+        self.start = self.commit()
+        (self.repo/"stage-1").mkdir()
+        self.product = self.repo/"stage-1"/"code"
+        self.product.write_text("original")
+        self.first = self.commit()
+
+    def git(self, *args):
+        return advance.command("git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                               "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+                               *args, cwd=self.repo)
+
+    def commit(self):
+        self.git("add", ".")
+        self.git("commit", "-qm", "test")
+        return self.git("rev-parse","HEAD")
+
+    def verify(self, n, head, events=()):
+        advance.check_lineage(self.repo, self.start, n, head, events)
+
+    def test_unreachable_build_is_caught_even_after_a_valid_repair(self):
+        self.git("reset","--soft",self.start)
+        self.product.write_text("different")
+        with self.assertRaisesRegex(ValueError, "history"):
+            self.verify(1, self.commit(), [("BUILD", 1, self.first)])
+
+    def test_earlier_stage_edit_cannot_be_hidden_by_reverting(self):
+        self.product.write_text("changed")
+        self.commit()
+        self.product.write_text("original")
+        (self.repo/"stage-2").mkdir()
+        (self.repo/"stage-2"/"code").write_text("next")
+        with self.assertRaisesRegex(ValueError, "protected"):
+            self.verify(2, self.commit(), [("CLOSE",1,self.first)])
+
+    def test_copy_followed_by_two_authors_and_repair(self):
+        shutil.copytree(self.repo/"stage-1", self.repo/"stage-2")
+        self.commit()
+        (self.repo/"stage-2"/"component").write_text("first")
+        build = self.commit()
+        (self.repo/"stage-2"/"component").write_text("fixed")
+        self.verify(2, self.commit(), [("BUILD",1,self.first), ("CLOSE",1,self.first),
+                    ("BUILD",2,build), ("REJECT",2,build)])
+
+    def test_committed_next_stage_then_removed(self):
+        folder=self.repo/"stage-2"
+        folder.mkdir()
+        (folder/"code").write_text("early")
+        self.commit()
+        (folder/"code").unlink()
+        with self.assertRaisesRegex(ValueError,"protected"):
+            self.verify(1,self.commit())
+
+    def test_no_mandate_drift_or_nested_links(self):
+        (self.repo/"stage-1"/"link").symlink_to("code")
+        with self.assertRaisesRegex(ValueError,"link"):
+            self.verify(1,self.commit())
+        (self.repo/"stage-1"/"link").unlink()
+        (self.repo/"mandates"/"author.md").write_text("changed")
+        with self.assertRaisesRegex(ValueError,"protected"):
+            self.verify(1,self.commit())

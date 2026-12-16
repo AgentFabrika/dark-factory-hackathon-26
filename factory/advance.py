@@ -126,6 +126,31 @@ def check_tree(repo, n, sha, frozen):
     )
 
 
+def check_lineage(repo, starter, n, head, events):
+    """Keep the Git trail behind each published build and every frozen stage."""
+    def git(*args):
+        return command("git", *args, cwd=repo)
+
+    start = starter
+    published = {starter}
+    for kind, i, revision in events:
+        if kind in ("BUILD", "CLOSE") and i <= n:
+            published.add(revision)
+        if kind == "CLOSE" and i == n - 1:
+            start = revision
+    try:
+        for revision in sorted(published - {head}):
+            git("merge-base", "--is-ancestor", revision, head)
+    except ValueError as exc:
+        raise ValueError("starter or published build missing from Git history") from exc
+    protected = ["mandates", *(f"stage-{j}" for j in range(1, 5) if j != n)]
+    need(not git("rev-list", "--full-history", "-1", start+".."+head, "--", *protected),
+         "a commit touched a protected path during this stage")
+    files = git("ls-tree", "-r", head, "--", f"stage-{n}").splitlines()
+    need(files and all(row.startswith(("100644 blob ", "100755 blob ")) for row in files),
+         "empty stage, symlink or nested repository link")
+
+
 def gate(repo, reports, n, sha, frozen, track="exposure"):
     check_tree(repo, n, sha, frozen)
     proof(reports, n, sha, track)
@@ -173,12 +198,10 @@ def index(messages, cfg):
             need(recipients == {ids[r] for r in ROLES[1:]}, "missing recipient")
             events.append((kind, int(match[1]), body))
         else:
-            if role != "MLFlow":
-                need(
-                    ids["MLFlow"] in recipients
-                    and bool(TAG.sub("", body.partition("\n")[2]).strip()),
-                    "missing evidence or addressee",
-                )
+            if kind != "STOP":
+                need(recipients == {ids[r] for r in ROLES if r != role},
+                     "missing or unexpected receipt recipient")
+                need(bool(TAG.sub("", body.partition("\n")[2]).strip()), "missing evidence")
             events.append((kind, int(match[2]), match[3]))
     need(
         len(humans) == 1 and humans[0]["sender_id"] not in by_id,
@@ -529,11 +552,17 @@ def main():
 
     def decide(messages):
         head = command("git", "rev-parse", "HEAD", cwd=repo)
+
+        def checked(n, revision, old):
+            gate(repo, reports, n, revision, old, track)
+            if cfg.get("starter"):
+                check_lineage(repo, cfg["starter"], n, revision, index(messages, cfg))
+
         action, body = next_step(
             cfg,
             messages,
             head,
-            lambda n, sha, old: gate(repo, reports, n, sha, old, track),
+            checked,
             lambda n: (spec / f"stage-{n}.md").read_text(),
             lambda n, sha: proof(reports, n, sha, track),
             verify_parts=a.verify_parts,
@@ -541,8 +570,10 @@ def main():
 
         if a.post:
             need(action == "VERIFIED", "incomplete or inactive assignment")
-            return receipt(cfg, index(messages, cfg), repo, reports,
-                           (kind, int(stage), revision), evidence)
+            events = index(messages, cfg)
+            if kind == "BUILD" and cfg.get("starter"):
+                check_lineage(repo, cfg["starter"], int(stage), head, events)
+            return receipt(cfg, events, repo, reports, (kind, int(stage), revision), evidence)
         if a.deliver and action in ("WAIT_AUTHORS", "WAIT_REVIEW", "REPAIR"):
             return correction(cfg, messages, head, action,
                               bool(a.watch) and time.monotonic() >= deadline)

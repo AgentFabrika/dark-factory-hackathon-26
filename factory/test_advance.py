@@ -60,10 +60,9 @@ class Replay(TestCase):
         self.add("MLFlow", body)
 
     def vote(self, kind, n=1, rev=None):
-        self.add(
-            a.AUTHORS[kind],
-            f"V3 {kind} {n} {rev or self.head}\n@[[{self.cfg['ids']['MLFlow']}]] evidence",
-        )
+        actor = a.AUTHORS[kind]
+        peers = a.recipients(self.cfg, tuple(r for r in a.ROLES if r != actor))
+        self.add(actor, f"V3 {kind} {n} {rev or self.head}\n{peers}\nevidence")
 
     def ready(self, n=1):
         for k in ("MEASURE", "BUILD", "ACCEPT"):

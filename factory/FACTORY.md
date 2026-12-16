@@ -1,6 +1,37 @@
-# Memory Leak · rehearsal v3.4 candidate
+# Memory Leak · development rehearsal 3.4
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
+
+## Division of work
+
+| Seat | Outcome | Evidence |
+|---|---|---|
+| MLFlow | Distribute one complete brief to all three peers. Resolve blockers. Open only the next authorized stage. | Numbered parts, one closure per accepted revision, or a documented stop |
+| MLCore | Agree the interface with MLTune, integrate both contributions and exercise the boundary. | Authored commits, assumptions, checks and a BUILD naming the clean revision |
+| MLTune | Own a distinct feature, prepare any baseline early and evaluate the integrated revision. Take a new responsibility when the carried component is stable. | Component handoff, authored changes, paired observations and limitations in MEASURE |
+| MLProof | Derive acceptance conditions before reading implementation. Test a separate checkout. | Independent report and a reasoned ACCEPT or a reproducible REJECT |
+
+Review and measurement start on the same BUILD. A real defect can go back immediately. A positive decision waits for the matching measurement. Stagger timing-sensitive loads on shared hardware. If changes are needed the authors add a new commit. Previous decisions never transfer to the new revision. One direct interface agreement is more useful than repeated acknowledgements. Do not manufacture disagreement or pad a contribution with cosmetic commits.
+
+The Flow tool checks distribution to the other three identities for every assignment, handoff, review and closure. The operator preflight records the starting commit. Fresh 3.4 runs check that it and every published BUILD remain ancestors of the integrated commit. The check examines intervening commits for changes to mandates and any other numbered stage, including an edit followed by a revert. It refuses tracked symlinks and nested Git repositories in the current stage. These checks do not attest to authorship or detect unrecorded work outside Git.
+
+## Measured development baseline
+
+The previous assisted run closed its first stage on 16 December 2026 after 2 h 59 min. The first rejection to the repaired BUILD took 82 min 45 s, including a human wake-up. The repaired BUILD to MEASURE took 19 min 58 s. Independent acceptance followed 60 s later and closure another 2 s later. That recovery interval motivated the one-time repair watch. The new trial must establish whether it works in a live room.
+
+| Previous role | Completed records with usage | Reported tokens | Cache reads included |
+|---|---:|---:|---:|
+| R3Flow | 45 | 1,877,514 | 1,732,608 |
+| R3Core | 161 | 16,369,393 | 15,444,480 |
+| R3Tune | 200 | 17,460,444 | 16,592,768 |
+| R3Proof | 122 | 11,962,626 | 10,989,056 |
+| Total | 528 | 47,669,977 | 44,758,912 |
+
+The provider was OpenCode Go with deepseek-v4.1-flash. Counts come from the four dedicated OpenCode stores for records created and last updated between the first owner task and the first closure, with a positive reported total. Cache reads are already included. Discarded gateway attempts and calls crossing the boundary may be missing. OpenCode reported zero in its cost field. Actual billed spend is unknown. For judged work retain the provider statement and report actual spend and coverage separately. Run the organizer's usage command as well, even though it omits OpenCode.
+
+[Development evidence](../experiments/bench/dev33/closure.json) records 4 retained commits from the integrating author and 2 from the component author. Their additions outside tests were 1,966 and 291 lines respectively. These counts flag a possible imbalance. They cannot measure effort or quality. The original room and unchanged official session export are required for an authorship audit.
+
+The separate 3.4 rehearsal started on 16 December at 19:06:12 Melbourne time with a new repository and empty provider state. Four previously parked development identities were bound to new launchers. Their earlier room bindings stayed dormant. This tests the factory in development. Use the strict preflight and fresh identities for a judged run.
 
 ## Recovery in 3.4
 
@@ -39,7 +70,7 @@ For development only, `prepare.py --practice-reuse` permits parked identities wh
 - BAND 0.6.3 can return permission events in a text query. Preflight permits only permission setup by one of the four verified seats in this room before dispatch. Existing work still blocks setup.
 - After the last numbered part, a recipient can run `python3 ../../factory/advance.py ../../factory/room.json --verify-parts N` from the result checkout. This uses the same assignment and receipt validation as the coordinator. It reads the room once, checks the registered sender, recipients, ordering and exact content, and never sends. Wait on `INCOMPLETE`. Treat any error or stage mismatch as unresolved. Only `VERIFIED` permits starting work. This avoids a second text generation of the entire specification.
 - Time one end-to-end sample before scheduling a series. Measure recurring overhead separately from decision quality. When measuring an objective, include a simple control alongside the required reference if they differ. An improvement over a weak reference can hide a regression against a simpler alternative. Choose on development cases and report the reserved panel once.
-- The live development room used the permission fix and its own four seat names. Recipient verification and the stronger comparison procedure are for the next fresh run. Do not replace mandates or templates mid-run.
+- The 3.3 development room used the permission fix and its own four seat names. The 3.4 room uses the new recipient and history checks. Do not replace mandates or templates mid-run.
 
 ## Exposure development replay
 
@@ -74,6 +105,8 @@ The room records the decisions. Git records the work. The isolated report record
 If a review arrives after the bounded wait, the reviewer mentions both MLFlow and MLCore. MLCore supplies a single independent freeze confirmation if a required transition is missing. On wake MLFlow re-reads the receipts. If no seat wakes after a total outage there is no background service to force a transition. No observer, outside model, manual hint or hidden prompt is used to continue the run.
 
 ## Local check
+
+The 68 local tests cover room delivery, recovery and revision checks. A separate replay checked all four original toy revisions and their cumulative isolated reports against the new Git checks. That replay exercises historical evidence and cannot demonstrate a new live four-stage completion.
 
 Run `python3 -B -m unittest -v` here using Linux, Python 3.11+ and Git. The tests use disposable Git history and a simulated BAND transport. test_chain.py launches the command as a new process with a local BAND stand-in on PATH. Four invented briefs, four Git trees, 12-message pages, three process failures after delivery, and a final replay exercise the handoff. The run must reconstruct every byte and issue exactly one closure for each revision. The exercise never runs the product or later official suites.
 
