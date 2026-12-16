@@ -55,7 +55,19 @@ class Model(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
-        for delta, reason in [({"role": "assistant", "content": "ok"}, None), ({}, "stop")]:
+        events = [({"role": "assistant", "content": "ok"}, None), ({}, "stop")]
+        if tools and self.server.calls:
+            outputs = [m['content'] for m in data['messages'] if m.get('role') == 'tool']
+            if outputs:
+                self.server.outputs = outputs
+            elif len(self.server.samples) == 1:
+                calls = [
+                    {"index": i, "id": f"call{i}", "type": "function",
+                     "function": {"name": name, "arguments": json.dumps(arg)}}
+                    for i, (name, arg) in enumerate(self.server.calls)
+                ]
+                events = [({"role": "assistant", "tool_calls": calls}, None), ({}, "tool_calls")]
+        for delta, reason in events:
             value = dict(
                 id="local",
                 object="chat.completion.chunk",
@@ -69,6 +81,14 @@ class Model(BaseHTTPRequestHandler):
 
 def sample(directory, server, guard):
     root = Path(directory)
+    f = root / "starfield-buildathon-2026/challenges/exposure/test/stage_1/test_sample.py"
+    f.parent.mkdir(parents=True)
+    f.write_text("dummy-opaque-sentinel")
+    server.calls = [
+        ("read", {"filePath": str(f)}),
+        ("bash", {"description": "Read synthetic sample", "command": "cat " + str(f)}),
+    ]
+    server.outputs = []
     (root / "band-work").mkdir()
     (root / "state" / "mlproof").mkdir(parents=True)
     (root / "factory").mkdir()
@@ -76,7 +96,9 @@ def sample(directory, server, guard):
     seat = "opencode"
     if guard:
         shutil.copy(Path(__file__).with_name("launch"), root / "launch")
-        seat = str(root / "mlflow")
+        # Use the one role with filesystem access to the official runner.
+        # A denial here must come from the tool configuration.
+        seat = str(root / "mlproof")
         os.symlink("launch", seat)
     url = f"http://127.0.0.1:{server.server_port}/v1"
     config = {
@@ -153,6 +175,14 @@ def sample(directory, server, guard):
             )
             if reply.get("stopReason") != "end_turn" or not server.samples:
                 raise RuntimeError("no complete synthetic model call")
+            if len(server.outputs) != 2:
+                raise RuntimeError("expected a result for each synthetic file request")
+            for result in map(str, server.outputs):
+                if guard:
+                    if "dummy-opaque-sentinel" in result or "rule which prevents" not in result:
+                        raise RuntimeError("expected an OpenCode policy denial")
+                elif "dummy-opaque-sentinel" not in result:
+                    raise RuntimeError("baseline could not read synthetic data")
             return set.union(*server.samples)
         finally:
             timer.cancel()
@@ -189,7 +219,7 @@ if __name__ == "__main__":
             ):
                 raise SystemExit(f"unexpected ACP tools {sorted(baseline)} -> {sorted(actual)}")
             print(
-                "Sandbox ACP passed. Removed",
+                "Sandbox ACP passed. Direct read and shell sample probes blocked. Removed",
                 sorted(baseline - actual),
                 "kept",
                 len(actual),

@@ -34,6 +34,20 @@ if isinstance(permissions, str):
 for tool in ("question", "jam-runtime_AskUserQuestion"):
     permissions.pop(tool, None)
     permissions[tool] = "deny"
+# Reject direct sample lookups through OpenCode, including reviewer tools.
+# The official harness still reads the files internally to hash the suite.
+for tool in ("read", "bash"):
+    rules = permissions.get(tool, {})
+    if isinstance(rules, str):
+        rules = {"*": rules}
+    if not isinstance(rules, dict):
+        raise ValueError(f"unexpected {tool} permission")
+    permissions.pop(tool, None)
+    permissions[tool] = dict(rules)
+    for pattern in ("*test_sample.py*", "*challenges/*/test/stage_*",
+                    "*challenges/*/test/fixtures.py*", "*challenges/*/test/conftest.py*"):
+        permissions[tool].pop(pattern, None)
+        permissions[tool][pattern] = "deny"
 os.environ["OPENCODE_CONFIG_CONTENT"] = json.dumps(config)
 lib = c.CDLL(None, use_errno=True)
 
@@ -72,10 +86,27 @@ for d in (
     "/run",
     "/home/lab/.cache/ms-playwright",
     root / "factory",
-    root / "starfield-buildathon-2026",
     root / "launch",
 ):
     allow(d, 13 if Path(d).is_dir() else 5)
+kickoff = root / "starfield-buildathon-2026"
+if name == "mlproof":
+    # The unmodified harness computes suite_digest in its calling process.
+    allow(kickoff, 13)
+else:
+    # READ_DIR on the parent alone grants no file reads. Avoid granting
+    # READ_FILE on any ancestor of the samples, including the Git object store.
+    allow(kickoff, 8)
+    for item in (".venv", "harness", "docs"):
+        allow(kickoff / item, 13)
+    for item in ("README.md", "LICENSE", "kickoff-manifest.json"):
+        allow(kickoff / item, 4)
+    for track in ("exposure", "toy"):
+        challenge = kickoff / "challenges" / track
+        allow(challenge / "spec", 13)
+        for module in ("world_1", "world_2", "world_3", "world_4", "held"):
+            allow(challenge / "test" / (module + ".py"), 4)
+
 for d in ("/dev", state, root / "band-work"):
     allow(d, mask.value)
 # BAND accepts absolute body files in /tmp. Disallow directory listing, use TMPDIR for normal scratch.
@@ -105,6 +136,29 @@ if sys.argv[1:] == ["--test"]:
         else:
             os.close(fd)
             raise SystemExit("read-only file writable")
+    # Check a child as well as the launcher. Probe access without printing
+    # fixture data. A broader ancestor grant would make this test fail.
+    if name != "mlproof":
+        samples = kickoff / "challenges" / "exposure" / "test"
+        for item in ("fixtures.py", "conftest.py", *(f"stage_{i}/test_sample.py" for i in range(1, 5))):
+            try:
+                with (samples / item).open("rb"):
+                    raise SystemExit(f"unexpected sample access: {item}")
+            except PermissionError:
+                pass
+        subprocess.run(
+            [".venv/bin/python", "-B", "-c",
+             "import sys; sys.path.insert(0, 'challenges/exposure/test'); import world_1, held"],
+            cwd=kickoff, check=True,
+        )
+        print("sample reads denied, simulator imports passed", flush=True)
+    else:
+        subprocess.run(
+            [".venv/bin/python", "-B", "-c",
+             "from harness.provenance import suite_digest; "
+             "print('reviewer stage 1 digest', suite_digest('exposure', ['1']))"],
+            cwd=kickoff, check=True,
+        )
     import tempfile
 
     with tempfile.NamedTemporaryFile(dir="/tmp", mode="w") as tmp:

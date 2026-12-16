@@ -23,7 +23,11 @@ A separate [second-stage replay](../experiments/bench/dev33/stage2/README.md) fo
 
 ## What the evaluator can see
 
-The organizer publishes a small sample suite and a simulator. Earlier development seats opened some sample files directly. Those runs were not blind. The new dispatch permits running the checks and reading their failure logs while directing seats to derive behavior from the specification. This is an instruction, not filesystem isolation. The judges keep their remaining checks and evaluation scenarios private.
+The organizer publishes a simulator and sample checks. Earlier development seats opened some samples directly. See the [historical evidence](../runs/traces/README.md). Keep that archive outside every agent workspace.
+
+For a fresh 3.6 rehearsal, only MLProof invokes the published suite. The [guest launcher](../infra/vm/launch) gives MLFlow, MLCore and MLTune read access to the specifications, simulator modules and toolchain while withholding sample and fixture file contents. MLProof needs access because the original harness hashes test files in its calling process. OpenCode rules deny direct sample paths through the read and shell tools for all four roles. Use the aggregate report and reproduce failures independently from the specification. Do not relay sample inputs or raw failure logs into the room.
+
+The launcher checks ordinary filesystem reads for the three restricted roles. The [synthetic ACP probe](../infra/vm/probe.py) exercises both direct file and shell requests with a fake sample under the reviewer role. These checks reduce accidental exposure. They cannot prove complete blindness. The reviewer process can still read the files, and a shared Docker daemon, worktree, logs and network are outside this protection. Scope material to the current stage by procedure. The filesystem rules do not enforce stage order. These changes apply to new OpenCode launches, not existing rooms or other runtimes.
 
 During development, stage 3 of room 3.3 closed with timings and passing audits but without a paired loss comparison. For the next rehearsal, the measuring author selects fresh inputs after the integrated revision is fixed. The reviewer asks for any missing paired results. Reusing the same simulator still limits conclusions about unfamiliar workloads. Test this handoff in a fresh room before claiming it worked.
 
