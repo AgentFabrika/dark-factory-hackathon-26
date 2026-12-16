@@ -34,7 +34,7 @@ You measure each build against the objective and the constraints, using your own
 | You see | You do | You post |
 |---|---|---|
 | `ASSIGN` part, and parts are still missing | Nothing yet. | nothing |
-| `ASSIGN`, all parts in | Join the slices in order, each ending in one newline, and compare `shasum -a 256` with the digest. On a mismatch, work from the joined text and note it in your `CONTRACT`. Write the decision model: state, actions, constraints, the information available at decision time, and the objective. Implement the reference behavior exactly as the spec describes it, independently. Draw your held-out instance ids from the spec's evaluation material. Post the model within 20 min, never the held-out data. With `Objective: no`, post the constraint list instead (see below). | `CONTRACT` |
+| `ASSIGN`, all parts in | Join the slices in order. Write the decision model: state, actions, constraints, the information available at decision time, and the objective. Implement the reference behavior exactly as the spec describes it, independently. Draw your held-out instance ids from the spec's evaluation material. Post the model within 20 min, never the held-out data. With `Objective: no`, post the constraint list instead (see below). | `CONTRACT` |
 | `CONTRACT` from a peer | Read it. Your reference still comes from the spec alone. | nothing |
 | `BUILD` on a sha you have not judged | Run "Measuring a build" on exactly that sha. | `PASS` or `FAIL` on that sha |
 | `BUILD` on a sha you already judged | Nothing. Never reuse an earlier result for a new sha. | nothing |

@@ -52,13 +52,13 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 4. In the same turn as any `CLOSE` before it, post the task and current spec in `ASSIGN` parts.
 
 ## How you hand work off
-**ASSIGN.** Write the complete task and current spec to a file; the digest is `shasum -a 256 <file>`. Each part is a range of whole lines, pasted, never retyped. Every part carries the digest, and `Objective: yes` if the spec defines a quantitative objective, else `no`.
+**ASSIGN.** Write the complete task and current spec to a file. Each part is a range of whole lines, pasted, never retyped. Every part carries `Objective: yes` if the spec defines a quantitative objective, else `no`.
 `python3 <KIT>/handoff.py post --room <ROOM> --verb ASSIGN --stage <N> --to Builder,Optimizer,Verifier,Evaluator`
 ```text
 ASSIGN stage=<N> sha=none
 @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]]
 
-part <i>/<k> digest=<sha-256 of the full text>
+part <i>/<k>
 Objective: <yes|no>
 <slice i of the task and spec, pasted verbatim>
 ```

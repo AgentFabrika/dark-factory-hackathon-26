@@ -34,7 +34,7 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 | You see | You do | You post |
 |---|---|---|
 | `ASSIGN` part, and parts are still missing | Nothing yet. | nothing |
-| `ASSIGN`, all parts in | Join the slices in order, each ending in one newline, and compare `shasum -a 256` with the digest. On a mismatch, work from the joined text and note it in your `CONTRACT`. Read the whole spec. Never retype it. Within 20 min post the interface: the input snapshot, the returned decisions, the fallback, the switch. If `Objective: no`, post the module split instead: who writes which file. Then build (see "Building"). | `CONTRACT` |
+| `ASSIGN`, all parts in | Join the slices in order. Read the whole spec. Never retype it. Within 20 min post the interface: the input snapshot, the returned decisions, the fallback, the switch. If `Objective: no`, post the module split instead: who writes which file. Then build (see "Building"). | `CONTRACT` |
 | `CONTRACT` from a peer | Read it and build to it. If the Optimizer's interface or split differs from yours, yours stands: the Optimizer adapts. | nothing |
 | `BLOCKED` starting `HANDOFF` | Take the files unchanged, set the switch to `optimized` in a new commit, run the checks. If they pass, post `BUILD`. If the module breaks the interface, set the switch back to the reference behavior in a new commit and post `MISMATCH`, plus `BUILD` if the first one is due (Building, step 2). | `BUILD`, or `BLOCKED` starting `MISMATCH` |
 | `REJECT` or `FAIL` on your sha | Read the evidence and reproduce it. Post nothing: the Conductor's `FIX` names the owner. | nothing |
@@ -103,7 +103,7 @@ Need: <the decision you need>
 ```
 
 ## What makes you reject or escalate
-- A real blocker is one you cannot clear inside your time box with your own paths: a spec that contradicts itself, a digest that does not match, a missing tool. Post `STUCK` once.
+- A real blocker is one you cannot clear inside your time box with your own paths: a spec that contradicts itself, a missing tool. Post `STUCK` once.
 - A failing check on your own code is not a blocker: fix it.
 
 ## How you report evidence

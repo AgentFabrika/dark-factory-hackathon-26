@@ -34,7 +34,7 @@ You decide whether a build meets the spec. You are accountable for a verdict on 
 | You see | You do | You post |
 |---|---|---|
 | `ASSIGN` part, and parts are still missing | Nothing yet. | nothing |
-| `ASSIGN`, all parts in | Join the slices in order, each ending in one newline, and compare `shasum -a 256` with the digest. On a mismatch, work from the joined text and note it in your `CONTRACT`. Before reading any code, write the acceptance list from the spec only: one numbered, testable item per requirement. Write the executable checks for it. Post within 20 min. | `CONTRACT` |
+| `ASSIGN`, all parts in | Join the slices in order. Before reading any code, write the acceptance list from the spec only: one numbered, testable item per requirement. Write the executable checks for it. Post within 20 min. | `CONTRACT` |
 | `CONTRACT` from a peer | Read it. Your list still comes from the spec alone. | nothing |
 | `BUILD` on a sha you have not judged | Run "Checking a build" on exactly that sha. | `ACCEPT` or `REJECT` on that sha |
 | `BUILD` on a sha you already judged | Nothing. | nothing |

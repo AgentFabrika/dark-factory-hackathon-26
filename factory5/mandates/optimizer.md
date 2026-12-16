@@ -34,7 +34,7 @@ You improve the decision policy and hand it to the Builder as a committed module
 | You see | You do | You post |
 |---|---|---|
 | `ASSIGN` part, and parts are still missing | Nothing yet. | nothing |
-| `ASSIGN`, all parts in | Join the slices in order, each ending in one newline, and compare `shasum -a 256` with the digest. On a mismatch, work from the joined text and note it in your `CONTRACT`. Read the spec. Within 20 min post the interface you will implement: the input snapshot, the returned decisions, the fallback. If the Builder's `CONTRACT` is in, start work (below). Else end your turn. | `CONTRACT` |
+| `ASSIGN`, all parts in | Join the slices in order. Read the spec. Within 20 min post the interface you will implement: the input snapshot, the returned decisions, the fallback. If the Builder's `CONTRACT` is in, start work (below). Else end your turn. | `CONTRACT` |
 | `CONTRACT` from the Builder | Adopt its interface and file split. Start work (below) if you have not. Hand off by 45 min after your `CONTRACT`. | later `BLOCKED` starting `HANDOFF` |
 | `CONTRACT` from the Verifier or the Evaluator | Read it. | nothing |
 | `BLOCKED` starting `MISMATCH` | Reproduce the failing command. Fix the module with a new commit, never an amend. | `BLOCKED` starting `HANDOFF` on the new sha |
