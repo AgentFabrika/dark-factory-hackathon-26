@@ -69,4 +69,8 @@ For the others: what counts as a real blocker.>
 4. A verb appears in a `handoff.py post --verb` line only in a mandate whose seat may post it. The role map comes from `handoff.py`, not a second copy.
 5. Every `BLOCKED` evidence prefix that one mandate sends `--to <Seat>` (`FIX`, `HANDOFF`, `DECISION`, `NUDGED`) has a row in that seat's table.
 6. No track vocabulary and no banned words (unchanged).
-7. A soft ceiling of 1,500 words per mandate. This is a bloat alarm, not a design target.
+7. A ceiling of 1,800 words per mandate. This is a bloat alarm, not a design target.
+   - Never drop a reviewed rule to fit under it.
+   - When a mandate nears the ceiling, cut repetition first.
+   - If it still does not fit, raise the ceiling and record the reason in the commit.
+   - History: at 1,500, a reviewed Conductor safety rule was cut to fit. That is the same failure that retired the 700-word cap (#11).
