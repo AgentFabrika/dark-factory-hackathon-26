@@ -7,9 +7,13 @@
 ;   SEAT       this seat's private folder name
 ;   STATE      this seat's OpenCode state, temp and cache (read-write)
 ;   OPENCODE   the folder holding the OpenCode binary (read-only)
-;   DOCKER     the Docker CLI folder (~/.docker), or a missing path to deny Docker
+;   DOCKER     the Docker CLI folder (~/.docker), or a missing path (the default)
+;              that leaves Docker denied
 ; Deny by default: anything not allowed below (other apps over Mach/XPC,
-; AppleEvents, the pasteboard, the keychain, launchd jobs) is refused.
+; AppleEvents, the pasteboard, the keychain, launchd jobs, user preferences)
+; is refused. Known gap: sysctl-read lets a seat read the arguments and
+; environment of every process the operator runs (KERN_PROCARGS2); Seatbelt
+; cannot narrow that, so the operator runs no token-holding process meanwhile.
 (deny default)
 
 ; processes: run programs, but signal and inspect only this sandbox
@@ -22,15 +26,12 @@
 (allow pseudo-tty)
 (allow file-ioctl (literal "/dev/dtracehelper"))
 (allow iokit-open (iokit-registry-entry-class "RootDomainUserClient"))
-(allow user-preference-read)
 
 ; Mach services a CLI process needs: logging, name/user lookup, DNS,
-; certificate trust, preferences. Nothing that can act for the user.
+; certificate trust. Nothing that can act for the user.
 (allow mach-lookup
   (global-name "com.apple.analyticsd")
   (global-name "com.apple.bsd.dirhelper")
-  (global-name "com.apple.cfprefsd.agent")
-  (global-name "com.apple.cfprefsd.daemon")
   (global-name "com.apple.diagnosticd")
   (global-name "com.apple.logd")
   (global-name "com.apple.logd.events")
@@ -78,34 +79,40 @@
   (literal "/dev/zero")
   (literal "/dev/tty")
   (literal "/dev/dtracehelper")
-  (regex #"^/dev/ttys[0-9]+$")
   (literal "/dev/ptmx")
   (subpath (param "STATE")))
+; the operator's terminals (every /dev/ttys*): no reading keystrokes, no typing
+(deny file-read-data file-write-data (regex #"^/dev/ttys"))
 (allow file-read-data file-read-xattr file-write*
   (subpath (string-append (param "WORKSPACE") "/band-work")))
-; another seat's private folder: neither readable nor writable
+; another seat's private folder: neither readable nor writable. The private
+; folder itself is read-only (no rename, no swapping a seat's folder).
 (deny file-read-data file-read-xattr file-write*
   (subpath (string-append (param "WORKSPACE") "/band-work/private")))
+(allow file-read-data file-read-xattr
+  (literal (string-append (param "WORKSPACE") "/band-work/private")))
 (allow file-read-data file-read-xattr file-write*
-  (literal (string-append (param "WORKSPACE") "/band-work/private"))
   (subpath (string-append (param "WORKSPACE") "/band-work/private/" (param "SEAT"))))
-; the /usr/bin developer-tool shims (git) keep a lookup cache in the user temp folder
+; the /usr/bin developer-tool shims (git) read a lookup cache in the user temp folder
+(allow file-read-data file-read-xattr
+  (regex #"^/private/var/folders/[^/]+/[^/]+/T/xcrun_db$"))
+; Band takes message bodies from files directly in /tmp: regular files there,
+; no listing, no folders, no sockets
 (allow file-read-data file-read-xattr file-write*
-  (regex #"^/private/var/folders/[^/]+/[^/]+/T/xcrun_db"))
-; Band takes message bodies from files directly in /tmp: those files, no listing
-(allow file-read-data file-read-xattr file-write* (regex #"^/private/tmp/[^/]+$"))
+  (require-all (regex #"^/private/tmp/[^/]+$") (vnode-type REGULAR-FILE)))
+(allow file-write-create
+  (require-all (regex #"^/private/tmp/[^/]+$") (vnode-type REGULAR-FILE)))
 
-; network: outbound open (the model API); no listening beyond loopback
+; network: outbound open (the model API, and any loopback service the operator
+; runs). Listening is NOT confined: tested on macOS 26, a seat binds a port on
+; any interface (0.0.0.0 too) and accepts connections, the localhost filter
+; below notwithstanding. The macOS firewall, not this profile, guards inbound.
 (allow system-socket)
 (allow network-outbound)
 (allow network-bind network-inbound (local ip "localhost:*"))
-; Unix sockets in the home folder, /tmp and /var/run are refused (the ssh
-; agent, gpg), except the Band daemon, the seat's own state and Docker below.
-(deny network-outbound
-  (remote unix-socket (subpath "/Users"))
-  (remote unix-socket (subpath "/private/tmp"))
-  (remote unix-socket (subpath "/private/var/run"))
-  (remote unix-socket (subpath "/private/var/folders")))
+; Unix sockets: all refused (the ssh agent, gpg, other daemons) except the Band
+; daemon, the seat's own state, DNS and, when on, Docker below.
+(deny network-outbound (remote unix-socket))
 (allow network-outbound
   (remote unix-socket (path-literal (string-append (param "HOME") "/.jam/jam.sock")))
   (remote unix-socket (subpath (param "STATE")))
@@ -113,7 +120,7 @@
 
 ; Docker (the harness's isolated mode): the CLI's config, contexts, plugins and
 ; build state, and the daemon socket. DOCKER is a path that does not exist when
-; the launcher runs with FACTORY5_NO_DOCKER=1, which leaves all of this denied.
+; the launcher runs without --docker (the default), which leaves all of this denied.
 (allow file-read-data file-read-xattr
   (literal (string-append (param "DOCKER") "/config.json"))
   (subpath (string-append (param "DOCKER") "/contexts"))

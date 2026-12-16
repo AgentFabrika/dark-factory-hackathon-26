@@ -31,6 +31,7 @@ class SandboxTest(unittest.TestCase):
         for seat in ("builder", "verifier"):
             (self.ws / "band-work" / "private" / seat).mkdir(parents=True)
         (self.ws / "band-work" / "private" / "verifier" / "held.txt").write_text("held\n")
+        self.root = root
         self.kick = root / "kickoff"
         self.kick.mkdir()
         (self.kick / "spec.md").write_text("spec\n")
@@ -70,6 +71,66 @@ class SandboxTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertEqual(r.stdout, "")
 
+    def test_launcher_refuses_symlinks(self):
+        private = self.ws / "band-work" / "private"
+        (private / "builder").rmdir()
+        (private / "builder").symlink_to(self.outside)
+        r = self.seat("-c", "true", FACTORY5_OPENCODE="/bin/sh")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("refusing symlink", r.stderr)
+        self.assertEqual(list(self.outside.iterdir()), [])  # nothing created through the link
+        # a symlinked private folder (pointing at a copy) is refused too
+        (private / "builder").unlink()
+        shutil.move(str(private), str(self.outside / "p"))
+        private.symlink_to(self.outside / "p")
+        r = self.seat("-c", "true", FACTORY5_OPENCODE="/bin/sh")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("refusing symlink", r.stderr)
+
+    def test_launcher_refuses_wide_kickoff(self):
+        for ro in (HOME, HOME.parent, HOME / "Library", HOME / "Library" / "Caches",
+                   HOME / ".ssh", self.root / "missing"):
+            r = subprocess.run(["sh", str(SEAT), "builder", str(self.ws), str(ro), "-c", "true"],
+                               capture_output=True, text=True,
+                               env=self.env(FACTORY5_OPENCODE="/bin/sh"))
+            self.assertEqual(r.returncode, 2, ro)
+            self.assertIn("seat:", r.stderr, ro)
+
+    def test_launcher_needs_home(self):
+        r = subprocess.run(["/bin/sh", str(SEAT), "builder", str(self.ws), str(self.kick), "-c", "true"],
+                           capture_output=True, text=True, env={"FACTORY5_OPENCODE": "/bin/sh"})
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("HOME is not set", r.stderr)
+
+    def test_clean_environment(self):
+        hostile = f".:{self.outside}::/usr/bin:/bin"
+        r = self.seat(FACTORY5_OPENCODE="/usr/bin/env", PATH=hostile,
+                      FACTORY5_CANARY_TOKEN="x", JAM_PROBE="kept", LANG="C")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        names = {line.split("=", 1)[0] for line in r.stdout.splitlines() if "=" in line}
+        self.assertNotIn("FACTORY5_CANARY_TOKEN", names)
+        self.assertIn("JAM_PROBE=kept", r.stdout.splitlines())
+        path = next(l for l in r.stdout.splitlines() if l.startswith("PATH=")).split("=", 1)[1]
+        parts = path.split(":")
+        self.assertNotIn(".", parts)
+        self.assertNotIn("", parts)
+        self.assertNotIn(str(self.outside), parts)
+        self.assertIn(str(HOME / ".local" / "bin"), parts)
+        self.assertLessEqual(names, {"HOME", "USER", "LANG", "PATH", "TMPDIR", "TMP", "TEMP",
+                                     "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME",
+                                     "XDG_CACHE_HOME", "PYTHONDONTWRITEBYTECODE",
+                                     "OPENCODE_DISABLE_AUTOUPDATE", "OPENCODE_DISABLE_CLAUDE_CODE",
+                                     "OPENCODE_DISABLE_FILEWATCHER", "OPENCODE_CONFIG_CONTENT",
+                                     "JAM_PROBE", "__CF_USER_TEXT_ENCODING"})
+
+    def test_question_tool_denied_in_config(self):
+        r = self.seat(FACTORY5_OPENCODE="/usr/bin/env")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("OPENCODE_CONFIG_CONTENT="))
+        conf = json.loads(line.split("=", 1)[1])
+        self.assertEqual(conf["permission"]["question"], "deny")
+        self.assertEqual(conf["permission"]["external_directory"], "allow")
+
     def test_state_is_private_per_seat(self):
         out = self.allowed('printf "%s %s" "$XDG_DATA_HOME" "$TMPDIR"')
         state = self.ws / "band-work" / "private" / "builder" / ".seat"
@@ -105,36 +166,49 @@ class SandboxTest(unittest.TestCase):
             self.skipTest("Band daemon not reachable outside the sandbox either")
         self.assertIn("daemon reachable", self.allowed("band doctor"))
 
-    def test_docker_allowed_by_default_and_denied_on_request(self):
+    def test_docker_denied_by_default_and_allowed_on_request(self):
         sock = HOME / ".docker" / "run" / "docker.sock"
         if not sock.exists():
             self.skipTest("no Docker Desktop socket")
         probe = ("/usr/bin/python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX);"
                  f" s.connect(sys.argv[1]); print(\"connected\")' {sock}")
-        self.assertIn("connected", self.allowed(probe))
-        self.denied(probe, FACTORY5_NO_DOCKER="1")
-        r = subprocess.run(["sh", str(SEAT), "--no-docker", "builder", str(self.ws), str(self.kick),
+        self.denied(probe)
+        self.denied(probe, FACTORY5_DOCKER="1", FACTORY5_NO_DOCKER="1")
+        self.assertIn("connected", self.allowed(probe, FACTORY5_DOCKER="1"))
+        r = subprocess.run(["sh", str(SEAT), "--docker", "builder", str(self.ws), str(self.kick),
                             "-c", probe], capture_output=True, text=True,
                            env=self.env(FACTORY5_OPENCODE="/bin/sh"))
+        self.assertIn("connected", r.stdout, r.stderr)
+        r = subprocess.run(["sh", str(SEAT), "--no-docker", "builder", str(self.ws), str(self.kick),
+                            "-c", probe], capture_output=True, text=True,
+                           env=self.env(FACTORY5_OPENCODE="/bin/sh", FACTORY5_DOCKER="1"))
         self.assertIn(DENIED, r.stderr)
         if shutil.which("docker", path=PATH):
-            r = subprocess.run(["docker", "ps", "-q"], capture_output=True, env=self.env())
+            r = subprocess.run(["docker", "version"], capture_output=True, env=self.env())
             if r.returncode == 0:
-                self.allowed("docker version && docker ps -q")
+                self.assertNotEqual(self.sh("docker version").returncode, 0)
+                self.allowed("docker version", FACTORY5_DOCKER="1")
 
     # denied
 
     def test_personal_files_unreadable(self):
-        for d in (".ssh", ".aws", ".gnupg", ".config/gh", "Library/Keychains", "Documents",
-                  "Desktop", "Downloads", "Library/Application Support"):
+        # no Documents/Desktop/Downloads probes: they raise macOS permission prompts
+        checked, absent = [], []
+        for d in (".ssh", ".aws", ".gnupg", ".config/gh", "Library/Keychains",
+                  "Library/Application Support", ".local/share/opencode", ".jam"):
             if (HOME / d).is_dir():
                 self.denied(f'ls "{HOME / d}"')
-        hist = [HOME / f for f in (".zsh_history", ".bash_history") if (HOME / f).exists()]
-        for f in hist:
-            self.denied(f'cat "{f}" > /dev/null')
-        # the operator's own OpenCode state (credential, every past session)
-        if (HOME / ".local" / "share" / "opencode").is_dir():
-            self.denied(f'ls "{HOME}/.local/share/opencode"')
+                checked.append(d)
+            else:
+                absent.append(d)
+        for f in (".zsh_history", ".bash_history", ".gitconfig.local"):
+            if (HOME / f).is_file():
+                self.denied(f'cat "{HOME / f}" > /dev/null')
+                checked.append(f)
+        if absent:
+            print(f"\n  personal folders absent, not probed: {', '.join(absent)}", file=sys.stderr)
+        self.assertTrue(checked, "no personal folder existed to probe")
+        self.assertIn("Library/Keychains", checked)  # every Mac account has it
         self.denied(f'ls "{KIT.parent}"')  # the rest of the repository
 
     def test_writes_outside_workspace_denied(self):
@@ -152,7 +226,48 @@ class SandboxTest(unittest.TestCase):
     def test_other_seat_private_folder_denied(self):
         self.denied(f"cat {self.ws}/band-work/private/verifier/held.txt")
         self.denied(f"echo x > {self.ws}/band-work/private/verifier/new")
+        private = self.ws / "band-work" / "private"
+        self.denied(f"mv {private} {private.parent}/privx")
+        self.assertTrue((private / "verifier" / "held.txt").exists())
+        self.denied(f"mv {private}/verifier {private}/x")
+        self.denied(f"mkdir {private}/other")
+        self.assertIn("verifier", self.allowed(f"ls {private}"))
+
+    def test_tmp_files_only(self):
         self.denied("ls /tmp")
+        d = Path(f"/tmp/factory5-dir-{os.getpid()}")
+        d.mkdir()
+        self.addCleanup(shutil.rmtree, d, True)
+        (d / "f").write_text("x\n")
+        self.denied(f"ls {d}")
+        self.denied(f"cat {d}/f")
+        self.denied(f"mkdir /tmp/factory5-mk-{os.getpid()}")
+        self.assertFalse(Path(f"/tmp/factory5-mk-{os.getpid()}").exists())
+
+    def test_terminals_denied(self):
+        ttys = sorted(str(p) for p in Path("/dev").glob("ttys*"))
+        probe = ("/usr/bin/python3 -c 'import os,sys; os.close(os.open(sys.argv[1],"
+                 " os.O_RDONLY|os.O_NONBLOCK|os.O_NOCTTY))' ")
+        mine = [t for t in ttys if subprocess.run(["sh", "-c", probe + t]).returncode == 0]
+        if not mine:
+            self.skipTest("no /dev/ttys* this user can open")
+        self.denied(probe + mine[0])
+        self.denied(f"echo x > {mine[0]}")
+
+    def test_preferences_denied(self):
+        if subprocess.run(["defaults", "read", "com.apple.finder"], capture_output=True).returncode:
+            self.skipTest("Finder preferences unreadable outside the sandbox too")
+        r = self.sh("defaults read com.apple.finder > /dev/null")
+        self.assertNotEqual(r.returncode, 0, "Finder preferences readable")
+
+    def test_xcrun_cache_not_writable(self):
+        tmpdir = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True,
+                                text=True, check=True).stdout.strip()
+        probe = Path(tmpdir).resolve() / "xcrun_db-probe"
+        self.addCleanup(lambda: probe.unlink(missing_ok=True))
+        r = self.sh(f'echo x > "{probe}"')
+        self.assertFalse(probe.exists(), "wrote next to xcrun_db")
+        self.assertIn(DENIED, r.stderr)
 
     def test_no_escape_through_other_processes(self):
         # a launchd job would run outside the sandbox
@@ -162,11 +277,8 @@ class SandboxTest(unittest.TestCase):
             subprocess.run(["launchctl", "remove", label])
             self.fail("submitted a launchd job")
         self.assertNotEqual(r.returncode, 0)
-        # AppleEvents (another app acting for the seat) and the pasteboard
-        r = self.sh("osascript -e 'tell application \"Finder\" to count windows'")
-        self.assertNotEqual(r.returncode, 0, r.stdout)
-        if subprocess.run(["pbpaste"], capture_output=True).stdout:
-            self.assertTrue(self.sh("pbpaste").stdout == "", "pasteboard readable")
+        # AppleEvents and the pasteboard are not probed here: the probes raise
+        # macOS permission prompts; the profile grants no Mach service for them
         agent = os.environ.get("SSH_AUTH_SOCK")
         if agent and os.path.exists(agent):
             self.denied("/usr/bin/python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX);"
