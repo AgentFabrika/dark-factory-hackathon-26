@@ -9,7 +9,7 @@ Run from the repository root. `<WORKSPACE>` is the folder that will hold `band-w
 4. Create a room in Band Desktop. Run `band team add --room <ROOM> "Five-seat factory"`. Write the room id into the `"room"` field of `factory5/seats.json`.
 5. `setup.sh` already created the result repo. Check: `git -C <RESULT> log --oneline` shows exactly one commit.
 6. Fill `factory5/TASK.md` (`{WORKSPACE}`, `{KIT}` = absolute path of `factory5`, `{SPEC_DIR}`, `{RESULT}`, `{STAGES}`, `{ROOM}`) and send it once, as a single message with a direct mention of the Conductor.
-7. Hands off. Do not answer, nudge or edit anything in the room or the result repo until the Conductor posts its final report.
+7. Hands off. Do not answer, nudge or edit anything in the room or the result repo until the Conductor's last `CLOSE` (the ledger shows `outcome: all stages closed`); that `CLOSE` is its final report and ends the run.
 8. Read the outcome: `python3 factory5/metrics.py --room <ROOM>`.
 9. Check the result on a fresh clone: `git clone <RESULT> <TMP>`, then `harness run` on it (isolated mode where it applies).
 10. Repeat for the next problem, each in a fresh room and a fresh result repo (new `<WORKSPACE>`, delete the agents and `seats.json` first):

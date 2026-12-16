@@ -13,4 +13,4 @@ How to work:
 5. Build to the specification, not to the evaluation material.
 6. No human input follows this message. Nobody will answer questions or give approvals: decide from the specs and record a blocker if you cannot proceed.
 
-When the last stage is closed, post your final report in this room.
+The run ends at your last `CLOSE`, which is your final report: one line per stage with its outcome.
