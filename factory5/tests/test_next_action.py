@@ -75,11 +75,20 @@ class NextActionTests(unittest.TestCase):
         self.assertEqual(act(r, 16)[0], "NUDGE:Builder")
 
     def test_nudge_builder_and_verdict_seats(self):
-        self.assertEqual(act(contracts(), 4 + 16)[0], "NUDGE:Builder")
+        self.assertEqual(act(contracts(), 3 + 46)[0], "NUDGE:Builder")
         r = contracts() + [rec("BUILD", "Builder", A, 5)]
         self.assertEqual(act(r, 21)[0], "NUDGE:Verifier")
         r.append(rec("ACCEPT", "Verifier", A, 6))
         self.assertEqual(act(r, 22)[0], "NUDGE:Evaluator")
+
+    def test_builder_nudge_waits_for_optimization_box(self):
+        self.assertEqual(act(contracts(), 3 + 35)[0], "WAIT_BUILD")
+        self.assertEqual(act(contracts(), 3 + 46)[0], "NUDGE:Builder")
+
+    def test_builder_nudge_needs_stall_too(self):
+        r = contracts() + [rec("BLOCKED", "Optimizer", A, 40, "\n\nHANDOFF module")]
+        self.assertEqual(act(r, 3 + 46)[0], "WAIT_BUILD")
+        self.assertEqual(act(r, 40 + 16)[0], "NUDGE:Builder")
 
     def test_stage_budget(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6)]

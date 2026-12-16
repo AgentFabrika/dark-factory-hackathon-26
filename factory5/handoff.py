@@ -158,6 +158,7 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
 
 CONTRACT_SEATS = ("Builder", "Optimizer", "Verifier", "Evaluator")
 STALL = timedelta(minutes=15)
+OPTIMIZATION = timedelta(minutes=45)
 STAGE_BUDGET = timedelta(hours=2)
 MAX_FIX_ROUNDS = 2
 
@@ -261,6 +262,12 @@ def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
         missing = [s for s in ("Verifier", "Evaluator") if s not in v]
         action, expected = "WAIT_VERDICTS", missing[0]
         reason = f"waiting for verdicts on {latest} from " + ", ".join(missing)
+
+    if action == "WAIT_BUILD":
+        # The Builder may wait for the Optimizer's HANDOFF until the optimization box ends.
+        last_contract = max((_parse_time(r.at) for r in progress if r.verb == "CONTRACT"), default=None)
+        if last_contract is not None and now - last_contract <= OPTIMIZATION:
+            return action, reason
 
     last_idx = max((i for i, r in enumerate(rs) if _nudged_seat(r) is None), default=None)
     if last_idx is not None:
