@@ -1,0 +1,16 @@
+@Conductor
+
+Build a service in stages {STAGES}, in this room (room id: {ROOM}).
+
+- Kit: {KIT}. Workspace: {WORKSPACE}. Result repository: {RESULT}.
+- Specs: {SPEC_DIR}, one file per stage (`stage-<N>.md`). The evaluation material for a stage is named by that stage's spec and lives next to it under {SPEC_DIR}.
+
+How to work:
+1. Build the stages in order. Each stage is built from its own spec, starting from the previous stage's code.
+2. Read a stage's spec only when that stage opens. Do not read, ask for or act on a later spec before the folder before it is final.
+3. Once a stage is closed, keep its folder unchanged.
+4. Each stage folder (`stage-<N>/`) holds its complete service: one Dockerfile, one RUN.md and the source.
+5. Build to the specification, not to the evaluation material.
+6. No human input follows this message. Nobody will answer questions or give approvals: decide from the specs and record a blocker if you cannot proceed.
+
+When the last stage is closed, post your final report in this room.
