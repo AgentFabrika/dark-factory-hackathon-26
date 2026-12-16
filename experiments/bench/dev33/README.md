@@ -75,6 +75,8 @@ Hazır veriyle üç planın süre sınırı içinde kalması tüm servisin güve
 | Ek indeks denemesi · geliştirme VM | 1,798 / 0,180 | 0,363 / 0,373 |
 | Sade düzen · laboratuvar VM | 0,169 / 0,153 / 0,107 | 0,423 / 0,417 / 0,395 |
 
+Core'un son sürümü `ab6476791b63845afca54f586fd635049d28f83d` host modunda 8/8 geçti. Aynı commit'in temiz klonunda operatörün izole çalıştırması da 8/8 geçti. [Kanıt](evidence.json) içinde ab64767 raporunun özeti ve dosya özeti var. Bu kayıt bağımsız ajan kabulü veya aşama kapanışı sağlamaz.
+
 İlk VM satırı ve ek indeks denemeleri Core tarafından ölçüldü. İndeks denemeleri ab64767 kaydından önceki çalışma kopyasında yapıldı. Kesin commit üzerinde bağımsız tekrarladığımız ölçüm yukarıdaki hazır veritabanı testidir. Docker ortamı organizatörün ayarlarından farklı. VM ile aynı fiziksel makineyi paylaştı. Önbellek, disk ve diğer işler süreleri etkiler. Tek başına bu gözlemden indeksin bir yavaşlamaya neden olduğu çıkarılamaz. Gerçek koşuda 50 eşzamanlı istemciyle aynı sonuç garantisi yok.
 
 [Yazma deneyi](pages.py) 600 ayrı işlemde 300'er satır ekledi. Her 12 işlemde SQLite günlüğünü denetledi. Çerçeve sayısı ile sayfa başına bayt sayısından bulunan mantıksal günlük hacmi, 4 KiB iki indeksle 1.295.760.600 bayt, ek indeksle 2.109.341.120, tek indeksle 698.694.320 ve 1 KiB tek indeksle 280.127.256 bayt. Fiziksel disk yazma miktarı ve süre ayrıca ölçülmeli.

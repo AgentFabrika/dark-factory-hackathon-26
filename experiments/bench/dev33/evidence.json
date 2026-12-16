@@ -69,6 +69,41 @@
         }
       },
       "sha256": "6c1857d1dfb13a7949761d16e8d10a59acad48e0635e66746e08fc51439eeb33"
+    },
+    "ab64767": {
+      "revision": "ab6476791b63845afca54f586fd635049d28f83d",
+      "claimed_stage": "1",
+      "mode": "isolated",
+      "state": "completed",
+      "track": "exposure",
+      "schema_version": 2,
+      "implementation_stage": "1",
+      "overshoot": null,
+      "share": 1.0,
+      "stages": {
+        "1": "pass"
+      },
+      "checks": {
+        "1": {
+          "collected": 8,
+          "passed": 8,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "deselected": 0,
+          "xfailed": 0,
+          "leaks": 0,
+          "fabrications": 0,
+          "economy": null,
+          "files": {
+            "stage_1/test_sample.py": {
+              "passed": 8,
+              "total": 8
+            }
+          }
+        }
+      },
+      "sha256": "74f2827ea6a2d36819abcb03d80abf9295dfc65716c05f5041eaadbefd7efa3d"
     }
   },
   "stress": {

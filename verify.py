@@ -190,7 +190,8 @@ def dev33():
         need(all(loss(s, "horizon") < loss(s, ref) for s in seeds), "dev33 gain")
     data = json.loads((data / "evidence.json").read_text())
     for name, sha in [("candidate", "23ca3bd57809d40c7b0da6b4a753f5736baeaa97"),
-                      ("horizon", "18a4148dae0b963edb379beb6f357b427c2d6d45")]:
+                      ("horizon", "18a4148dae0b963edb379beb6f357b427c2d6d45"),
+                      ("ab64767", "ab6476791b63845afca54f586fd635049d28f83d")]:
         report = data["isolated"][name]
         check_report(report, 1, sha)
         need(report["checks"]["1"]["passed"] == 8, "dev33 suite size")
@@ -211,7 +212,7 @@ def dev33():
         need(len({r["case"] for r in sample["imports"]}) == len(sample["imports"]) == 4 and
              all(r["state_unchanged"] and r["status"] == (422 if repaired else 500)
                  for r in sample["imports"]), "import probes")
-    print("Dev 3.3 / 198 audited quarters, 8 HTTP loss matches, 2 isolated lab services")
+    print("Dev 3.3 / 198 audited quarters, 8 HTTP loss matches, 3 isolated reports")
 
 
 if __name__ == "__main__":
