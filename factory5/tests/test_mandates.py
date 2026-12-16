@@ -75,7 +75,7 @@ def posts(text):
         verb = re.search(r"--verb (\S+)", m.group(1)).group(1)
         if verb not in VERBS:
             continue  # the generic `--verb <VERB>` template in the ground rules
-        to = re.search(r"--to (\S+)", m.group(1)).group(1)
+        to = re.search(r"--to (.+)$", m.group(1)).group(1)
         fence = FENCE_RE.search(text, m.end())
         out.append((verb, recipients(to), fence.group(1) if fence else None, m.group(0)))
     return out
@@ -167,6 +167,22 @@ class MandateTests(unittest.TestCase):
                     prefixes.setdefault(evidence_prefix(example), set()).update(to)
         for p in ("FIX", "HANDOFF", "DECISION", "NUDGED", "STUCK"):
             self.assertIn(p, prefixes, f"no mandate sends BLOCKED {p}")
+
+    def test_conductor_is_woken_by_contract_handoff_and_mismatch(self):
+        for name in SEATS:
+            for verb, to, example, cmd in posts(read(name)):
+                if verb == "CONTRACT" or (verb == "BLOCKED" and evidence_prefix(example) in ("HANDOFF", "MISMATCH")):
+                    self.assertIn("Conductor", to, f"{name}: {cmd}")
+
+    def test_conductor_bounded_wait(self):
+        text = read("conductor.md")
+        self.assertIn("band inbox --wait --room <ROOM> --timeout 300", text)
+        self.assertIn("unless your mandate gives a bounded wait", text)
+
+    def test_no_optional_brackets_in_commands(self):
+        for name in SEATS:
+            for m in POST_RE.finditer(read(name)):
+                self.assertNotIn("[,", m.group(0).split("--to", 1)[1], f"{name}: {m.group(0)}")
 
     def test_nothing_new_row(self):
         for name in SEATS:
