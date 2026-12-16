@@ -3,6 +3,8 @@
 ## Stage
 <N>
 
+## Stage started: <ISO-8601 UTC>
+
 ## Objective: yes|no
 
 ## Requirements
