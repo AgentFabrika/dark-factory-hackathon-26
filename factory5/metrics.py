@@ -15,8 +15,8 @@ from handoff import HandoffError, _first_evidence, _parse_time, records
 
 def metrics(messages: list[dict], seat_ids: dict[str, str], owner_ids: set[str]) -> dict:
     recs = records(messages, seat_ids)
-    owner = sorted((t, i) for i, mm in enumerate(messages)
-                   if mm.get("sender_id") in owner_ids and (t := _parse_time(mm.get("inserted_at", ""))))
+    owner = [mm for mm in messages if mm.get("sender_id") in owner_ids]  # no time needed: the first is the dispatch
+    bad = sum(1 for mm in messages if _parse_time(mm.get("inserted_at", "")) is None)
     assigned: dict[int, object] = {}
     closed: dict[int, object] = {}
     per_seat = {s: 0 for s in seat_ids}
@@ -46,6 +46,7 @@ def metrics(messages: list[dict], seat_ids: dict[str, str], owner_ids: set[str])
         "rejections_changed_work": changed,
         "records_per_seat": per_seat,
         "nudges": nudges,
+        "warnings": [f"unparseable inserted_at on {bad} messages"] if bad else [],
     }
 
 
@@ -63,7 +64,9 @@ def main(argv: list[str] | None = None, transport=None) -> int:
         print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
         return 2
     owners = {mm.get("sender_id") for mm in msgs if mm.get("sender_id") not in ids.values()}
-    print(json.dumps(metrics(msgs, ids, owners), indent=2))
+    out = metrics(msgs, ids, owners)
+    out["note"] = "every sender that is not a seat is counted as the human"
+    print(json.dumps(out, indent=2))
     return 0
 
 

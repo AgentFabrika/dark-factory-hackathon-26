@@ -62,7 +62,33 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(data["human_messages_after_dispatch"], 0)
         self.assertEqual(data["records_per_seat"]["Conductor"], 1)
         self.assertEqual(set(data), {"stages_closed", "stage_minutes", "human_messages_after_dispatch",
-                                     "rejections_changed_work", "records_per_seat", "nudges"})
+                                     "rejections_changed_work", "records_per_seat", "nudges",
+                                     "warnings", "note"})
+        self.assertIn("not a seat", data["note"])
+
+    def test_unparseable_time_keeps_human_count(self):
+        msgs = [{"sender_id": "h", "content": "task", "inserted_at": "yesterday"},
+                {"sender_id": "h", "content": "more", "inserted_at": "??"},
+                {"sender_id": "h", "content": "again"}]
+        r = metrics.metrics(msgs, SEATS, {"h"})
+        self.assertEqual(r["human_messages_after_dispatch"], 2)
+        self.assertEqual(r["warnings"], ["unparseable inserted_at on 3 messages"])
+
+    def test_empty_room(self):
+        r = metrics.metrics([], SEATS, {"h"})
+        self.assertEqual((r["stages_closed"], r["stage_minutes"], r["human_messages_after_dispatch"],
+                          r["rejections_changed_work"], r["nudges"], r["warnings"]), ([], {}, 0, 0, 0, []))
+        self.assertEqual(set(r["records_per_seat"].values()), {0})
+
+    def test_missing_close(self):
+        r = metrics.metrics([m("c0", "ASSIGN stage=1 sha=none", "10:00")], SEATS, set())
+        self.assertEqual((r["stages_closed"], r["stage_minutes"]), ([], {}))
+
+    def test_none_sender(self):
+        msgs = [{"sender_id": None, "content": "x", "inserted_at": "2026-12-17T09:00:00Z"},
+                m("h", "task", "09:01")]
+        r = metrics.metrics(msgs, SEATS, {"h"})
+        self.assertEqual(r["human_messages_after_dispatch"], 0)
 
 
 if __name__ == "__main__":
