@@ -1,0 +1,110 @@
+diff --git a/stage-1/exposure/service.py b/stage-1/exposure/service.py
+index 18469d8..12e99aa 100644
+--- a/stage-1/exposure/service.py
++++ b/stage-1/exposure/service.py
+@@ -4 +3,0 @@ from __future__ import annotations
+-import copy
+@@ -184 +183 @@ class Service:
+-        except ValueError:
++        except (ValueError, OverflowError):
+@@ -587 +586 @@ class Service:
+-            proposed = planner.make_plan(copy.deepcopy(snapshot))
++            proposed = planner.make_plan(snapshot)
+@@ -619,8 +618 @@ class Service:
+-        exposures = [{
+-            "deployment_id": exp["deployment_id"],
+-            "advisory_id": exp["advisory_id"],
+-            "package": exp["package"],
+-            "version": exp["version"],
+-            "opened_day": exp["opened_day"],
+-            "fix_by": exp["fix_by"],
+-        } for exp in self.store.list_open_exposures()]
++        exposures = self.store.planner_open_exposures()
+@@ -676 +668,2 @@ class Service:
+-            for exp in self.store.list_open_exposures():
++            target_cache = {}
++            for exp in snapshot["exposures"]:
+@@ -689,9 +682,14 @@ class Service:
+-                target = None
+-                for version in released.get(exp["package"], ()):
+-                    try:
+-                        if versions.version_newer(version, running) and \
+-                                not versions.version_in_ranges(version, adv["ranges"]):
+-                            target = version
+-                            break
+-                    except ValueError:
+-                        continue
++                cache_key = (exp["package"], running, exp["advisory_id"])
++                if cache_key in target_cache:
++                    target = target_cache[cache_key]
++                else:
++                    target = None
++                    for version in released.get(exp["package"], ()):
++                        try:
++                            if versions.version_newer(version, running) and \
++                                    not versions.version_in_ranges(version, adv["ranges"]):
++                                target = version
++                                break
++                        except ValueError:
++                            continue
++                    target_cache[cache_key] = target
+diff --git a/stage-1/exposure/store.py b/stage-1/exposure/store.py
+index e2e7351..2e0c44d 100644
+--- a/stage-1/exposure/store.py
++++ b/stage-1/exposure/store.py
+@@ -544,0 +545,8 @@ class Store:
++    def planner_open_exposures(self):
++        return [
++            {"deployment_id": row[0], "advisory_id": row[1], "package": row[2],
++             "version": row[3], "opened_day": row[4], "fix_by": row[5]}
++            for row in self.conn.execute(
++                "SELECT deployment_id, advisory_id, package, version, opened_day, fix_by "
++                "FROM exposures WHERE closed_day IS NULL")]
++
+@@ -776 +784 @@ def validate_export_document(document):
+-        if scan["deployment_id"] not in deployment_ids:
++        if not _valid_id(scan["deployment_id"]) or scan["deployment_id"] not in deployment_ids:
+@@ -797 +805 @@ def validate_export_document(document):
+-        if chg["deployment_id"] not in deployment_ids:
++        if not _valid_id(chg["deployment_id"]) or chg["deployment_id"] not in deployment_ids:
+@@ -814 +822 @@ def validate_export_document(document):
+-        if exp["deployment_id"] not in deployment_ids:
++        if not _valid_id(exp["deployment_id"]) or exp["deployment_id"] not in deployment_ids:
+@@ -816 +824 @@ def validate_export_document(document):
+-        if exp["advisory_id"] not in advisory_by_id:
++        if not _valid_id(exp["advisory_id"]) or exp["advisory_id"] not in advisory_by_id:
+diff --git a/stage-1/tests/test_service.py b/stage-1/tests/test_service.py
+index 2132e64..4824aab 100644
+--- a/stage-1/tests/test_service.py
++++ b/stage-1/tests/test_service.py
+@@ -0,0 +1,2 @@
++import copy
++import hashlib
+@@ -306,0 +309,27 @@ class ServiceTest(unittest.TestCase):
++    def test_import_malformed_types_422_and_state_unchanged(self):
++        self.seed_vuln()
++        self.post("/deployments/d1/changes", "ops", {"day": 1, "criticality": 4})
++        doc = self.call("GET", "/_test/export")[1]
++        before = self.call("GET", "/summary", token="ops")[1]
++
++        def checksum(state):
++            raw = json.dumps(state, sort_keys=True, separators=(",", ":"),
++                             ensure_ascii=True).encode("utf-8")
++            return hashlib.sha256(raw).hexdigest()
++
++        cases = [
++            lambda s: s["scans"][0].__setitem__("deployment_id", ["d1"]),
++            lambda s: s["changes"][0].__setitem__("deployment_id", {"x": 1}),
++            lambda s: s["exposures"][0].__setitem__("deployment_id", []),
++            lambda s: s["exposures"][0].__setitem__("advisory_id", []),
++            lambda s: s["releases"][0].__setitem__("day", 10 ** 30),
++        ]
++        for mutate in cases:
++            bad = copy.deepcopy(doc)
++            mutate(bad["state"])
++            bad["checksum"] = checksum(bad["state"])
++            status, body = self.call("POST", "/_test/import", body=bad)
++            self.assertEqual(status, 422)
++            self.assertEqual(body["error"]["code"], "validation_failed")
++            self.assertEqual(self.call("GET", "/summary", token="ops")[1], before)
++

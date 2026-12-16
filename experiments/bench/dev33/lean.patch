@@ -1,0 +1,9 @@
+diff --git a/stage-1/exposure/store.py b/stage-1/exposure/store.py
+index 2e0c44d..ebcdea3 100644
+--- a/stage-1/exposure/store.py
++++ b/stage-1/exposure/store.py
+@@ -135,2 +134,0 @@ CREATE INDEX IF NOT EXISTS exposures_open_pair
+-CREATE INDEX IF NOT EXISTS exposures_deployment_open
+-    ON exposures(deployment_id, closed_day);
+@@ -198,0 +197 @@ class Store:
++        self.conn.execute("PRAGMA page_size=1024")

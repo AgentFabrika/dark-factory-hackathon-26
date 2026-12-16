@@ -1,0 +1,8 @@
+diff --git a/stage-1/exposure/store.py b/stage-1/exposure/store.py
+index 2e0c44d..1106c23 100644
+--- a/stage-1/exposure/store.py
++++ b/stage-1/exposure/store.py
+@@ -136,0 +137,3 @@ CREATE INDEX IF NOT EXISTS exposures_deployment_open
++CREATE INDEX IF NOT EXISTS exposures_planner_open
++    ON exposures(closed_day, deployment_id, advisory_id, package, version,
++                 opened_day, fix_by);

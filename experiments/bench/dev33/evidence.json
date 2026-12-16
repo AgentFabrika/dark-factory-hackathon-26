@@ -301,6 +301,98 @@
           "state_unchanged": true
         }
       ]
+    },
+    "agent8baf290": {
+      "health_ms": 41.8485,
+      "plans": [
+        [
+          3,
+          0.90029,
+          "cb07a732e5b135fd22f5b492cd84b1b94fa9c5fc3f867aa64ad7e7dcdc8ae672"
+        ],
+        [
+          4,
+          0.6137,
+          "c2a1f5504e78f82bbb16f2b14af4cf4b123283c1337f78ec7577a3b2c35bef15"
+        ],
+        [
+          5,
+          0.5917,
+          "7802a6e9967a5852c817fb6b92936c2965af68cc7e72fd7712e7558e8872d9a8"
+        ]
+      ],
+      "imports": [
+        {
+          "case": "scans[0].deployment_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "changes[0].deployment_id=dict",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].deployment_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].advisory_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        }
+      ]
+    },
+    "agentab64767": {
+      "health_ms": 40.982,
+      "plans": [
+        [
+          3,
+          0.48194,
+          "cb07a732e5b135fd22f5b492cd84b1b94fa9c5fc3f867aa64ad7e7dcdc8ae672"
+        ],
+        [
+          4,
+          0.51294,
+          "c2a1f5504e78f82bbb16f2b14af4cf4b123283c1337f78ec7577a3b2c35bef15"
+        ],
+        [
+          5,
+          0.47529,
+          "7802a6e9967a5852c817fb6b92936c2965af68cc7e72fd7712e7558e8872d9a8"
+        ]
+      ],
+      "imports": [
+        {
+          "case": "scans[0].deployment_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "changes[0].deployment_id=dict",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].deployment_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        },
+        {
+          "case": "exposures[0].advisory_id=list",
+          "status": 422,
+          "code": "validation_failed",
+          "state_unchanged": true
+        }
+      ]
     }
   },
   "http": {

@@ -202,9 +202,9 @@ def dev33():
             need(r["audit"] == "pass" and r["days"] == 90 and r["calls"] > 0 and
                  r["loss"] == loss(r["seed"], "horizon" if name == "horizon" else ref), "HTTP parity")
     stress = data["stress"]
-    for key in ("before", "before-nodelay", "agent86ffb52", "candidate", "horizon"):
+    for key in ("before", "before-nodelay", "agent86ffb52", "agent8baf290", "agentab64767", "candidate", "horizon"):
         sample = stress[key]
-        repaired = key in ("candidate", "horizon")
+        repaired = key in ("candidate", "horizon", "agent8baf290", "agentab64767")
         need([r[0] for r in sample["plans"]] == [3, 4, 5] and
              [r[2] for r in sample["plans"]] == [r[2] for r in stress["before"]["plans"]] and
              all(r[1] > 0 and (r[1] <= 1) == repaired for r in sample["plans"]), "stress parity")

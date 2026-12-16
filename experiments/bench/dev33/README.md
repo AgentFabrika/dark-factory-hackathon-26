@@ -37,6 +37,8 @@ Her senaryoda başlangıç kaybına göre yüzde azalmayı önce bir ondalığa 
 |---|---|---|
 | İlk 3.3 | 1,495 / 1,476 / 1,471 | 4 × 500 |
 | Yalnız bileşen değişimi | 1,571 / 1,435 / 1,369 | 4 × 500 |
+| Core düzeltmesi [8baf290](8baf290.patch) | 0,900 / 0,614 / 0,592 | 4 × 422 |
+| Core ek indeks [ab64767](ab64767.patch) | 0,482 / 0,513 / 0,475 | 4 × 422 |
 | Servis laboratuvar düzeltmesi | 0,481 / 0,463 / 0,471 | 4 × 422 |
 | Düzeltilmiş servis ve 14 gün | 0,442 / 0,438 / 0,495 | 4 × 422 |
 
@@ -61,3 +63,38 @@ patchfile="$PWD/horizon.patch"
 ```
 
 Yama, deneydeki servis dosyalarını yeniden oluşturur. Test dizini son bileşen sürümündeki ek yük testini de içerir. Yerelde 26 test çalışır. İzole laboratuvar kaydındaki kopyada 25 test vardı. Çalıştırma süreleri VM yüküne bağlıdır. Rapor özetleri özel VM kayıtlarından alındı. Özgün oda geçmişi, anahtarlar, kullanıcı verileri ve veritabanı bu arşivde bulunmaz.
+
+## Boş veritabanından tam yükleme
+
+Hazır veriyle üç planın süre sınırı içinde kalması tüm servisin güvenilir olduğunu kanıtlamaz. [Tam yük testi](cold.py) boş bir veritabanına 3.000 sürüm, 300 tarama ve 600 duyuru gönderir. 180 bin açık oluşur. Özet ve liste sorgularından sonra 300 yükseltmeli ilk planı ister. İstek başına eşik 1 saniye. Aracın zaman aşımı daha uzun tutulur ki geç yanıtları ölçebilelim. Gecikmeler saniye cinsinden, listeler aynı sırada eşleşir.
+
+| Uygulama ve ortam | Yükleme başına en yavaş yazma | İlk plan |
+|---|---|---|
+| 8baf290 · geliştirme VM | 1,062 | 1,022 |
+| 8baf290 · ağsız Docker, 1,5 CPU | 3,843 / 1,526 / 0,454 | 0,790 / 0,769 / 0,794 |
+| Ek indeks denemesi · geliştirme VM | 1,798 / 0,180 | 0,363 / 0,373 |
+| Sade düzen · laboratuvar VM | 0,169 / 0,153 / 0,107 | 0,423 / 0,417 / 0,395 |
+
+İlk VM satırı ve ek indeks denemeleri Core tarafından ölçüldü. İndeks denemeleri ab64767 kaydından önceki çalışma kopyasında yapıldı. Kesin commit üzerinde bağımsız tekrarladığımız ölçüm yukarıdaki hazır veritabanı testidir. Docker ortamı organizatörün ayarlarından farklı. VM ile aynı fiziksel makineyi paylaştı. Önbellek, disk ve diğer işler süreleri etkiler. Tek başına bu gözlemden indeksin bir yavaşlamaya neden olduğu çıkarılamaz. Gerçek koşuda 50 eşzamanlı istemciyle aynı sonuç garantisi yok.
+
+[Yazma deneyi](pages.py) 600 ayrı işlemde 300'er satır ekledi. Her 12 işlemde SQLite günlüğünü denetledi. Çerçeve sayısı ile sayfa başına bayt sayısından bulunan mantıksal günlük hacmi, 4 KiB iki indeksle 1.295.760.600 bayt, ek indeksle 2.109.341.120, tek indeksle 698.694.320 ve 1 KiB tek indeksle 280.127.256 bayt. Fiziksel disk yazma miktarı ve süre ayrıca ölçülmeli.
+
+[Sade düzen](lean.patch) tekrar eden iki sütunlu indeksi kaldırıyor ve yeni veritabanında sayfa boyutunu 1 KiB yapıyor. WAL ve synchronous=FULL korundu. İlk yüklemeden sonra veritabanını yeniden açıp bütünlüğü, 180 bin satırı ve saklanan planı doğruladık. 27 yerel test geçti. Var olan veritabanlarındaki sayfaları ve indeksleri dönüştürmüyor. Bu değişiklik çalışma odasına aktarılmadı. 14 günlük politika deneyiyle birleştirilmiş puanı ölçülmedi.
+
+Aşağıdaki komutlar bu dizinden yeni bir geçici kopya oluşturur. Önceki laboratuvar yamasını bu kopyaya uygulamayın. Seçimi `ab64767.patch` veya `lean.patch` olarak değiştirin. İlk düzeltme tek başına denenecekse ikinci yama satırını atlayın.
+
+```bash
+base="$PWD"
+tmp=$(mktemp -d)
+cp -R stage-1 "$tmp/"
+(
+  set -e
+  cd "$tmp"
+  git apply --unidiff-zero "$base/8baf290.patch"
+  python3 -B "$base/pages.py"
+  git apply --unidiff-zero "$base/lean.patch"
+  python3 -B "$base/cold.py"
+  cd stage-1
+  PYTHONPATH=. python3 -B -m unittest discover -s tests -q
+)
+```
