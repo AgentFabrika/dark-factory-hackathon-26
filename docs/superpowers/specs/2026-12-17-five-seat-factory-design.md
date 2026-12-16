@@ -79,8 +79,8 @@ ASSIGN ─► CONTRACT ─► BUILD ─► (VERIFY ∥ EVALUATE) ─► CLOSE
 ```
 
 1. **ASSIGN.**
-   - The Conductor sends the complete task and the current spec to every seat, in numbered parts with a shared digest. The guide requires the complete spec in each handoff.
-   - Each seat confirms it received the full set by checking that digest against the parts; nothing is retranscribed.
+   - The Conductor sends the complete task and the current spec to every seat, in numbered parts (`part i/k`). The guide requires the complete spec in each handoff.
+   - Each seat joins the parts in order; nothing is retranscribed.
 2. **CONTRACT** (in parallel, time-boxed).
    - The Builder and Optimizer agree one interface: the input snapshot, the returned decisions and the fallback. If there is no objective, they agree a module split instead.
    - The Verifier writes the acceptance list from the spec only, before reading any code [A1], [D8].
