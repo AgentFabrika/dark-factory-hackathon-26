@@ -121,6 +121,12 @@ class NextActionTests(unittest.TestCase):
         r = contracts() + [rec("BLOCKED", "Conductor", None, 4, "\n\nSTUCK self")]
         self.assertEqual(act(r, 5)[0], "WAIT_BUILD")
 
+    def test_stalled_fix_measured_from_handoff(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("FAIL", "Evaluator", A, 6),
+                           rec("BLOCKED", "Optimizer", C, 15, "@[[b0]]\n\nHANDOFF module")]
+        self.assertEqual(act(r, 6 + 16)[0], f"FIX:{A}")
+        self.assertEqual(act(r, 15 + 16)[0], "NUDGE:Builder")
+
     def test_stage_budget(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6)]
         self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
