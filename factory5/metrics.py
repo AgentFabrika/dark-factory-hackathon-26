@@ -23,6 +23,8 @@ def metrics(messages: list[dict], seat_ids: dict[str, str], owner_ids: set[str])
     changed = nudges = 0
     rejected: dict[int, str | None] = {}  # stage -> sha of the latest verdict against it
     for r in recs:
+        if not handoff._role_ok(r):
+            continue  # a record from the wrong seat counts for nothing
         per_seat[r.sender_id] += 1
         t = _parse_time(r.at)
         if r.sender_id == "Conductor":

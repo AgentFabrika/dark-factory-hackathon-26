@@ -30,6 +30,12 @@ class MetricsTest(unittest.TestCase):
                 m("b0", f"BUILD stage=1 sha={B}", "09:20")]
         self.assertEqual(metrics.metrics(msgs, SEATS, set())["rejections_changed_work"], 1)
 
+    def test_wrong_seat_verdict_is_ignored(self):
+        msgs = [m("b0", f"BUILD stage=1 sha={A}", "09:00"),
+                m("o0", f"REJECT stage=1 sha={A}", "09:10"),
+                m("b0", f"BUILD stage=1 sha={B}", "09:20")]
+        self.assertEqual(metrics.metrics(msgs, SEATS, set())["rejections_changed_work"], 0)
+
     def test_stage_minutes(self):
         msgs = [m("c0", "ASSIGN stage=1 sha=none", "10:00"), m("c0", f"CLOSE stage=1 sha={A}", "11:30")]
         r = metrics.metrics(msgs, SEATS, set())
