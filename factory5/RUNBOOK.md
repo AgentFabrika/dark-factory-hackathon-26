@@ -3,12 +3,12 @@
 Run from the repository root. `<WORKSPACE>` is the folder that will hold `band-work/`; `<RESULT>` is `<WORKSPACE>/band-work/result`; `<ROOM>` is the room id.
 
 1. Run the unit tests (they include the mandate vocabulary check):
-   `cd factory5 && /usr/local/bin/python3.12 -m unittest -v`. Stop if any fail.
+   `(cd factory5 && /usr/local/bin/python3.12 -m unittest -v)`, so you stay in the repository root. The vocabulary test needs `../starfield-buildathon-2026` (the kickoff checkout) next to the repository. Stop if any fail.
 2. Run `sh factory5/setup.sh <WORKSPACE>`. It refuses if `factory5/seats.json` exists. If a step fails: delete the created agents in Band Desktop, remove `seats.json`, rerun.
-3. In Band Desktop, for each of the five seats: grant room-text-history read access and peer messaging (not settable from the CLI), and set a separate git author identity.
-4. Create a room in Band Desktop. Run `band team add --room <ROOM> "Five-seat factory"`. Write the room id into the `"room"` field of `factory5/seats.json`.
+3. In Band Desktop, for each of the five seats: grant room-text-history read access, peer messaging, and access to files outside the workspace (`<WORKSPACE>/band-work/private/` and the posting clones), so no seat meets an approval prompt (a seat may not ask the human). The grants are not settable from the CLI. Then run `band agent access show --as <handle>` and confirm that no grant is left on "ask". The separate git author can be set from the CLI with `--git-author-name` and `--git-author-email` (only the grants are Desktop-only).
+4. Create a room in Band Desktop. Run `band team add --room <ROOM> "Five-seat factory"`. Find the room id with `band room list`. The `"room"` field of `factory5/seats.json` is for your own record (the tools take `--room`).
 5. `setup.sh` already created the result repo. Check: `git -C <RESULT> log --oneline` shows exactly one commit.
-6. Fill a COPY of `factory5/TASK.md` (`{WORKSPACE}`, `{KIT}` = absolute path of `factory5`, `{SPEC_DIR}`, `{RESULT}`, `{STAGES}`, `{ROOM}`, `{CHECKS}`) and send it once, as a single message. Start it with the Conductor's handle from `seats.json` (the real handle makes Band store the `@[[id]]` mention). `{CHECKS}` is the exact stage checks: Cachet: `{SPEC_DIR}/../sim.py` (the simulator) and `{SPEC_DIR}/../sample_test.py` (sample checks); Exposure: `python -m harness run --track exposure --repo <RESULT> --stage <N> --out <OUT>` (`<OUT>`: a new folder per run).
+6. Fill a COPY of `factory5/TASK.md` (`{WORKSPACE}`, `{KIT}` = absolute path of `factory5`, `{SPEC_DIR}`, `{RESULT}`, `{STAGES}`, `{ROOM}`, `{CHECKS}`) and send it once, as a single message. Start it with the Conductor's handle from `seats.json` (the real handle makes Band store the `@[[id]]` mention). `{CHECKS}` is the exact stage checks: Cachet: `{SPEC_DIR}/../sim.py` (the simulator) and `{SPEC_DIR}/../sample_test.py` (sample checks); Exposure: `cd <WORKSPACE>/starfield-buildathon-2026 && python -m harness run --track exposure --repo <RESULT> --stage <N> --out <WORKSPACE>/band-work/checks/<new folder>` (`harness` is not installed in the seats' directories; use a new folder per run).
 7. Hands off. Do not answer, nudge or edit anything in the room or the result repo until the Conductor's last `CLOSE` (the ledger shows `outcome: all stages closed`); that `CLOSE` is its final report and ends the run.
 8. Read the outcome: `python3 factory5/metrics.py --room <ROOM>`.
 9. Check the result on a fresh clone: `git clone <RESULT> <TMP>`, then `harness run` on it (isolated mode where it applies).
@@ -30,3 +30,24 @@ Record each fact as seen or not seen (issues: #7 live smoke test, #10 read acces
 - [ ] Forced stall (rehearsal only; never in the submitted run): after the Optimizer's `CONTRACT`, kill the Optimizer. Does the stage still close without a human (`NUDGED` then `CLOSE` in the room)? (#12)
 - [ ] Do mentions work in both directions? Download the room as `room.json` into a copy of the result repo and run `python -m harness check <RESULT-COPY> --track exposure`; it reports whether two seats exchanged `@handle` messages both ways. (#7)
 - [ ] Does the Conductor's long turn survive, or is it compacted? Check whether it still reads the ledger and resumes after a compaction notice in its log. (#12)
+
+## Fault injection in the first rehearsals
+
+Rehearsal only, never in the submitted run. Each line: inject, observe, and add handling only if it breaks the factory.
+
+1. Put a `band` wrapper that runs `sleep 600` on one seat's PATH for one post. Does the OpenCode shell kill it? Does the seat resend?
+2. Compare a record's `inserted_at` with the poster's `date -u`. Clock skew over 5 s, or a false `RECORDED`?
+3. The Verifier posts its `CONTRACT` after the first `BUILD`. Does it still give a verdict?
+4. A seat posts the same `STUCK` twice. Does the Conductor answer twice, or loop?
+5. Revoke the Conductor's room-history grant for one loop. What happens on `next` exit 2?
+6. Measure `ASSIGN` to `CONTRACT` per seat. Act only if it is over 20 min.
+7. Run the Verifier's and the Evaluator's checks on one `BUILD` at the same time. A latency `FAIL` that passes on rerun justifies handling.
+8. Inject a `STUCK` and check that `wait` prints it (the Conductor's inbox scope is per working directory).
+9. Kill the Optimizer after `CONTRACT` (listed above; rehearsal only).
+
+## Submission (after the judged run)
+
+- The result repo root needs `README.md`, `FACTORY.md`, `mandates/` (the repo templates with placeholders, not the rendered copies), `room.json` and `usage.json`.
+- Copy the kit docs into the result repo, or turn `FACTORY.md`'s relative links into absolute GitHub URLs.
+- The guide says to write `README.md` and `FACTORY.md` yourself; Irem owns the final text.
+- Run `python -m harness check <RESULT> --track exposure` before submitting.

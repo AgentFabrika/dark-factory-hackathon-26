@@ -130,12 +130,12 @@ The typed record format, sha check and confirmed `post` are also `code, unit-tes
 
 Full steps: [`RUNBOOK.md`](RUNBOOK.md). In short:
 
-1. `cd factory5 && python3 -m unittest` (Python 3.12+). Stop on any failure.
+1. `cd factory5 && python3.12 -m unittest`. Stop on any failure.
 2. `sh factory5/setup.sh <WORKSPACE>`: creates the five Band agents, installs a copy of each mandate with paths filled in, saves the team, seeds the result repository with one commit, writes `seats.json`.
-3. In Band Desktop, per seat: grant room-text-history read and peer messaging; set a separate git author. (Printed as a checklist by `setup.sh`.)
+3. In Band Desktop, per seat: grant room-text-history read and peer messaging; set a separate git author. (Printed as a checklist by `setup.sh`.) Posting also needs the "files outside workspace" grant (RUNBOOK step 3).
 4. Create a room; `band team add --room <ROOM> "Five-seat factory"`; write the room id into `seats.json`.
 5. Fill a copy of [`TASK.md`](TASK.md) and send it once, mentioning the Conductor. Then hands off.
-6. The Conductor's last `CLOSE` is its final report (its evidence lists every stage's outcome). Then run `python3 factory5/metrics.py --room <ROOM>` and `python -m harness usage` for `usage.json`.
+6. The Conductor's last `CLOSE` is its final report (its evidence lists every stage's outcome). Then run `python3 factory5/metrics.py --room <ROOM>` and `python -m harness usage <WORKSPACE> --out <WORKSPACE>/band-work/result/usage.json` for `usage.json`.
 
 ## 8. Cost and time
 
