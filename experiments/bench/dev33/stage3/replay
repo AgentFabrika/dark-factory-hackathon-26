@@ -1,0 +1,27 @@
+#!/bin/bash
+# Run only against the temporary service below. The simulator resets its state.
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${HTTPX_DIR:?Set HTTPX_DIR to a dedicated installation of httpx 0.28.1}"
+test -f "$HTTPX_DIR/httpx/__init__.py"
+image=${PY_IMAGE:-python:3.12-slim}
+opts=(--read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 160
+    --cpus 2 --memory 3g --memory-swap 3g --user 10001:10001 --log-driver none
+    --workdir /app --tmpfs /tmp:size=192m,noexec,nosuid)
+client=(-v "$PWD/judge:/app:ro" -v "$PWD/../../judge/world_1.py:/sim/world_1.py:ro"
+    -v "$PWD/../stage2/judge/world_2.py:/sim/world_2.py:ro" -v "$HTTPX_DIR:/deps:ro"
+    -e PYTHONPATH=/sim:/deps)
+if [[ ${1:-} == reference ]]; then
+    docker run --rm -i --network none "${opts[@]}" "${client[@]}" "$image" python -B -u reference.py < cases
+    exit
+fi
+[[ $# == 2 && $1 =~ ^[0-9]+$ && $2 =~ ^(standard|shared|staggered)$ ]] || {
+    echo 'Usage: ./replay reference | ./replay SEED PROFILE' >&2
+    exit 2
+}
+id=$(docker run --network none -d "${opts[@]}" \
+    --tmpfs /data:size=256m,uid=10001,gid=10001,noexec,nosuid -e PORT=8080 -e DATA_DIR=/data \
+    -v "$PWD/service:/app:ro" "$image" python -B -u app.py)
+trap 'docker rm -f "$id" >/dev/null' EXIT
+timeout 1500 docker run --rm --network "container:$id" "${opts[@]}" "${client[@]}" \
+    "$image" python -B -u panel.py "$@"

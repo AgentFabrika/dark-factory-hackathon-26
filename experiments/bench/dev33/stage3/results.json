@@ -1,0 +1,43 @@
+{
+  "revision": "1ed42aaa40b12e5529a9d35bca4ee35d56a523d1",
+  "stage": 3,
+  "local_mean": 65.7,
+  "quarters": [
+    {
+      "seed": 119478905,
+      "profile": "standard",
+      "event": "audit_pass",
+      "elapsed": 477.78,
+      "day": 90,
+      "calls": 9364,
+      "peak_ms": 166.66,
+      "loss": 86757557,
+      "baseline_loss": 288820150,
+      "score": 70.0
+    },
+    {
+      "seed": 130384975,
+      "profile": "shared",
+      "event": "audit_pass",
+      "elapsed": 475.97,
+      "day": 90,
+      "calls": 9290,
+      "peak_ms": 836.09,
+      "loss": 143499770,
+      "baseline_loss": 298179721,
+      "score": 51.9
+    },
+    {
+      "seed": 590213033,
+      "profile": "staggered",
+      "event": "audit_pass",
+      "elapsed": 472.28,
+      "day": 90,
+      "calls": 9178,
+      "peak_ms": 153.43,
+      "loss": 77357207,
+      "baseline_loss": 310714676,
+      "score": 75.1
+    }
+  ]
+}
