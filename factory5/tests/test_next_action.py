@@ -1,0 +1,140 @@
+import io
+import sys
+import unittest
+from contextlib import redirect_stdout
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import handoff  # noqa: E402
+from handoff import Record, next_action, records  # noqa: E402
+
+A, B, C = "a" * 40, "b" * 40, "c" * 40
+T0 = datetime(2026, 12, 17, 9, 0, tzinfo=timezone.utc)
+SEATS = {"Conductor": "c0", "Builder": "b0", "Optimizer": "o0", "Verifier": "v0", "Evaluator": "e0"}
+
+
+def rec(verb, seat, sha=None, minute=0, body="", stage=1):
+    at = (T0 + timedelta(minutes=minute)).isoformat()
+    return Record(verb, stage, sha, body, seat, at)
+
+
+def contracts(seats=("Builder", "Optimizer", "Verifier", "Evaluator")):
+    return [rec("CONTRACT", s, minute=i) for i, s in enumerate(seats)]
+
+
+def act(recs, now_min=5, started_min=0, objective=True, stage=1):
+    return next_action(recs, stage, objective, T0 + timedelta(minutes=now_min),
+                       T0 + timedelta(minutes=started_min))
+
+
+class NextActionTests(unittest.TestCase):
+    def test_wait_contracts_until_all(self):
+        r = [rec("ASSIGN", "Conductor", minute=0)] + contracts(("Builder", "Optimizer", "Verifier"))
+        self.assertEqual(act(r)[0], "WAIT_CONTRACTS")
+        r += [rec("CONTRACT", "Evaluator", minute=4)]
+        self.assertEqual(act(r)[0], "WAIT_BUILD")
+
+    def test_wait_build_when_not_objective(self):
+        self.assertEqual(act(contracts(), objective=False)[0], "WAIT_BUILD")
+
+    def test_close_requires_same_sha(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
+                           rec("PASS", "Evaluator", B, 7)]
+        self.assertEqual(act(r, 8)[0], "WAIT_VERDICTS")
+        r.append(rec("PASS", "Evaluator", A, 8))
+        self.assertEqual(act(r, 9)[0], f"CLOSE:{A}")
+
+    def test_stale_verdict_ignored(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
+                           rec("PASS", "Evaluator", A, 7), rec("BUILD", "Builder", B, 8)]
+        self.assertEqual(act(r, 9)[0], "WAIT_VERDICTS")
+
+    def test_fix_then_budget(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("REJECT", "Verifier", A, 6)]
+        self.assertEqual(act(r, 7)[0], f"FIX:{A}")
+        r += [rec("BUILD", "Builder", B, 8), rec("FAIL", "Evaluator", B, 9)]
+        self.assertEqual(act(r, 10)[0], f"FIX:{B}")
+        r += [rec("BUILD", "Builder", C, 11), rec("REJECT", "Verifier", C, 12)]
+        self.assertEqual(act(r, 13)[0], "SHIP_BEST:none")
+        r.insert(len(contracts()) + 1, rec("ACCEPT", "Verifier", A, 5))
+        self.assertEqual(act(r, 13)[0], f"SHIP_BEST:{A}")
+
+    def test_nudge_once(self):
+        r = contracts(("Builder", "Optimizer", "Verifier"))
+        self.assertEqual(act(r, 2 + 16)[0], "NUDGE:Evaluator")
+        r.append(rec("BLOCKED", "Conductor", None, 19, "\n\nNUDGED Evaluator"))
+        self.assertEqual(act(r, 20)[0], "WAIT_CONTRACTS")
+
+    def test_no_nudge_before_15_min(self):
+        r = contracts(("Builder", "Optimizer", "Verifier"))
+        self.assertEqual(act(r, 2 + 14)[0], "WAIT_CONTRACTS")
+
+    def test_nudge_picks_first_missing_in_order(self):
+        r = [rec("CONTRACT", "Verifier", minute=0)]
+        self.assertEqual(act(r, 16)[0], "NUDGE:Builder")
+
+    def test_nudge_builder_and_verdict_seats(self):
+        self.assertEqual(act(contracts(), 4 + 16)[0], "NUDGE:Builder")
+        r = contracts() + [rec("BUILD", "Builder", A, 5)]
+        self.assertEqual(act(r, 21)[0], "NUDGE:Verifier")
+        r.append(rec("ACCEPT", "Verifier", A, 6))
+        self.assertEqual(act(r, 22)[0], "NUDGE:Evaluator")
+
+    def test_stage_budget(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6)]
+        self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
+        self.assertNotEqual(act(r, 120, 0)[0].split(":")[0], "SHIP_BEST")
+
+    def test_close_record_means_next_stage(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("CLOSE", "Conductor", A, 6)]
+        self.assertEqual(act(r, 500)[0], "NEXT_STAGE")
+
+    def test_other_stage_ignored(self):
+        r = [rec("CLOSE", "Conductor", A, 1, stage=2)]
+        self.assertEqual(act(r)[0], "WAIT_CONTRACTS")
+
+    def test_unknown_sender_ignored(self):
+        content = f"BUILD stage=1 sha={A}\n\nbody"
+        msgs = [{"sender_id": "zz", "content": content, "inserted_at": "2026-12-17T09:00:00Z"},
+                {"sender_id": "b0", "content": f"CONTRACT stage=1 sha={'none'}\n\nx",
+                 "inserted_at": "2026-12-17T09:01:00+00:00"}]
+        rs = records(msgs, SEATS)
+        self.assertEqual([(r.verb, r.sender_id) for r in rs], [("CONTRACT", "Builder")])
+
+    def test_quoted_header_ignored(self):
+        content = f"CONTRACT stage=1 sha=none\n\nquoting:\nBUILD stage=1 sha={A}"
+        msgs = [{"sender_id": "b0", "content": content, "inserted_at": "2026-12-17T09:00:00"}]
+        rs = records(msgs, SEATS)
+        self.assertEqual([r.verb for r in rs], ["CONTRACT"])
+        self.assertEqual(act(rs)[0], "WAIT_CONTRACTS")
+
+    def test_records_sorted_by_time(self):
+        msgs = [{"sender_id": "b0", "content": f"BUILD stage=1 sha={A}", "inserted_at": "2026-12-17T10:00:00Z"},
+                {"sender_id": "c0", "content": "ASSIGN stage=1 sha=none", "inserted_at": "2026-12-17T09:00:00Z"}]
+        self.assertEqual([r.verb for r in records(msgs, SEATS)], ["ASSIGN", "BUILD"])
+
+
+class NextCliTests(unittest.TestCase):
+    def test_cli_prints_action(self):
+        class T:
+            def history(self, room):
+                return [{"sender_id": "c0", "content": "ASSIGN stage=1 sha=none",
+                         "inserted_at": "2026-12-17T09:00:00Z"}]
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "seats.json"
+            p.write_text(json.dumps({"room": "r", "seats": {k: {"id": v} for k, v in SEATS.items()}}))
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = handoff.main(["next", "--room", "r", "--stage", "1", "--objective", "yes",
+                                     "--started", "2026-12-17T09:00:00Z", "--now", "2026-12-17T09:05:00Z",
+                                     "--seats", str(p)], transport=T())
+        self.assertEqual(code, 0)
+        self.assertTrue(out.getvalue().startswith("WAIT_CONTRACTS "))
+        self.assertEqual(len(out.getvalue().strip().splitlines()), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

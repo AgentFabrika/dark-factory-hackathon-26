@@ -156,6 +156,111 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
             time.sleep(wait)
     return "UNCONFIRMED"
 
+CONTRACT_SEATS = ("Builder", "Optimizer", "Verifier", "Evaluator")
+STALL = timedelta(minutes=15)
+STAGE_BUDGET = timedelta(hours=2)
+MAX_FIX_ROUNDS = 2
+
+
+def records(messages: list[dict], seat_ids: dict[str, str]) -> list[Record]:
+    """Parse first lines of messages from known seats; sender_id becomes the seat name."""
+    by_id = {v: k for k, v in seat_ids.items()}
+    out: list[tuple[datetime, int, Record]] = []
+    for i, m in enumerate(messages):
+        seat = by_id.get(m.get("sender_id"))
+        content = m.get("content") or ""
+        at = _parse_time(m.get("inserted_at", ""))
+        if seat is None or at is None:
+            continue
+        parsed = parse_first_line(content.split("\n", 1)[0])
+        if parsed is None:
+            continue
+        verb, stage, sha = parsed
+        body = content.split("\n", 1)[1] if "\n" in content else ""
+        out.append((at, i, Record(verb, stage, sha, body, seat, m["inserted_at"])))
+    out.sort(key=lambda t: (t[0], t[1]))
+    return [r for _, _, r in out]
+
+
+def _nudged_seat(r: Record) -> str | None:
+    if r.verb != "BLOCKED" or r.sender_id != "Conductor":
+        return None
+    for ln in r.body.splitlines():
+        ln = ln.strip()
+        if ln.startswith("@[["):
+            continue
+        if ln:
+            m = re.match(r"NUDGED (\w+)", ln)
+            return m.group(1) if m else None
+    return None
+
+
+def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
+                started: datetime) -> tuple[str, str]:
+    """Conductor decision rules. `objective` does not change which contracts are expected:
+    the Evaluator always posts one (constraint verifier when not objective)."""
+    rs = [r for r in recs if r.stage == stage]
+    progress = [r for r in rs if _nudged_seat(r) is None]
+    builds = [r for r in progress if r.verb == "BUILD" and r.sha]
+
+    if any(r.verb == "CLOSE" for r in progress):
+        return "NEXT_STAGE", "CLOSE recorded"
+
+    shas: list[str] = []
+    for r in builds:
+        if r.sha not in shas:
+            shas.append(r.sha)
+    fix_rounds = max(len(shas) - 1, 0)
+    over_budget = now - started > STAGE_BUDGET
+    latest = shas[-1] if shas else None
+
+    def verdicts(sha):
+        v = {}
+        for r in progress:
+            if r.sha == sha:
+                if r.sender_id == "Verifier" and r.verb in ("ACCEPT", "REJECT"):
+                    v["Verifier"] = r.verb
+                elif r.sender_id == "Evaluator" and r.verb in ("PASS", "FAIL"):
+                    v["Evaluator"] = r.verb
+        return v
+
+    def ship_best(why):
+        built = set(shas)
+        acc = [r.sha for r in progress if r.verb == "ACCEPT" and r.sha in built]
+        return (f"SHIP_BEST:{acc[-1] if acc else 'none'}", why)
+
+    v = verdicts(latest) if latest else {}
+    failed = latest is not None and (v.get("Verifier") == "REJECT" or v.get("Evaluator") == "FAIL")
+    if over_budget:
+        return ship_best("stage budget of 2h exceeded")
+    if failed and fix_rounds >= MAX_FIX_ROUNDS:
+        return ship_best(f"fix rounds exhausted ({fix_rounds})")
+    if failed:
+        return f"FIX:{latest}", f"rejected or failed; fix round {fix_rounds + 1} of {MAX_FIX_ROUNDS}"
+
+    if latest and v.get("Verifier") == "ACCEPT" and v.get("Evaluator") == "PASS":
+        return f"CLOSE:{latest}", "ACCEPT and PASS on the latest BUILD"
+
+    if latest is None:
+        have = {r.sender_id for r in progress if r.verb == "CONTRACT"}
+        missing = [s for s in CONTRACT_SEATS if s not in have]
+        if missing:
+            action, expected, reason = "WAIT_CONTRACTS", missing[0], "waiting for CONTRACT from " + ", ".join(missing)
+        else:
+            action, expected, reason = "WAIT_BUILD", "Builder", "contracts complete, waiting for BUILD"
+    else:
+        missing = [s for s in ("Verifier", "Evaluator") if s not in v]
+        action, expected = "WAIT_VERDICTS", missing[0]
+        reason = f"waiting for verdicts on {latest} from " + ", ".join(missing)
+
+    last_idx = max((i for i, r in enumerate(rs) if _nudged_seat(r) is None), default=None)
+    if last_idx is not None:
+        last_at = _parse_time(rs[last_idx].at)
+        nudged = any(_nudged_seat(r) == expected for r in rs[last_idx + 1:])
+        if last_at is not None and now - last_at > STALL and not nudged:
+            return f"NUDGE:{expected}", f"no record from {expected} for over 15 min"
+    return action, reason
+
 
 def _seats_path() -> Path:
     return Path(os.environ.get("FACTORY5_SEATS") or Path(__file__).resolve().parent / "seats.json")
@@ -181,7 +286,29 @@ def main(argv: list[str] | None = None, transport=None) -> int:
     p.add_argument("--sha")
     p.add_argument("--to", required=True)
     p.add_argument("--seats", help="seats.json path (default: env FACTORY5_SEATS or factory5/seats.json)")
+    n = sub.add_parser("next")
+    n.add_argument("--room", required=True)
+    n.add_argument("--stage", required=True, type=int)
+    n.add_argument("--objective", required=True, choices=("yes", "no"))
+    n.add_argument("--started", required=True, help="stage start, ISO 8601")
+    n.add_argument("--now", help="override current time, ISO 8601")
+    n.add_argument("--seats", help="seats.json path (default: env FACTORY5_SEATS or factory5/seats.json)")
     a = ap.parse_args(argv)
+    if a.cmd == "next":
+        try:
+            seats = _load_seats(Path(a.seats) if a.seats else _seats_path())
+            started = _parse_time(a.started)
+            now = _parse_time(a.now) if a.now else datetime.now(timezone.utc)
+            if started is None or now is None:
+                raise HandoffError("bad --started or --now timestamp")
+            ids = {k: v["id"] for k, v in seats.items()}
+            recs = records((transport or BandTransport()).history(a.room), ids)
+        except (HandoffError, KeyError) as e:
+            print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
+            return 2
+        action, reason = next_action(recs, a.stage, a.objective == "yes", now, started)
+        print(f"{action} {reason}")
+        return 0
     try:
         seats = _load_seats(Path(a.seats) if a.seats else _seats_path())
         ids = []
