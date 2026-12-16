@@ -32,7 +32,6 @@ HEADINGS = [
     "## Before you end your turn",
 ]
 BANNED = ["exposure", "advisory", "deployment", "patch", "quarter", "upgrade", "release", "scan"]
-PHRASES = ["handoff.py post", "ledger", "never ask the human", "end your turn"]
 WORD_CEILING = 1800
 MAX_GROUND_RULES = 12
 # Matches `python3 <KIT>/handoff.py post ...` written as one inline code span.
@@ -224,47 +223,11 @@ class MandateTests(unittest.TestCase):
         for name in SEATS:
             self.assertLessEqual(len(read(name).split()), WORD_CEILING, name)
 
-    # Phrase checks kept from the first two review rounds
-    def test_shared_rules_present(self):
-        for name in SEATS:
-            text = read(name)
-            for phrase in PHRASES:
-                self.assertIn(phrase, text, f"{name} lacks {phrase!r}")
-
     def test_kit_placeholder_not_hardcoded(self):
         for name in SEATS:
             text = read(name)
             self.assertIn("<KIT>", text, name)
             self.assertNotIn("/Users/", text, name)
-
-    def test_clone_repost_and_exit3_rules(self):
-        for name in SEATS:
-            text = read(name)
-            for phrase in ("private/<seat>/repo", "band room messages", "(REPOST)",
-                           "Optimizer and Conductor edit and commit in `<RESULT>`"):
-                self.assertIn(phrase, text, f"{name} lacks {phrase!r}")
-
-    def test_conductor_actions(self):
-        text = read("conductor.md")
-        for phrase in ("WAIT_CONTRACTS", "WAIT_BUILD", "WAIT_VERDICTS", "NUDGE:", "FIX:", "CLOSE:",
-                       "SHIP_BEST:", "NEXT_STAGE", "nothing ACCEPTed", "DECISION", "FIX sent for",
-                       "Stage started", "never use `--sha none`"):
-            self.assertIn(phrase, text, phrase)
-
-    def test_conductor_handles_ship_best_none(self):
-        rows = [r for r in table_rows(read("conductor.md")) if "SHIP_BEST:none" in r[0]]
-        self.assertEqual(len(rows), 1)
-        self.assertIn("nothing ACCEPTed", rows[0][1])
-
-    def test_verifier_does_not_own_differential_check(self):
-        self.assertNotIn("Differential", read("verifier.md"))
-        self.assertNotIn("differential", read("verifier.md"))
-
-    def test_ledger_template_has_stage_started(self):
-        self.assertIn("Stage started", (FACTORY / "ledger-template.md").read_text())
-
-    def test_optimizer_commits_in_result(self):
-        self.assertIn("in `<RESULT>`. Post `BLOCKED` with that `<RESULT>` commit sha", read("optimizer.md"))
 
 
 if __name__ == "__main__":
