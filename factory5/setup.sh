@@ -3,7 +3,8 @@
 # Usage: setup.sh <WORKSPACE> [<KICKOFF>]
 # Each seat runs under the Seatbelt launcher sandbox/seat. <KICKOFF> is the one
 # folder outside band-work a seat may read (default <WORKSPACE>/starfield-buildathon-2026).
-# FACTORY5_NO_DOCKER=1 also denies the seats the Docker socket.
+# Seats get no Docker unless FACTORY5_DOCKER=1 (the harness's isolated mode).
+# Use a fresh <WORKSPACE> for every run.
 # FACTORY5_NO_SANDBOX=1 runs the seats unconfined (unsafe: they can read your files).
 # After a failure: delete the created agents in Band Desktop, remove seats.json, rerun.
 set -eu
@@ -47,7 +48,32 @@ if [ -e "$SEATS_JSON" ]; then
   exit 1
 fi
 
-# workspace
+TMP=$(mktemp -d)
+: > "$TMP/creds"     # seat state folders that got a copy of the login in this run
+cleanup() {
+  rc=$?
+  if [ "$rc" -ne 0 ] && [ -s "$TMP/creds" ]; then
+    while IFS= read -r st; do rm -rf "$st"; done < "$TMP/creds"
+    echo "removed the OpenCode login copies this run made (band-work/private/<seat>/.seat)" >&2
+  fi
+  rm -rf "$TMP"
+}
+trap cleanup EXIT
+
+# workspace: never follow a link, never reuse a seat's state
+for d in conductor builder optimizer verifier evaluator; do
+  for p in "$WS/band-work" "$RESULT" "$WS/band-work/private" "$WS/band-work/private/$d" \
+      "$WS/band-work/private/$d/.seat"; do
+    if [ -L "$p" ]; then
+      echo "refusing symlink: $p (use a fresh workspace)" >&2
+      exit 1
+    fi
+  done
+  if [ -e "$WS/band-work/private/$d/.seat" ]; then
+    echo "refusing: $WS was used by an earlier run ($d has state); use a fresh workspace." >&2
+    exit 1
+  fi
+done
 mkdir -p "$RESULT"
 if [ ! -d "$RESULT/.git" ]; then
   git -C "$RESULT" init -q
@@ -69,6 +95,7 @@ done
 if [ "$SANDBOX" = 1 ]; then
   for d in conductor builder optimizer verifier evaluator; do
     st="$WS/band-work/private/$d/.seat"
+    printf '%s\n' "$st" >> "$TMP/creds"
     if ! "$OPENCODE" auth export 2>/dev/null | \
         XDG_CONFIG_HOME="$st/config" XDG_DATA_HOME="$st/data" XDG_STATE_HOME="$st/state" \
         XDG_CACHE_HOME="$st/cache" "$OPENCODE" auth import --standalone >/dev/null 2>&1; then
@@ -78,8 +105,6 @@ if [ "$SANDBOX" = 1 ]; then
   done
 fi
 
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
 : > "$TMP/created"   # lines: Seat<TAB>id<TAB>handle
 : > "$TMP/partial"   # the agent just created, id/handle by regex
 
@@ -94,7 +119,8 @@ for s in $SEATS; do
   lower=$(printf '%s' "$s" | tr 'A-Z' 'a-z')
   if [ "$SANDBOX" = 1 ]; then
     set -- --spawn-command "$KIT/sandbox/seat"
-    [ "${FACTORY5_NO_DOCKER:-}" = 1 ] && set -- "$@" --spawn-arg --no-docker
+    if [ "${FACTORY5_DOCKER:-}" = 1 ]; then set -- "$@" --spawn-arg --docker
+    else set -- "$@" --spawn-arg --no-docker; fi
     set -- "$@" --spawn-arg "$lower" --spawn-arg "$WS" --spawn-arg "$KICKOFF" --spawn-arg acp
   else
     set --
@@ -199,8 +225,8 @@ fi
 cat <<MSG
 
 Setup done. Post-setup checklist (manual, in Band Desktop; nothing was sent):
-  1. For each seat ($SEATS): grant room-text-history read, peer messaging and files outside the workspace
-     (the sandbox, not the grant, bounds which files a seat can reach).
+  1. For each seat ($SEATS): grant room-text-history read and peer messaging.
+     Do not grant files outside the workspace; grant it only if a seat reports a permission prompt.
   2. Set a separate Git author identity for each seat.
   3. Create the room, then run:
        band team add --room <ROOM> "$TEAM"

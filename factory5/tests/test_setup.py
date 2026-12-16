@@ -78,6 +78,7 @@ class SetupTest(unittest.TestCase):
                         FACTORY5_OPENCODE=str(self.opencode))
         self.env.pop("FACTORY5_NO_SANDBOX", None)
         self.env.pop("FACTORY5_NO_DOCKER", None)
+        self.env.pop("FACTORY5_DOCKER", None)
         self.env.pop("FAKE_BAND_FAIL_AT", None)
 
     def run_setup(self, *args, env=None):
@@ -227,15 +228,75 @@ class SetupTest(unittest.TestCase):
         creates = [c for c in self.calls() if c.startswith("CALL|agent|create")]
         kickoff = f"{self.ws}/starfield-buildathon-2026"
         for seat, c in zip(LOWER, creates):
-            self.assertIn(f"|--spawn-command|{self.kit}/sandbox/seat|--spawn-arg|{seat}"
+            self.assertIn(f"|--spawn-command|{self.kit}/sandbox/seat|--spawn-arg|--no-docker"
+                          f"|--spawn-arg|{seat}"
                           f"|--spawn-arg|{self.ws}|--spawn-arg|{kickoff}|--spawn-arg|acp|", c)
             self.assertIn(f"|--cwd|{self.ws}/band-work/result|", c)
 
-    def test_no_docker_flag(self):
-        r = self.run_setup(str(self.ws), env=dict(self.env, FACTORY5_NO_DOCKER="1"))
+    def test_docker_off_by_default_opt_in(self):
+        r = self.run_setup(str(self.ws))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        creates = [c for c in self.calls() if c.startswith("CALL|agent|create")]
+        self.assertTrue(all("|--spawn-arg|--no-docker|" in c for c in creates))
+        self.assertFalse(any("|--docker|" in c for c in creates))
+        (self.kit / "seats.json").unlink()
+        self.log.unlink()
+        ws2 = Path(self.tmp.name) / "ws2"
+        r = self.run_setup(str(ws2), env=dict(self.env, FACTORY5_DOCKER="1"))
         self.assertEqual(r.returncode, 0, r.stderr)
         create = next(c for c in self.calls() if c.startswith("CALL|agent|create"))
-        self.assertIn(f"/sandbox/seat|--spawn-arg|--no-docker|--spawn-arg|conductor|", create)
+        self.assertIn("/sandbox/seat|--spawn-arg|--docker|--spawn-arg|conductor|", create)
+        self.assertNotIn("--no-docker", create)
+
+    def test_refuses_symlinks(self):
+        target = Path(self.tmp.name) / "elsewhere"
+        target.mkdir()
+        for link in ("band-work", "band-work/private", "band-work/private/builder",
+                     "band-work/private/builder/.seat"):
+            ws = Path(self.tmp.name) / f"ws-{link.count('/')}-{link.endswith('.seat')}"
+            p = ws / link
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.symlink_to(target)
+            r = self.run_setup(str(ws))
+            self.assertEqual(r.returncode, 1, link)
+            self.assertIn("refusing symlink", r.stderr, link)
+            self.assertIn("fresh workspace", r.stderr, link)
+            self.assertEqual(self.calls(), [], link)
+            self.assertEqual(list(target.iterdir()), [], link)  # nothing written through the link
+
+    def test_refuses_reused_workspace(self):
+        (self.ws / "band-work" / "private" / "verifier" / ".seat").mkdir(parents=True)
+        r = self.run_setup(str(self.ws))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("fresh workspace", r.stderr)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse((self.ws / "band-work" / "private" / "builder" / ".seat").exists())
+
+    def test_failure_removes_login_copies(self):
+        r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_FAIL_AT="3"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("removed the OpenCode login copies", r.stderr)
+        for seat in LOWER:
+            self.assertFalse((self.ws / "band-work" / "private" / seat / ".seat").exists(), seat)
+            self.assertTrue((self.ws / "band-work" / "private" / seat).is_dir(), seat)
+
+    def test_failed_import_removes_earlier_copies(self):
+        oc = self.opencode.read_text().replace(
+            '"auth import")', '"auth import") case "$XDG_DATA_HOME" in */optimizer/*) exit 5 ;; esac;')
+        self.opencode.write_text(oc)
+        r = self.run_setup(str(self.ws))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("removed the OpenCode login copies", r.stderr)
+        for seat in LOWER:
+            self.assertFalse((self.ws / "band-work" / "private" / seat / ".seat").exists(), seat)
+        self.assertEqual(self.calls(), [])
+
+    def test_checklist_grants_no_outside_files(self):
+        r = self.run_setup(str(self.ws))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        grant = next(l for l in r.stdout.splitlines() if l.strip().startswith("1."))
+        self.assertNotIn("outside", grant)
+        self.assertIn("Do not grant files outside the workspace", r.stdout)
 
     def test_kickoff_argument(self):
         r = self.run_setup(str(self.ws), "/somewhere/kickoff")
