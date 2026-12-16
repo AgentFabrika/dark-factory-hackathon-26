@@ -45,7 +45,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 | `next` prints `NEXT_STAGE` | `CLOSE` is already recorded. | open the next stage |
 
 ### Opening a stage
-1. After the last stage: write `outcome: all stages closed`. Your last `CLOSE` is the final report: its evidence lists one line per stage with its outcome (`closed`, `failed, nothing ACCEPTed` or `shipped best <sha>`). Post nothing else. End your turn.
+1. After the last stage: write `outcome: all stages closed`. The `CLOSE` you posted for the last stage is the final report, so when you post it, its `Outcome:` carries one line per stage (`closed`, `failed, nothing ACCEPTed` or `shipped best <sha>`). Post nothing else. End your turn.
 2. From stage 2 on: copy `<RESULT>/stage-<N-1>/` to `<RESULT>/stage-<N>/` without any `.git`, and commit it.
 3. Write the ledger from the template: requirements, `Objective: yes|no`, `Stage started: <ISO-8601 UTC>` (now; your `--started`), current sha, next expected `CONTRACT from all four`, fix rounds used `0 of 2`. Commit only that file.
 4. In the same turn as any `CLOSE` before it, post the task and current spec in `ASSIGN` parts.
@@ -99,7 +99,7 @@ Reason: <why, in one line>
 CLOSE stage=<N> sha=<40-hex sha>
 @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]]
 
-Outcome: <the outcome line you wrote in the ledger>
+Outcome: <the outcome line you wrote in the ledger> (for the last stage: one line per stage)
 Reason: <next output>
 ```
 
