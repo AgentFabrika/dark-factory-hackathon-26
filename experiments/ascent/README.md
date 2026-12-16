@@ -1,41 +1,41 @@
-# Exposure • aşama 1 • v4+
+# Exposure · stage 1 · v4+
 
-15 Aralık 2026, bağımsız laboratuvar. Bu paket canlı yarışma odasına bağlanmaz. Yarışma dışındaki araştırma kodunu veya bulgularını odaya aktarmayın. Jüriye sunulacak ürünü odadaki ajanlar üretir.
+15 December 2026. This independent lab runs offline from the competition room. Keep its code and findings separate. The room's agents must build the product submitted to the judges.
 
-## Sonuç
+## Results
 
-| 90 günlük senaryolar | v3 | v4 | v4+ | iyimser puan sınırı |
+| 90-day scenarios | v3 | v4 | v4+ | Optimistic score bound |
 |---|---:|---:|---:|---:|
-| 12 yeni HTTP | 56,17 | 57,83 | 58,03 | 71,55 |
-| 24 yeni simülasyon | 54,08 | 55,73 | 55,85 | 69,66 |
-| 36 yeni toplam | 54,78 | 56,43 | 56,57 | 70,29 |
-| önceki 36 | 54,95 | 56,69 | 56,74 | 70,48 |
+| 12 fresh HTTP runs | 56.17 | 57.83 | 58.03 | 71.55 |
+| 24 fresh simulations | 54.08 | 55.73 | 55.85 | 69.66 |
+| All 36 fresh scenarios | 54.78 | 56.43 | 56.57 | 70.29 |
+| Previous 36 scenarios | 54.95 | 56.69 | 56.74 | 70.48 |
 
-v4+ 72 senaryonun tümünde v3'ü geçti. Yeni 36 senaryoda eşleştirilmiş ortalama fark +1,79 puan. 5.000 bootstrap örneğinde yaklaşık %95 aralık +1,57 ile +2,02. Toplam kayıp %4,00 azaldı. Aynı 36 senaryoda v4+ ile v4 farkı +0,14 puan. Puan olarak 25 galibiyet, 4 gerileme ve 7 beraberlik var. Önceki panelde aynı fark +0,06. Yalnızca yeni panel bağımsız test kabul edildi.
+v4+ beat v3 on all 72 scenarios. Across the fresh 36, it gained 1.79 points on average and reduced total loss by 4.00%. The approximate 95% paired bootstrap interval was 1.57 to 2.02 points across 5,000 samples. Against v4 it gained just 0.14 points, with 25 wins, 4 losses and 7 ties. On the previous set the gain was 0.06. Only the fresh set counts as an independent test.
 
-Her senaryoda ham puan, 100 × (başlangıç kaybı − aday kaybı) / başlangıç kaybı, sıfır alt sınırı ve bir ondalık yuvarlama ile hesaplandı. Gruplarda aritmetik ortalama kullanıldı. Gerçek gizli senaryolar, puan tavanı ve jüri değerlendirmesi bilinmiyor.
+For each scenario, compute `100 × max(0, 1 − candidate loss / baseline loss)`, round to one decimal place, then average across scenarios. Hidden scenarios, score caps and official results remain unknown.
 
-## Karar mantığı
+## How the planner works
 
-1. v3, eldeki bakım gününe ve kalan açık riskine göre öncelik belirliyor.
-2. v4, doğrudan 90 günün sonundaki kayba göre öncelik katsayılarını arıyor. Önce 26, ardından etkileşimlerle 45 değişken kullanılıyor. Sonraki bakım fırsatı, gecikme, yarım kalan güncelleme, paketin yaygınlığı ve son günlerde kalan fırsatlar birlikte değerlendiriliyor.
-3. v4+ buna çevrimdışı öğrenilmiş küçük bir karar ağacı topluluğunun oyunu ekliyor. Gelecek verisini yalnızca eğitimde kullanan çözücü, bir güncellemeyi hemen yapmanın faydasını o günkü bakım kapasitesinin tahmini bedeliyle karşılaştırıyor. Sınıflandırıcı bu karşılaştırmayı yalnızca bugünkü verilerle tahmin ediyor. Çalışan servis seed, gelecek olay, öğretmen etiketi veya ağ erişimi kullanmıyor.
-4. Birden fazla aralığı olan duyurularda eski sürüm seçeneklerini de inceleyen v3 mantığı kullanılıyor. Tek aralıklı örneklerde en yeni sürüme geçiş değerlendirilir. Bu seçim küresel optimum garantisi vermez.
+1. v3 prioritizes updates using maintenance availability and remaining risk.
+2. v4 searches for priority weights that minimize loss over 90 days. It starts with 26 variables and expands to 45 with interactions. Features cover the next window, overdue fixes, partial upgrades, package prevalence and opportunities left near the end.
+3. v4+ adds a vote from a small ensemble of decision trees trained offline. A teacher with access to future events compares the benefit of an immediate update with the estimated price of today's capacity. The classifier predicts that comparison from current observations alone. The running service uses no seed, future events, teacher labels or network access.
+4. For advisories with multiple affected intervals, v3 logic checks older candidate versions too. For single intervals the planner evaluates the newest version. This heuristic offers no guarantee of a global optimum.
 
-Öğretmen için 128 eğitim çeyreğinden 3.300.829 karar örneği toplandı. Seçilen küçük sınıflandırıcı ilk 64 çeyrekte beş satırda bir örneklenmiş 329.432 satırla eğitildi. Büyük model 1.100.320 satır kullandı. Geliştirme setinde büyük modelin avantajı görülmedi. Düzenek derin pekiştirmeli öğrenme kullanmıyor.
+The teacher generated 3,300,829 decisions across 128 training quarters. Sampling every fifth row from the first 64 quarters gave the selected classifier 329,432 rows. A larger model trained on 1,100,320 rows showed no development advantage. This is supervised learning from the teacher.
 
-Katsayı araması 80 eğitim ve ayrı 16 takip senaryosu kullandı. İki tur, tur başına 65 nesil, her nesilde 36 aday × 18 senaryo. Bu 84.240 hızlı senaryo değerlendirmesi içerir. C++ hızlandırıcı sürüm değişimindeki bazı başlangıç tarihlerini yaklaşık hesaplıyor. Son sonuçlar bağımsız Python simülasyonuyla ölçüldü. 14 ayrı geliştirme senaryosunda v3 53,29, 7 günlük kapasite ataması 54,85, tek başına küçük sınıflandırıcı 54,01, v4 55,21, v4+ 55,28 aldı. Geleceği gören tanı politikası bu sette 62,75 aldı. Bu sayı üst sınır değildir.
+Weight search used 80 training scenarios and 16 separate monitoring scenarios. Two rounds of 65 generations, each with 36 candidates on 18 scenarios, produced 84,240 fast evaluations. The C++ accelerator approximates some start dates during version changes. We measured final results in an independent Python simulation. On 14 separate development scenarios, v3 scored 53.29, seven-day capacity allocation 54.85, the small classifier alone 54.01, v4 55.21 and v4+ 55.28. A diagnostic policy with future knowledge scored 62.75. That figure is a measured score, not a mathematical bound.
 
-## Kanıt ve sınırlar
+## Evidence and limits
 
-- `Exposure-72.csv` iki paneli içeriyor. `report.py` ham ölçümleri ve eşleşmeleri doğrular. `final.json` son 12 HTTP koşusunu, 6 yoğun plan isteğini ve yayımlanmış aşama 1 örnek testlerinin sonucunu içerir. `http.json` ilk sürümler, `audit.txt` ise ek 24 simülasyon için ayrı denetim sonuçlarıdır.
-- Dış ağa kapalı ayrı servis ve istemci konteynerleri, 2 vCPU ve 3 GiB sınırı. Son v4+ 59.927 ölçülen çağrı, 12/12 dünya denetimi, 69,4 ms en yavaş normal çağrı ve 8/8 yayımlanmış örnek test. Resmî gizli testler, tam aşama iddiası, geçiş, azami eşzamanlılık ve jüri puanı ölçülmedi.
-- İlk yoğun denemede v4+ tek başına karar üretiminde 1.214 ms sürdü. Son sürüm 6.000 açık kaydın üzerinde v4'e döner ve özdeş karar girdilerini istek içinde tekrar kullanır. 72 normal senaryoda en fazla 3.158 kayıt görüldü ve bu geçiş hiç gerekmedi. HTTP stres denemesinde 300 kurulum, 600 duyuru, 180.000 açık, bir ve 30 paket için üçer plan 311,0–417,7 ms sürdü. Aynı risk yapısının tekrarlandığı bu ölçüm tüm dağılımlar için gecikme garantisi vermez.
-- Sınır için, kapasite kısıtına negatif olmayan günlük fiyatlar verilir. Her kurulum ve paketin en düşük maliyetli sürüm yolunu geleceği bilerek çözüp toplam kapasite bedelini çıkarınca yasal her çözümün kaybına alt sınır elde edilir. Dış değişim anında geçmiş yaşı sıfırlamak, yalnızca kesin gecikmeleri saymak ve zorunlu doluluğu gevşetmek bu sınırı iyimser tutar. 450 fiyat adımının en iyi sınırı alındı. Üst sınır aşama 1'in tek aralıklı sentetik çeyreklerine özeldir. 150 küçük fiyatlandırma örneği tam sayımla denetlendi. Önceki 36 sonucun tam sayı kayıp sınırları yeniden üretildi.
+- `Exposure-72.csv` contains both sets. `report.py` checks raw measurements and pairings. `final.json` contains the last 12 HTTP runs, six dense requests and the published stage 1 sample tests. `http.json` covers earlier versions. `audit.txt` records independent checks on the additional 24 simulations.
+- Separate server and client containers ran without external networking under 2 vCPU and 3 GiB limits. Final v4+ handled 59,927 measured calls, passed 12/12 world audits and 8/8 published sample tests. Its slowest ordinary call took 69.4 ms. These checks exclude hidden tests, full stage certification, transitions, peak concurrency and judging.
+- The first dense plan took 1,214 ms in decision logic alone. The final version falls back to v4 above 6,000 open exposures and reuses identical inputs within a request. The 72 regular scenarios peaked at 3,158 exposures and never triggered the fallback. HTTP stress tests used 300 deployments, 600 advisories and 180,000 exposures. Three requests each for one and 30 packages took 311.0–417.7 ms. Repeated risk patterns limit how far we can generalize these timings.
+- To bound loss, assign each day a nonnegative capacity price. With full future knowledge, solve the cheapest version path for each deployment and package. Subtract the total price of available slots. Resetting exposure age at external changes, counting only guaranteed overdue penalties and relaxing mandatory slot use keep the bound optimistic. We took the best bound across 450 price updates. This score ceiling applies only to synthetic stage 1 quarters with single affected intervals. We checked 150 small pricing examples by exhaustive enumeration and reproduced the integer loss bounds for the previous 36 scenarios.
 
-## Tekrar çalıştırma
+## Reproduce
 
-Python 3.12 ile bu klasörde çalıştırın. Kaydedilmiş sonuçları doğrulamak ve tek çeyreği baştan oynamak için standart kitaplık yeterli.
+Use Python 3.12 in this directory. Checking saved results and replaying one quarter need only the standard library. The later commands compile and test the C++ solver.
 
 ```sh
 python report.py
@@ -49,7 +49,7 @@ python audit.py >audit.txt
 python check_guard.py >guard.txt
 ```
 
-`plus/` seçilen servis, `service/` daha hafif v4. HTTP tekrar denemesi sentetik durum yükler. Ayrı, geçici konteynerler kullanın.
+`plus/` contains the selected service and `service/` contains the lighter v4. HTTP replay loads synthetic state. Use separate temporary containers.
 
 ```sh
 docker build -t exposure-ascent plus
@@ -67,9 +67,9 @@ docker run --rm --network "container:$id" --read-only --cap-drop ALL exposure-re
 docker run --rm --network "container:$id" --read-only --cap-drop ALL exposure-replay python -B dense_http.py
 ```
 
-## Eğitim ve arama
+## Training and search
 
-Kopya bir klasörde çalıştırın. Eğitim komutları model dosyalarını ve arama geçmişini tekrar üretir. Yaklaşık 2 GB boş alan ve 8 GB RAM önerilir. Arama sonuçları derleyici ve sayısal yuvarlamaya duyarlıdır. Ölçülen v4 katsayıları `frozen.py` içinde sabittir.
+Use a working copy. Training rewrites model files and search history. Allow about 2 GB of disk and 8 GB RAM. Compilers and rounding can affect the search. `frozen.py` preserves the measured v4 weights.
 
 ```sh
 python -m pip install numpy==2.3.5 scipy==1.17.0 scikit-learn==1.8.0
@@ -85,4 +85,6 @@ python search.py expanded
 python table.py val*.txt oracle.txt
 ```
 
-Kaynaklar • [BAND başlangıç deposu](https://github.com/band-ai/starfield-buildathon-2026/tree/4c874963df9ac43f06327dd9367e254a2c697dd1) içinden stage-1.md ve world_1.py, Apache 2.0 lisansı LICENSE içinde. HTTP içe aktarımı yerel kullanım için isteğe bağlı. Servis tabanı Memory Leak a8227c8, karar mantığı bağımsız laboratuvar deneyi.
+## Sources
+
+The [BAND starter](https://github.com/band-ai/starfield-buildathon-2026/tree/4c874963df9ac43f06327dd9367e254a2c697dd1) supplied `stage-1.md` and `world_1.py` under Apache 2.0. See LICENSE. HTTP imports are optional for local runs. The service uses Memory Leak `a8227c8` with experimental decision logic developed separately.

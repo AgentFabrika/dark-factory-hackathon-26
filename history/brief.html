@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><title>Memory Leak — Dark Factory çalışma notu</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>Memory Leak — Dark Factory planning notes</title>
 <style>
 :root{--ink:#182c2b;--muted:#536763;--line:#cdd7d0;--teal:#076457;--amber:#9e430e;--bg:#f8f8f2;--pale:#e5efe6;--warm:#f8e7d7}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main,header,footer{max-width:980px;padding:0 clamp(19px,5vw,68px);margin:auto}a{color:var(--teal);text-underline-offset:4px;text-decoration-thickness:1px}header{padding-top:36px}nav,.meta,.kicker{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.05em}nav,.meta{display:flex;flex-wrap:wrap;gap:10px 20px}nav{padding:13px 0;border-block:1px solid var(--line);margin:22px 0 0}nav a{text-decoration:none}.meta{justify-content:space-between;align-items:center;color:var(--teal)}h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.042em;font-weight:normal;line-height:1.06;text-wrap:balance}h1{font-size:clamp(41px,7vw,78px);margin:34px 0 18px}h2{font-size:clamp(32px,4.6vw,46px);margin:9px 0 20px}h3{font-size:19px;margin:26px 0 5px;line-height:1.3}p{margin:7px 0 15px}.intro{font-size:clamp(18px,2.3vw,22px);max-width:760px;line-height:1.5}.kicker{color:var(--teal);text-transform:uppercase}section{border-bottom:1px solid var(--line);padding:36px 0}aside{background:var(--pale);padding:18px 21px;border-left:3px solid var(--teal);margin:22px 0}aside.warn{background:var(--warm);border-color:var(--amber)}.small,small{color:var(--muted);font-size:14px}b,strong{font-weight:670}code,pre{font-family:ui-monospace,Consolas,monospace;font-size:90%;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#183734;color:#f0fbf3;padding:16px 18px;border-radius:5px;line-height:1.6}table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0 18px}th,td{vertical-align:top;text-align:left;padding:12px 10px 12px 0;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--teal)}tbody tr:last-child td{border:0}td:first-child{width:22%;font-weight:650}ul,ol{padding-left:21px}li{padding:0 0 8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.grid h3{margin-top:8px}.figure{background:white;border:1px solid var(--line);border-radius:9px;padding:clamp(16px,3vw,28px);margin-top:22px}.plot{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;font-variant-numeric:tabular-nums;margin-top:15px}.bar{height:15px;background:#edece5;grid-column:1/-1;border-radius:2px}.bar div{background:var(--amber);height:100%;width:100%;transition:width .25s}.bar div#b{background:var(--teal);width:16.0714%}output{font-weight:bold;color:var(--teal)}input[type=range]{width:100%;accent-color:var(--teal);height:28px;margin:4px 0}button{color:var(--teal);background:transparent;border:1px solid var(--line);padding:7px 10px;border-radius:5px;font:inherit;font-size:14px;cursor:pointer}.key{font:600 13px/1.6 ui-monospace,monospace;color:var(--muted)}.total{font-weight:700;color:var(--teal);font-size:18px;margin:19px 0 10px}.check label{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}input[type=checkbox]{accent-color:var(--teal);width:19px;height:19px;flex-shrink:0;margin-top:4px}footer{padding-block:25px 60px}footer a{display:inline-block;margin:6px 13px 6px 0}hr{border:0;border-top:1px solid var(--line);margin:22px 0}.nosplit{break-inside:avoid}
@@ -9,80 +9,80 @@
 @media print{body{background:white;font-size:11pt}nav,button,input[type=range]{display:none}header,main,footer{padding-inline:0}section{padding:16px 0}h2,h3,.kicker{break-after:avoid}h1{font-size:40pt}tr,pre,aside,.figure,.check label{break-inside:avoid}pre{color:inherit;border:1px solid #ccc}.bar div{print-color-adjust:exact}}
 </style></head><body>
 <header>
-<div class="meta"><span>MEMORY LEAK &nbsp; / &nbsp; STARFIELD × BAND</span><span>15 ARALIK 2026 · MELBOURNE</span></div>
-<h1>Bir görev, dört aşama</h1>
-<p class="intro">Dark Factory’de iki işimiz var. Ajanların birbirlerinin hatalarını bulabildiğini göstermek ve onların ürettiği servisin sınırlı bakım zamanını ne kadar iyi kullandığını ölçmek.</p>
-<p><strong>Son teslim 22 Aralık Salı, 04.00 AEDT.</strong> Dünya saatine göre 21 Aralık 17.00 UTC. Takım kaydı onaylı. Teslim taslakta.</p>
-<nav><a href="#score">01 Puan</a><a href="#example">02 Karar deneyi</a><a href="#team">03 Ekip</a><a href="#test">04 Prova</a><a href="#setup">05 Kurulum</a><a href="#submit">06 Teslim</a></nav>
+<div class="meta"><span>MEMORY LEAK &nbsp; / &nbsp; STARFIELD × BAND</span><span>15 DECEMBER 2026 · MELBOURNE</span></div>
+<h1>One task, four stages</h1>
+<p class="intro">Can the agents catch each other's mistakes? How well does the service they build use limited maintenance time?</p>
+<p><strong>Deadline Tuesday, 22 December at 04:00 AEDT.</strong> That is 21 December at 17:00 UTC. Registration confirmed. Submission still in draft.</p>
+<nav><a href="#score">01 Scoring</a><a href="#example">02 Decision</a><a href="#team">03 Team</a><a href="#test">04 Rehearsal</a><a href="#setup">05 Setup</a><a href="#submit">06 Submission</a></nav>
 </header>
 <main>
-<section id="score"><div class="kicker">01 &nbsp; / &nbsp; Resmî ölçütler</div>
-<h2>Jüri nerede fark görecek?</h2>
-<table><thead><tr><th>Ölçüt</th><th>Pay</th><th>Gösterilecek kanıt</th></tr></thead><tbody>
-<tr><td>Fabrika</td><td>%25</td><td>Başka bir ekip aynı talimatlarla başka bir iş yapabiliyor. Kurulum, kararlar, süre, maliyet ve hata kurtarma belgeli.</td></tr>
-<tr><td>Exposure</td><td>%30</td><td>Gizli simülasyonlarda başlangıç politikasına göre toplam kayıp ne kadar azalıyor? Sözleşme testleri de kazanılan puanı ölçekliyor.</td></tr>
-<tr><td>İş birliği</td><td>%25</td><td>Oda kaydı ile git geçmişi birbirini doğruluyor. İş bölünmüş, ajanlar müdahale beklemeden sorun çözmüş.</td></tr>
-<tr><td>Uygulama</td><td>%20</td><td>İkinci aşamadan itibaren operatörün işini kolaylaştıran, farklı ekranlarda anlaşılır bir panel ve sürdürülebilir kod.</td></tr>
+<section id="score"><div class="kicker">01 &nbsp; / &nbsp; Official criteria</div>
+<h2>What will the judges look for?</h2>
+<table><thead><tr><th>Criterion</th><th>Weight</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Factory</td><td>25%</td><td>Another team can reuse the instructions for a different task. Document setup, decisions, time, cost and error recovery.</td></tr>
+<tr><td>Exposure</td><td>30%</td><td>How much loss does the service prevent relative to the baseline in hidden simulations? Contract tests scale the points earned.</td></tr>
+<tr><td>Teamwork</td><td>25%</td><td>The room log and Git history agree. Agents shared the work and resolved problems without waiting for intervention.</td></tr>
+<tr><td>Application</td><td>20%</td><td>From stage 2 onward operators have a useful dashboard across screen sizes. The code remains maintainable.</td></tr>
 </tbody></table>
-<p>Her aşamaya üç gizli dönem oynatılıyor. Dört aşamanın Exposure içindeki ağırlıkları sırasıyla %10, %20, %30 ve %40. Son ikisi toplam yarışma puanının <b>21 puanına</b> karşılık geliyor. Önceki aşama sayılmazsa üstündekiler de sayılmıyor.</p>
-<p>Her klasör, kendi seviyesine kadar her test grubunda dosya ağırlıklı en az %50 almalı. Bazı gizli dosyaların ağırlığı üç kat. %50 sınırı ancak aşamayı saydırır ve bu sınırda Exposure katkısı sıfırdır. Bir sonraki aşamanın bütün testlerini geçen erken klasör de sayılmaz. Önceden özellik eklemeyin.</p>
-<aside><b>Asıl darboğaz doğruluk.</b> Dağıtılan testler sırasıyla yaklaşık %3, %9, %8 ve %6. Tek bir hatalı durum kaydı, kural ihlali veya simülasyonda 1 saniyeyi aşan bir yanıt, ilgili dönemin puanını sıfırlayabilir. Yerel harness resmî puanı hesaplamaz.</aside>
-<h3>Aşamalar nasıl büyüyor?</h3>
-<ol><li>Yayınları, duyuruları, kurulu sürümleri ve bakım pencerelerini takip et. Günlük plan üret. Eşzamanlı istek, tekrar, yeniden başlatma ve durum aktarımı tutarlı kalsın.</li><li>Dört paket ekosisteminin sürüm kurallarını, ortak bakım hakkını ve tarayıcı panelini ekle.</li><li>Bağımlılıkları, bir açığa hangi üst paketin yol açtığını ve geçmiş güne göre sorgulamayı destekle.</li><li>Düzeltilen veya geri çekilen duyuruları, geç taramaları, kabul edilen riskleri ve uygulanmayan planları işle.</li></ol>
-<p class="small">Bu özet katılımcı kılavuzundan. Prova ve finalde ajanlara yalnızca o anki aşamanın malzemesi verilir. Bu notu ajanlara, genel talimatlarına veya teslim deposuna koymayın.</p></section>
-<section id="example"><div class="kicker">02 &nbsp; / &nbsp; Elle hesaplanan örnek</div>
-<h2>Bugün tek hakkın var. Hangisi?</h2>
-<p>Gün 0. İki sistem için de bir güncelleme hazır. Her gün tek bakım hakkı var. A’nın açık riski 450 ve yarın yeniden bakım yapılabilir. B’nin riski 400 ve sonraki bakım fırsatı başlangıçta yedi gün sonra. Başka değişiklik yok. Her güncelleme tek seferde başarılı oluyor.</p>
+<p>The judges play three hidden quarters per stage. The four stages account for 10%, 20%, 30% and 40% of Exposure. The last two are worth up to <b>21 points</b> overall. If a stage fails to qualify, later stages cannot count.</p>
+<p>Each folder needs a weighted pass rate of at least 50% on every suite through its own stage. Some hidden files carry triple weight. At exactly 50% the stage qualifies but earns zero Exposure points. A folder that passes every check of the next stage also fails to qualify. Avoid adding features early.</p>
+<aside><b>Correctness comes first.</b> The published checks cover about 3%, 9%, 8% and 6% of the four stages. A state mismatch, rule violation or response over one second can wipe out a quarter's score. The local harness cannot calculate the official score.</aside>
+<h3>What does each stage add?</h3>
+<ol><li>Track releases, advisories, installed versions and maintenance windows. Produce daily plans. Keep concurrent requests, retries, restarts and state transfers consistent.</li><li>Handle version rules in four package ecosystems, shared update slots and a browser dashboard.</li><li>Track dependencies, identify the top-level packages behind an exposure and query past state.</li><li>Handle amended or withdrawn advisories, late scans, accepted risk and failed upgrades.</li></ol>
+<p class="small">This summary is for the team. Give agents only the materials available at their current stage. Keep this note out of their workspace, standing instructions and submission repository.</p></section>
+<section id="example"><div class="kicker">02 &nbsp; / &nbsp; Worked example</div>
+<h2>One update today. Which one?</h2>
+<p>Day 0. Both deployments have an update ready. There is one slot per day. A carries 450 risk points and can be updated again tomorrow. B carries 400 points and initially must wait seven days. Nothing else changes. Each update succeeds on the first attempt.</p>
 <div class="figure">
-<label for="days">B tekrar <output id="n" for="days">7</output> gün sonra uygun</label>
+<label for="days">Days until B's next window · <output id="n" for="days">7</output> </label>
 <input id="days" type="range" min="1" max="7" step="1" value="7">
-<div class="key" style="display:flex;justify-content:space-between"><span>Yarın</span><span>Bir hafta sonra</span></div>
+<div class="key" style="display:flex;justify-content:space-between"><span>Tomorrow</span><span>In a week</span></div>
 <div class="plot" aria-live="polite">
-<span>Önce A · B bekler</span><b id="av">400 × 7 = 2.800</b><div class="bar"><div id="a"></div></div>
-<span>Önce B · A bekler</span><b>450 × 1 = 450</b><div class="bar"><div id="b"></div></div>
+<span>A first · B waits</span><b id="av">400 × 7 = 2,800</b><div class="bar"><div id="a"></div></div>
+<span>B first · A waits</span><b>450 × 1 = 450</b><div class="bar"><div id="b"></div></div>
 </div>
-<p class="total" id="verdict">Önce B seçilirse 2.350 birim kayıp önlenir.</p>
-<p class="small">Çubuklar kalan riski günler boyunca toplar. Kısa olan tercih edilir. B de yarın uygunsa sonuç tersine döner.</p>
-<button type="button" id="toggle">B yarın uygun olursa</button>
+<p class="total" id="verdict">Updating B first avoids 2,350 loss units.</p>
+<p class="small">The bars add up risk over the waiting period. Shorter is better. The decision flips if B can also be updated tomorrow.</p>
+<button type="button" id="toggle">Make B available tomorrow</button>
 </div>
-<p class="small">Bu bir düşünce deneyi. Gerçek bir jüri koşusu veya ölçülmüş başarı oranı içermiyor.</p>
-<h3>Ölçmeye değer hipotez</h3>
-<p>İlk aşamada her açık için günlük ağırlık, sistem kritikliği ile önem derecesinin çarpımıdır. İstismar işaretinden itibaren 10, son tarih geçince 5 katsayısı uygulanır. Kayıp, her gün plan uygulandıktan sonra açık kalan ağırlıkların toplamıdır.</p>
-<p>Bugünkü en yüksek ağırlığı öne almak yerine her uygun güncellemenin bir sonraki fırsata kadar önleyebileceği toplam kaybı ölçmeyi denerdim. Birden fazla açığı kapatan veya yeni açık yaratan sürümlerin net etkisini hesaba katmak gerekir. Gelecekte kaç bakım slotu geleceği belirsiz. Bu yüzden kararın işe yaradığını yalnızca çok sayıda eşlenmiş deneme gösterebilir.</p>
-<aside class="warn"><b>Yarışma sınırı.</b> Bu örnek ve tasarım fikri insanların yarışmayı anlaması için. Jüri koşusunda insan tasarım seçemez. Ajanların yaklaşımı şartnameden kendilerinin çıkarması gerekir.</aside>
-</section><section id="team"><div class="kicker">03 &nbsp; / &nbsp; Önerilen deney</div>
-<h2>Dört koltuk, iki bağımsız okuma</h2>
-<p>Koordinatör ile doğrulayıcı aynı şartnameyi önce birbirinden bağımsız yorumlar. Doğrulayıcı geliştiricinin çözümünü görmeden beklenen davranışları yazar. Böylece aynı yanlış yorumun hem ürüne hem testlere girmesini zorlaştırırız.</p>
-<table><thead><tr><th>Rol</th><th>Sorumluluk ve teslim</th></tr></thead><tbody>
-<tr><td>Koordinatör</td><td>Herkesi odaya alır. Gereksinimleri numaralandırır, sahipleri belirler. Her devirde tam görevi ve o aşamanın tam şartnamesini doğrudan iletir. Kararı açık kanıtla kaydeder.</td></tr>
-<tr><td>Geliştirici</td><td>Davranışı ve durum değişimlerini uygular. Her anlamlı değişikliği kendi kimliğiyle commit eder. Tam SHA, değişiklik gerekçesi ve doğrulama adımlarını paylaşır.</td></tr>
-<tr><td>Entegrasyon</td><td>Bağımsız çalışabilecek ikinci iş paketini üstlenir. Dış arayüzleri, paketlemeyi ve gerektiğinde kullanıcı deneyimini tamamlar. Aynı dosyada eşzamanlı yazmaz.</td></tr>
-<tr><td>Doğrulayıcı</td><td>Önce maddelerden karşı örnekler çıkarır. Teslim edilen SHA’yı temiz kopyada sınar. Bir kusur varsa en küçük tekrarlanabilir örneği gösterir ve düzeltmeyi yeni SHA üzerinde tekrar ölçer.</td></tr>
+<p class="small">This thought experiment illustrates the trade-off. It contains no judging results or measured success rate.</p>
+<h3>A hypothesis to test</h3>
+<p>In stage 1, multiply deployment criticality by severity for each exposure. Multiply by 10 once active exploitation is flagged and by 5 after the deadline. Loss adds up the remaining weights after each day's plan runs.</p>
+<p>Estimate how much loss an update could prevent before the next opportunity. Consider every exposure it removes or creates. Future capacity is uncertain. Compare policies across many paired runs before drawing conclusions.</p>
+<aside class="warn"><b>Competition boundary.</b> This example is for people learning the rules. Agents derive their own approach from the specification during the scored run.</aside>
+</section><section id="team"><div class="kicker">03 &nbsp; / &nbsp; Proposed experiment</div>
+<h2>Four seats, two independent readings</h2>
+<p>The coordinator and reviewer interpret the specification independently. The reviewer writes expected behavior before seeing the developer's solution. That reduces the chance of reproducing one misunderstanding in both the code and the tests.</p>
+<table><thead><tr><th>Role</th><th>Responsibility and handoff</th></tr></thead><tbody>
+<tr><td>Coordinator</td><td>Bring the team into the room. Number requirements and assign owners. Send the full task and current specification directly at each handoff. Record decisions with evidence.</td></tr>
+<tr><td>Developer</td><td>Implement behavior and state transitions. Commit meaningful changes under your own identity. Share the full SHA, rationale and verification steps.</td></tr>
+<tr><td>Integrator</td><td>Own a second independent part of the work. Complete external interfaces, packaging and user experience where needed. Avoid simultaneous edits to the same file.</td></tr>
+<tr><td>Reviewer</td><td>Derive counterexamples from the requirements. Test the submitted SHA in a clean copy. Show the smallest reproducible defect and retest the fix on the new SHA.</td></tr>
 </tbody></table>
-<h3>İyi bir devir nasıl görünür?</h3>
-<p>Örneğin bir işlem reddedilmiş, sistemin durumu sonradan değişmiş ve kullanıcı ilk isteği yeniden göndermiş olsun. İlk red yanıtı korunuyor mu? Yeniden başlatınca da korunuyor mu? Doğrulayıcı bu zinciri şartnameden çıkarır. Kusur bulursa oda kaydında ilgili madde, beklenen ve gözlenen sonuç, düzeltme commit’i ve tekrar koşusu birbirine bağlanır.</p>
-<p>İş iki geliştiriciye bölünemiyorsa üç koltuk yeterli olabilir. Fazladan ajan eklemek puan getirmiyor. Uydurma itiraz üretmeyin. Tek seferde doğrulanan iş de değerli. Süre yalnızca eşitlikte belirleyici.</p>
+<h3>What makes a handoff useful?</h3>
+<p>Suppose a request is rejected, state changes and the user retries the original request. Does the original rejection survive? What about after a restart? The reviewer derives this sequence from the specification. For a defect, connect the requirement, expected and observed behavior, fix commit and rerun in the room log.</p>
+<p>When work cannot be split between two developers, three seats may suffice. Extra agents earn no points. Avoid manufactured objections. Work can pass a real review on the first attempt. Time only breaks ties.</p>
 </section>
-<section id="test"><div class="kicker">04 &nbsp; / &nbsp; Çalışma planı · Melbourne</div>
-<h2>Önce fabrikayı sınayın</h2>
-<div class="grid"><div><h3>15–16 Aralık · Prova</h3><p>BAND oturumu ve model bağlantısı tamamlanınca puansız sayaç işinde önce üç, sonra dört koltuk deneyin. Aynı model ve aynı görevle insan müdahalesi, kayıp devir, toplam süre ve token sayısını karşılaştırın. Çok koltuklu sürüm ek maliyetini hak etmiyorsa sadeleştirin.</p></div>
-<div><h3>17–18 Aralık · Dayanıklılık</h3><p>Ayrı prova odasında gerçek şartnamenin ilk aşamasını deneyin. Eksik madde, yanlış teslim, eşzamanlı erişim ve yavaş yanıtları kaydedin. Yalnızca başka işlerde de işe yarayacak çalışma kurallarını taşıyın. Ürün kodu, çözüm fikri veya prova hafızası taşımayın.</p></div>
-<div><h3>19–20 Aralık · Teslim koşusu</h3><p>Yeni oda, boş depo, temiz bağlam ve boş hafızayla başlayın. Aşama başına tek insan gönderimi veya kılavuzdaki tek sıralı gönderim. Sonraki aşamayı ancak önceki kapandıktan sonra açın. Önceki klasör sabit kalır. Aynı anda tek resmî kontrol çalıştırın.</p></div>
-<div><h3>21 Aralık · Teslim</h3><p>Çalışan zinciri koruyun. Tam oda kaydını indirin, geçmişi ve gizli bilgileri denetleyin. Depoyu temiz klondan doğrulayın. PDF, demo ve formu akşama kadar bitirmeyi hedefleyin. Son saate güvenmeyin.</p></div></div>
-<h3>Deney raporunda ne görmek isterim?</h3>
-<p>Aynı senaryolarda başlangıç politikası ve adayın toplam kaybını eşleştirin. Adayın karar verirken yalnızca o güne kadar gelen bilgileri kullanmasını sağlayın. Geliştirme sırasında bakılmayan yeni senaryolarda medyan farkı, kötü uçtaki sonucu, en yavaş isteği ve doğrulama hatalarını birlikte gösterin. Çöken koşuları saklayın. Gerçek jüri dönemleri ve puan tavanı gizli.</p>
+<section id="test"><div class="kicker">04 &nbsp; / &nbsp; Schedule · Melbourne</div>
+<h2>Test the factory first</h2>
+<div class="grid"><div><h3>15–16 December · Rehearsal</h3><p>After setting up BAND and model access, try three seats and then four on the unscored counter. Keep the model and task fixed. Compare human intervention, missed handoffs, time and tokens. Drop the extra seat if it adds little value.</p></div>
+<div><h3>17–18 December · Reliability</h3><p>Rehearse stage 1 of the real task in a separate room. Record missed requirements, faulty handoffs, concurrent access and slow replies. Carry forward only reusable process instructions. Leave product code, solution ideas and rehearsal memory behind.</p></div>
+<div><h3>19–20 December · Scored run</h3><p>Start with a fresh room, empty repository, clean context and no saved memory. Use one human dispatch per stage or one sequential dispatch as described in the guide. Open each stage after the previous one closes. Freeze earlier folders. Run one official check at a time.</p></div>
+<div><h3>21 December · Submission</h3><p>Preserve the working chain. Download the full room record and inspect the history for secrets. Verify a clean clone. Aim to finish the PDF, demo and form by evening with time to spare.</p></div></div>
+<h3>What should an experiment report show?</h3>
+<p>Compare baseline and candidate losses on matching scenarios. Give the planner only information available through the current day. On fresh scenarios report the median difference, worst outcome, slowest request and validation errors. Keep failed runs. The real judging quarters and score ceiling remain hidden.</p>
 </section>
-<section id="setup"><div class="kicker">05 &nbsp; / &nbsp; LAB · 15 Aralık’ta ölçülen durum</div>
-<h2>Kurulum ve yeniden çalıştırma</h2>
+<section id="setup"><div class="kicker">05 &nbsp; / &nbsp; Lab snapshot · 15 December</div>
+<h2>Setup and replay</h2>
 <table><tbody>
-<tr><td>Ortam</td><td>Ubuntu 24.04 KVM, 4 vCPU, 8 GiB RAM, 48 GiB büyüyen disk. Ubuntu imzası ve imaj özeti doğrulandı. Bağımsız Docker 29.1.3. Varsayılan açılış çevrimdışı. Yalnızca yerel SSH bağlantısı var. Testten sonra VM kapatıldı.</td></tr>
-<tr><td>Resmî paket</td><td><code>4c874963df9ac43f06327dd9367e254a2c697dd1</code><br>54 dosya manifestle eşleşti. Python 3.12.3, Playwright 1.63.0, Chromium 153.0.8010.12. Hem konukta hem Docker imajında tarayıcı kontrolü geçti.</td></tr>
-<tr><td>Kontrol</td><td>Değiştirilmemiş örnekte 8 testin 2’si geçti, 6’sı beklenen şekilde kaldı. Hata ve atlama sayısı 0. Salt okunur dizin nedeniyle iki pytest önbellek uyarısı var. Servis 2 vCPU ve 3 GiB ile çalıştı. Tarayıcı sağlık isteğinden 200 aldı. Dış bağlantı engellendi.</td></tr>
-<tr><td>BAND</td><td>Desktop, CLI ve daemon 0.6.3. Sanal ekranda pencere açıldı. OpenCode 1.19.6 seçildi, ACP v1 el sıkışması geçti. BAND oturumu açılmadı. Oda ve koltuklar açılmadı.</td></tr>
-<tr><td>Model</td><td>lab’da mevcut OMP oturumundan <code>opencode-go/deepseek-v4.1-flash</code> yanıt verdi. Tek deneme 46 token. VM’de bu model varsayılan ve yalnız Go sağlayıcısı etkin. Kimlik bilgisi kopyalanmadı. VM’den modele uçtan uca istek henüz yapılmadı.</td></tr>
+<tr><td>Environment</td><td>Ubuntu 24.04 KVM, 4 vCPUs, 8 GiB RAM and a 48 GiB sparse disk. Ubuntu signature and image digest verified. Separate Docker 29.1.3. The default guest booted offline with local SSH only. We shut it down after testing.</td></tr>
+<tr><td>Official package</td><td><code>4c874963df9ac43f06327dd9367e254a2c697dd1</code><br>All 54 files matched the manifest. Python 3.12.3, Playwright 1.63.0 and Chromium 153.0.8010.12. Browser checks passed in the guest and Docker image.</td></tr>
+<tr><td>Baseline</td><td>The unmodified starter passed 2 of 8 tests. Six failed as expected. No errors or skips. A read-only directory produced two pytest cache warnings. The service used 2 vCPUs and 3 GiB. The browser received HTTP 200 on the health check. Outbound access was blocked.</td></tr>
+<tr><td>BAND</td><td>Desktop, CLI and daemon 0.6.3. The window opened on a virtual display. OpenCode 1.19.6 passed the ACP v1 handshake. At this point we had yet to sign in, create a room or assign seats.</td></tr>
+<tr><td>Model</td><td>An existing OMP session in the lab received a reply from <code>opencode-go/deepseek-v4.1-flash</code> in one 46-token trial. The VM defaulted to this model with only the Go provider enabled. No credentials were copied. An end-to-end call from the guest was still pending.</td></tr>
 </tbody></table>
-<h3>lab terminalinden çevrimdışı deneme</h3>
-<p>Başlatma yaklaşık 10 saniye sürebilir. Bu komutlar yalnızca yerel prova ortamına aittir.</p>
+<h3>Offline trial from the lab terminal</h3>
+<p>Startup may take about ten seconds. These commands are specific to the local rehearsal environment.</p>
 <pre>cd $LAB_ROOT
 ./start
 for i in {1..15}; do ./guest true 2&gt;/dev/null &amp;&amp; break; sleep 2; done
@@ -90,50 +90,50 @@ for i in {1..15}; do ./guest true 2&gt;/dev/null &amp;&amp; break; sleep 2; done
   .venv/bin/python -m harness run --track toy \
     --repo ../band-work/toy-result --stage 1 \
     --mode isolated --out "../band-work/checks/toy-$(date +%s)"'</pre>
-<p>Boş örnek 1 çıkış koduyla biter. İlk ölçümün raporu lab’da <code>$LAB_ROOT/evidence/toy-s1-pristine.json</code> konumunda. Deneme sonrasında aşağıdaki komutla kapatın.</p>
+<p>The empty starter exits with code 1. The initial report is at <code>$LAB_ROOT/evidence/toy-s1-pristine.json</code>. Shut down the rehearsal guest after the test with the command below.</p>
 <pre>./guest 'sudo shutdown -h now'</pre>
-<p class="small">İmaj önbelleği prova için hazır. Yeni bağımlılık indirmek veya BAND ile konuşmak için ağ gerekir. <code>./start setup-network</code> konuk sisteme dış ağ erişimi verir. Bu modu yalnızca güvenilir kurulum ve bağlantı işlemlerinde kullanın. LAB ev dizinini, kimlik depolarını veya Docker soketini konukla paylaşmayın. Kesin sonuç için servisi her zaman harness’ın izole modunda çalıştırın.</p>
-</section><section id="submit"><div class="kicker">06 &nbsp; / &nbsp; Son kontrol</div>
-<h2>Teslimden önce</h2>
-<p class="small">İşaretler yalnızca bu açık sayfada kalır. Form veya hesap değişmez.</p>
+<p class="small">The rehearsal images are cached. Fetching dependencies or connecting to BAND requires networking. <code>./start setup-network</code> enables outbound access. Use it only for trusted setup and connections. Keep the lab home directory, credential stores and Docker socket outside the guest. Use isolated mode for final checks.</p>
+</section><section id="submit"><div class="kicker">06 &nbsp; / &nbsp; Final checks</div>
+<h2>Before submission</h2>
+<p class="small">These checks last only while the page is open. They leave the form and account untouched.</p>
 <div class="check">
-<label><input type="checkbox"><span>En az üç ayrı BAND koltuğu var. En az iki tanesi birbirine iki yönde gerçek @handle ile yazmış. Bütün atanmış koltuklar kayıtta ve her birinin rol dosyası mevcut.</span></label>
-<label><input type="checkbox"><span>Her genel talimat dosyası koltuk adıyla eşleşiyor. <code>Harness:</code> ve <code>Model:</code> ilk satırlarda. Sağlayıcı ve varsa düşünme düzeyi yazılı. Yüklenen genel beceriler de aynı kurallara uyuyor. Göreve özgü terim yok.</span></label>
-<label><input type="checkbox"><span>Temiz başlangıç, yalnızca izin verilen görev gönderimi, her adımın tam devri, bağımsız doğrulama ve gerçek commit geçmişi korunmuş. Elle ürün kodu, testlere göre özel davranış, geçmişi yeniden yazma veya insan yönlendirmesi yok.</span></label>
-<label><input type="checkbox"><span>Her tamamlanmış klasörde bağımsız kaynak, Dockerfile ve RUN.md var. Aşama 1 temiz ortamda başlıyor. Önceki aşamalar değişmemiş. İç içe depo, alt modül veya sembolik bağlantı yok.</span></label>
-<label><input type="checkbox"><span>Herkese açık ayrı GitHub deposunda README.md, FACTORY.md, mandates/, usage.json ve tam room.json var. Aşama başına ayrı oda kullanıldıysa karşılık gelen room-N.json dosyaları kullanılmış. Filtreli dışa aktarım yok. Tüm kayıtlar ve git geçmişi sırlar açısından incelenmiş.</span></label>
-<label><input type="checkbox"><span>OpenCode kullanımını ayrıca FACTORY.md’ye yazın. Otomatik usage komutu yalnızca Claude Code ve Codex kayıtlarını okur. Gerçek süreyi, model adını, ölçülebilen tokenları, maliyeti ve yeniden kullanılan araçları açıklayın.</span></label>
-<label><input type="checkbox"><span>Temiz klonda aşağıdaki kontroller yapıldı. Eksikler ya da takılan aşamalar olduğu gibi raporlanmış.</span></label>
-<label><input type="checkbox"><span>PDF en çok 50 MB. Video en çok 5 dakika. Tam odadan gerçek iş devri, bulunan bir sorun ve ortaya çıkan sonuç görünüyor. Form YouTube kabul ediyor. Genel kuraldaki yükleme şartını da karşılamak için 300 MB altında MP4 veya WebM yüklemeyi tercih edin.</span></label>
-<label><input type="checkbox"><span>Başlık en çok 80, özet 280 karakter. Ulaşılmış aşama, her koltuğun modeli ve aracı, iş akışı, insan girdisi, kullanılan kaynaklar, depo adresi ve kurallara uygunluk beyanı hazır. Formun gönderildiği ayrıca doğrulandı.</span></label>
+<label><input type="checkbox"><span>At least three distinct BAND seats participated. At least two exchanged real @handle mentions in both directions. Every assigned seat is in the record and has a mandate.</span></label>
+<label><input type="checkbox"><span>Each mandate filename matches its seat. It starts with <code>Harness:</code> and <code>Model:</code>. Include provider and reasoning effort when applicable. Loaded skills follow the same rules. Keep task-specific terms out of standing instructions.</span></label>
+<label><input type="checkbox"><span>Preserve a clean start, permitted dispatches, full handoffs, independent verification and genuine commit history. Exclude human-written product code, test-specific behavior, rewritten history and human steering.</span></label>
+<label><input type="checkbox"><span>Each completed folder contains standalone source, Dockerfile and RUN.md. Stage 1 starts in a clean environment. Earlier stages remain unchanged. No nested repositories, submodules or symlinks.</span></label>
+<label><input type="checkbox"><span>The separate public GitHub repository includes README.md, FACTORY.md, mandates/, usage.json and the complete room.json. Use room-N.json for separate stage rooms. Export everything and review all records and Git history for secrets.</span></label>
+<label><input type="checkbox"><span>Report OpenCode usage separately in FACTORY.md. The usage command reads only Claude Code and Codex logs. Explain actual time, model, measurable tokens, cost and reused tools.</span></label>
+<label><input type="checkbox"><span>Run the checks below on a clean clone. Report missing or blocked stages accurately.</span></label>
+<label><input type="checkbox"><span>Keep the PDF within 50 MB and the video within five minutes. Show an actual handoff, a problem and the outcome from the full room. The form accepts YouTube. Prefer uploading an MP4 or WebM under 300 MB to meet the general upload rule too.</span></label>
+<label><input type="checkbox"><span>Keep the title within 80 characters and summary within 280. Include stage reached, model and harness per seat, workflow, human input, sources, repository link and compliance statement. Verify that submission completed.</span></label>
 </div>
-<p id="progress" class="key" aria-live="polite">0 / 9 tamamlandı</p>
-<h3>Resmî komutlar</h3>
-<p><code>starfield-buildathon-2026</code> klasöründen, sanal ortam açıkken çalıştırılır. İlk satır teslim deposu hazırlanırken, son ikisi temiz klonla kullanılır. Bunlar henüz bir teslim üzerinde çalıştırılmadı.</p>
+<p id="progress" class="key" aria-live="polite">0 / 9 complete</p>
+<h3>Official commands</h3>
+<p>Run from <code>starfield-buildathon-2026</code> with the virtual environment active. Run the first command while preparing the submission repository and the last two on a clean clone. At the time of this note we had yet to run these on a submission.</p>
 <pre>python -m harness usage /home/lab/work \
   --out ../band-work/result/usage.json
 python -m harness check ../band-work/result --track exposure
 python -m harness run --track exposure --repo ../band-work/result \
   --all --mode isolated</pre>
 </section></main>
-<footer><div class="kicker">Resmî kaynaklar</div>
-<a href="https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon">Etkinlik</a>
-<a href="https://starfieldlabs.ai/announcements/4d524ad1-f662-8d2c-a2eb-0df508bc943b">Duyuru</a>
-<a href="https://www.youtube.com/watch?v=9x3uJoTuqT4">Açılış</a>
-<a href="https://github.com/band-ai/starfield-buildathon-2026/blob/main/docs/participant-guide.md">Katılımcı kılavuzu</a>
-<a href="https://github.com/band-ai/starfield-buildathon-2026/blob/main/challenges/exposure/spec/stage-1.md">İlk şartname §11 ve §14</a>
-<a href="https://docs.band.ai/band-desktop/install">BAND kurulumu</a>
-<a href="https://starfieldlabs.ai/hackathon-rules">Genel kurallar</a>
-<a href="https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon/project">Teslim formu</a>
-<p class="small">Bu belge takım içi hazırlık içindir. Yarışma deposundan ve ajanların kullandığı çalışma alanından ayrı tutun.</p>
+<footer><div class="kicker">Official resources</div>
+<a href="https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon">Event</a>
+<a href="https://starfieldlabs.ai/announcements/4d524ad1-f662-8d2c-a2eb-0df508bc943b">Announcement</a>
+<a href="https://www.youtube.com/watch?v=9x3uJoTuqT4">Kickoff</a>
+<a href="https://github.com/band-ai/starfield-buildathon-2026/blob/main/docs/participant-guide.md">Participant guide</a>
+<a href="https://github.com/band-ai/starfield-buildathon-2026/blob/main/challenges/exposure/spec/stage-1.md">First specification §11 and §14</a>
+<a href="https://docs.band.ai/band-desktop/install">Install BAND</a>
+<a href="https://starfieldlabs.ai/hackathon-rules">General rules</a>
+<a href="https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon/project">Submission form</a>
+<p class="small">This is an internal planning document. Keep it separate from the competition repository and agent workspace.</p>
 </footer>
 <script>
-const el=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("tr-TR").format(n);
+const el=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("en-US").format(n);
 function draw(){let d=Number(el("days").value),x=d*400,y=450,m=Math.max(x,y);
 el("n").textContent=d;el("av").textContent="400 × "+d+" = "+fmt(x);
 el("a").style.width=x*100/m+"%";el("b").style.width=y*100/m+"%";
-el("verdict").textContent="Önce "+(x>y?"B":"A")+" seçilirse "+fmt(Math.abs(x-y))+" birim kayıp önlenir.";
-el("toggle").textContent=d===1?"B bir hafta sonra uygunsa":"B yarın uygun olursa"}
+el("verdict").textContent="Updating "+(x>y?"B":"A")+" first avoids "+fmt(Math.abs(x-y))+" loss units.";
+el("toggle").textContent=d===1?"Make B wait a week":"Make B available tomorrow"}
 el("days").addEventListener("input",draw);el("toggle").addEventListener("click",()=>{el("days").value=el("days").value==="1"?7:1;draw()});draw();
-let boxes=[...document.querySelectorAll(".check input")];function count(){el("progress").textContent=boxes.filter(x=>x.checked).length+" / "+boxes.length+" tamamlandı"}boxes.forEach(x=>x.addEventListener("change",count));count()
+let boxes=[...document.querySelectorAll(".check input")];function count(){el("progress").textContent=boxes.filter(x=>x.checked).length+" / "+boxes.length+" complete"}boxes.forEach(x=>x.addEventListener("change",count));count()
 </script></body></html>

@@ -1,56 +1,58 @@
-# Exposure · 3.3 geliştirme deneyi · 16 Aralık 2026
+# Exposure · development run 3.3 · 16 December 2026
 
-Bu çalışma, ilk aşamanın açık simülatöründe karar kalitesini ve aynı serviste iki hata düzeltmesini ölçüyor. Yarışma koşusunda kullanmak için yeni oda, temiz depo ve sıfır geçmiş gerekiyor. Bu dizini, eski kodları veya ölçüm sonuçlarını yeni ajanlara vermeyin.
+We tested decision quality in the public stage 1 simulator and measured two service fixes. A competition run needs a fresh room, clean repository and empty history. Keep this directory, earlier code and measurements outside the new agents' workspace.
 
-## Karar kalitesi
+## Decision quality
 
-Her senaryoda başlangıç kaybına göre yüzde azalmayı önce bir ondalığa yuvarladık, sonra ortalama aldık. Her dünya 90 gün. Tüm çeyrekler sonunda durum denetimi geçti. Bunlar yerel simülatör puanları. Diğer aşamaları ve jüri değerlendirmesini kapsamıyor.
+For each 90-day world, we rounded the percentage reduction from baseline loss to one decimal place before averaging. All final state audits passed. These local scores cover stage 1 only.
 
-| Politika | Geliştirme, 12 dünya | Ayrı 12 dünya |
+| Policy | 12 development worlds | 12 held-out worlds |
 |---|---:|---:|
-| 3.2 · `d68a843` | 47,975 | — |
-| 3.3 · `84b59e2` ve bileşen değişikliği `86ffb52` | 51,033 | 49,000¹ |
-| Sonraki bakım gününe kadar bekleme ağırlığı | 44,275 | — |
-| Bekleme ve son tarih | 44,458 | — |
-| Bekleme ve öngörülen risk | 43,475 | — |
-| Bekleme, risk ve günlük iskonto | 49,908 | — |
-| Yalnız hafta sonu erişilebilen kurulumlara öncelik | 52,267 | — |
-| Artık risk taşıyan hedeflere daha düşük öncelik | 53,142 | — |
-| Son iki kural birlikte | 54,258 | 51,875 |
-| İki kural ve 14 günlük risk hesabı | **55,058** | **53,158** |
-| Önceki laboratuvar referansı v4+ | 58,025² | 56,000 |
+| 3.2 · `d68a843` | 47.975 | — |
+| 3.3 · `84b59e2` and component change `86ffb52` | 51.033 | 49.000¹ |
+| Weight by time to next maintenance day | 44.275 | — |
+| Wait time and deadline | 44.458 | — |
+| Wait time and projected risk | 43.475 | — |
+| Wait time, risk and daily discount | 49.908 | — |
+| Prioritize weekend-only deployments | 52.267 | — |
+| Lower priority for targets with residual risk | 53.142 | — |
+| Both rules | 54.258 | 51.875 |
+| Both rules plus a 14-day risk estimate | **55.058** | **53.158** |
+| Previous lab reference v4+ | 58.025² | 56.000 |
 
-¹ Ayrı panelde yalnız `86ffb52` çalıştı. İki 3.3 sürümünün 12 geliştirme ve iki kalibrasyon dünyasındaki günlük karar özetleri ve kayıpları aynı. ² Önceki [Exposure-72.csv](../../ascent/Exposure-72.csv) tablosunun `fresh_http` satırlarından. Ayrı panelde v4+ yeniden çalıştı.
+¹ Only `86ffb52` ran on the held-out set. Both 3.3 versions produced identical daily decision digests and losses on 12 development and two calibration worlds.
 
-- Geliştirme tohumları 340001–340012. Dört ilk varyantın her biri 12/12 kaybetti. Hafta sonu kapasitesinin düşük olması ve bazı sürümlerin bilinen açıkları taşımaya devam etmesi daha açıklayıcı oldu. Bunlar bu simülatörün koşullarına bağlı sonuçlar.
-- Ayrı panel 962241–962252. İki kural, iki kural artı 14 gün, 3.3, başlangıç ve v4+ birlikte donduruldu. Sonuç görüldükten sonra ayar yapılmadı. 14 günlük sürüm 3.3'e karşı 12/12 kazandı. Fark +1,0 ile +7,6 arasında. İki kurala göre 9/12 kazandı, en kötü fark −0,8. v4+ 12/12 önde kaldı.
-- Tohumlar 1 ve 4242 yalnızca kalibrasyon için. [198 satır](worlds.csv) toplamı 42 temel karşılaştırma, 96 varyant ve 60 ayrı panel koşusundan oluşuyor. Karar özeti, 90 günün planlarının anahtara göre sıralanmış sıkıştırılmamış JSON metni üzerinden SHA-256. Ayraçlar virgül ve iki nokta, ek boşluk yok.
-- [İlk varyantlar](ablate.py) ve [ikinci grup](scarcity.py) aynı sürümün geçici kopyalarını kullanıyor. Bütün kararlar o anda erişilebilen bilgilerle üretildi. 14 günlük hesap, yayımdan beri geçen süreyi ve henüz gerçekleşmemiş olayların koşullu olasılığını kullanıyor. Gelecekteki olaylar ve tohumlar karar fonksiyonuna verilmedi.
+² Development results come from `fresh_http` in [Exposure-72.csv](../../ascent/Exposure-72.csv). We reran v4+ on the held-out set.
 
-## Servis ve inceleme
+- **Development seeds 340001–340012.** Each of the first four variants lost 12/12. Limited weekend capacity and target versions that retained known exposures explained more of the outcome in this simulator.
+- **Held-out seeds 962241–962252.** We froze the two-rule policy, its 14-day variant, 3.3, the baseline and v4+ together. We made no changes after seeing the results. The 14-day variant beat 3.3 in 12/12 by 1.0 to 7.6 points. It beat the two-rule policy in 9/12 with a worst difference of −0.8. v4+ stayed ahead in all 12.
+- **Calibration and records.** Seeds 1 and 4242 were for calibration only. The [198 rows](worlds.csv) comprise 42 base comparisons, 96 variants and 60 held-out runs. Each decision digest is SHA-256 over 90 days of plans serialized as uncompressed JSON with sorted keys, comma and colon separators and no extra whitespace.
+- **Information available.** The [first variants](ablate.py) and [second group](scarcity.py) use temporary copies of the same revision. The 14-day estimate uses time since publication and conditional probabilities for events yet to occur. Decisions use only information available at the time. The planner receives no future events or seeds.
 
-3.3 geliştirme odasında `84b59e2` için BUILD ve MEASURE doğru kişilere ulaştı. İnceleme 17.21 Melbourne saatinde revizyonu reddetti. Örnek izole testler iki hatayı kaçırmıştı. Oda ilerlemesi durunca 18.12'de tek operatör mesajıyla çalışmaya devam edildi. Bu odanın otonom teslim iddiası yok.
+## Service review
 
-[Ölçüm özeti](evidence.json) yalnızca yapılandırılmış sonuçları içerir. Aynı 180.000 açık kaydı olan kopyada, üç isteğin her biri 300 işlem döndürdü. Aşağıdaki süreler tek makinedeki üç ayrı ölçüm. Yüzdelik dilim tahmini yapılmadı.
+BUILD and MEASURE for `84b59e2` reached the correct recipients. At 17:21 Melbourne time, the reviewer rejected it over two defects the isolated samples had missed. Work stalled until one operator message at 18:12. We classify this run as assisted.
 
-| Sürüm | Üç istek, saniye | Bozuk içe aktarma |
+The [evidence summary](evidence.json) contains structured results only. On a copy with 180,000 open exposures, each of three requests returned 300 actions. These are three individual timings on one machine. The sample is too small to estimate percentiles.
+
+| Revision | Three requests in seconds | Malformed imports |
 |---|---|---|
-| İlk 3.3 | 1,495 / 1,476 / 1,471 | 4 × 500 |
-| Yalnız bileşen değişimi | 1,571 / 1,435 / 1,369 | 4 × 500 |
-| Core düzeltmesi [8baf290](8baf290.patch) | 0,900 / 0,614 / 0,592 | 4 × 422 |
-| Core ek indeks [ab64767](ab64767.patch) | 0,482 / 0,513 / 0,475 | 4 × 422 |
-| Servis laboratuvar düzeltmesi | 0,481 / 0,463 / 0,471 | 4 × 422 |
-| Düzeltilmiş servis ve 14 gün | 0,442 / 0,438 / 0,495 | 4 × 422 |
+| Initial 3.3 | 1.495 / 1.476 / 1.471 | 4 × 500 |
+| Component change alone | 1.571 / 1.435 / 1.369 | 4 × 500 |
+| Core fix [8baf290](8baf290.patch) | 0.900 / 0.614 / 0.592 | 4 × 422 |
+| Extra Core index [ab64767](ab64767.patch) | 0.482 / 0.513 / 0.475 | 4 × 422 |
+| Lab service fix | 0.481 / 0.463 / 0.471 | 4 × 422 |
+| Lab fix and 14-day policy | 0.442 / 0.438 / 0.495 | 4 × 422 |
 
-Bu stres örneğinde her günün yanıt özeti tüm sürümlerde aynı kaldı. İçe aktarma denemelerinde belge sağlama toplamı yeniden hesaplandı. Dört alanın her biri yanlış türle gönderildi. Hiçbiri mevcut durumu değiştirmedi.
+Every version returned the same response digest per day in the stress case. For import tests, we recomputed the document checksum and submitted the wrong type for each of four fields. None changed existing state.
 
-Servis düzeltmesi ihtiyaç duyulan alanları bir kez okur, fazladan derin kopyayı önler ve hatalı kimlik türlerini sözlük aramasından önce denetler. Kalıcı bağlantılarda küçük yanıtları geciktirmemek için TCP_NODELAY kullanır. Yalnız bu soket değişikliği 1 numaralı çeyreği 224,19 saniyeden 23,04'e indirdi fakat yoğun isteği bir saniyenin altına çekemedi. Tam servis düzeltmesinde aynı iki çeyrek 24,18 ve 24,48 saniye sürdü. İstek sayıları ve kayıplar korundu.
+The lab fix reads required fields once, avoids an extra deep copy and validates ID types before dictionary lookup. TCP_NODELAY avoids delays for small replies on persistent connections. The socket change alone cut quarter 1 from 224.19 to 23.04 seconds, but the dense request still exceeded one second. With the full service fix, the two quarters took 24.18 and 24.48 seconds with unchanged request counts and losses.
 
-Her iki laboratuvar servisi için ayrı izole raporda aşama 1 ve 8/8 görüldü. 14 günlük adayın gerçek HTTP kayıpları 340001, 962241 ve 962242'de çevrimdışı değerlerle eşleşti. Bu üç nokta diğer dünyalarda HTTP eşitliğini kanıtlamaz. Laboratuvar testi bir BAND kapanışı oluşturmaz.
+Both lab services passed 8/8 isolated stage 1 tests in separate reports. HTTP losses for the 14-day policy matched offline measurements on 340001, 962241 and 962242. These observations cover three worlds only. A lab test cannot close a BAND stage.
 
-## Yeniden üretim
+## Reproduce
 
-[stage-1](stage-1) dizininde `86ffb52` servis kodu ve testleri var. İlk iki karşılaştırıcının kaynağı [dev32.py](dev32.py) ve [initial.py](initial.py). [Laboratuvar yaması](horizon.patch) yalnızca bu kopya için üretildi. Aşağıdaki komutları bu dizinden, Linux üzerinde çalıştırın. İlk iki komut geçici dizinlerde simülasyon yapar. Varsayılan örnek 19 çeyrek oynatır. Tam deneme CPU zamanına göre birkaç dakika sürebilir.
+[stage-1](stage-1) contains the service and tests at `86ffb52`. The first two comparators are [dev32.py](dev32.py) and [initial.py](initial.py). The [lab patch](horizon.patch) targets this copy only. Run from this directory on Linux. The first two commands simulate in temporary directories. The default sample plays 19 quarters. A full run can take several minutes.
 
 ```bash
 python3 -B replay.py --jobs 4
@@ -62,28 +64,35 @@ patchfile="$PWD/horizon.patch"
   cd stage-1 && PYTHONPATH=. python3 -B -m unittest discover -s tests -q)
 ```
 
-Yama, deneydeki servis dosyalarını yeniden oluşturur. Test dizini son bileşen sürümündeki ek yük testini de içerir. Yerelde 26 test çalışır. İzole laboratuvar kaydındaki kopyada 25 test vardı. Çalıştırma süreleri VM yüküne bağlıdır. Rapor özetleri özel VM kayıtlarından alındı. Özgün oda geçmişi, anahtarlar, kullanıcı verileri ve veritabanı bu arşivde bulunmaz.
+The patch reconstructs the experimental service files. The test directory also includes a later component load test. The local suite has 26 tests and the archived isolated lab copy had 25. Timings depend on VM load. Summaries came from private VM records. The archive excludes original room history, keys, user data and databases.
 
-## Boş veritabanından tam yükleme
+## Load an empty database
 
-Hazır veriyle üç planın süre sınırı içinde kalması tüm servisin güvenilir olduğunu kanıtlamaz. [Tam yük testi](cold.py) boş bir veritabanına 3.000 sürüm, 300 tarama ve 600 duyuru gönderir. 180 bin açık oluşur. Özet ve liste sorgularından sonra 300 yükseltmeli ilk planı ister. İstek başına eşik 1 saniye. Aracın zaman aşımı daha uzun tutulur ki geç yanıtları ölçebilelim. Gecikmeler saniye cinsinden, listeler aynı sırada eşleşir.
+Three timely plans on a populated database cannot establish end-to-end reliability. The [cold-load test](cold.py) sends 3,000 releases, 300 scans and 600 advisories to an empty database, creating 180,000 exposures. After summary and list reads it requests the first plan with 300 upgrades. Each request has a one-second target. The test client waits longer to measure late replies. Times below are seconds, paired in order.
 
-| Uygulama ve ortam | Yükleme başına en yavaş yazma | İlk plan |
+| Implementation and environment | Slowest write per load | First plan |
 |---|---|---|
-| 8baf290 · geliştirme VM | 1,062 | 1,022 |
-| 8baf290 · ağsız Docker, 1,5 CPU | 3,843 / 1,526 / 0,454 | 0,790 / 0,769 / 0,794 |
-| Ek indeks denemesi · geliştirme VM | 1,798 / 0,180 | 0,363 / 0,373 |
-| Sade düzen · laboratuvar VM | 0,169 / 0,153 / 0,107 | 0,423 / 0,417 / 0,395 |
+| 8baf290 · development VM | 1.062 | 1.022 |
+| 8baf290 · isolated Docker, 1.5 CPUs | 3.843 / 1.526 / 0.454 | 0.790 / 0.769 / 0.794 |
+| Extra index trial · development VM | 1.798 / 0.180 | 0.363 / 0.373 |
+| Lean layout · lab VM | 0.169 / 0.153 / 0.107 | 0.423 / 0.417 / 0.395 |
 
-Core'un son sürümü `ab6476791b63845afca54f586fd635049d28f83d` host modunda 8/8 geçti. Aynı commit'in temiz klonunda operatörün izole çalıştırması da 8/8 geçti. [Kanıt](evidence.json) içinde ab64767 raporunun özeti ve dosya özeti var. Bu kayıt bağımsız ajan kabulü veya aşama kapanışı sağlamaz.
+The final Core revision `ab6476791b63845afca54f586fd635049d28f83d` passed 8/8 in host mode and 8/8 in an operator's isolated clean clone. [Evidence](evidence.json) includes its report summary and file digest. Independent acceptance and closure are recorded separately below.
 
-İlk VM satırı ve ek indeks denemeleri Core tarafından ölçüldü. İndeks denemeleri ab64767 kaydından önceki çalışma kopyasında yapıldı. Kesin commit üzerinde bağımsız tekrarladığımız ölçüm yukarıdaki hazır veritabanı testidir. Docker ortamı organizatörün ayarlarından farklı. VM ile aynı fiziksel makineyi paylaştı. Önbellek, disk ve diğer işler süreleri etkiler. Tek başına bu gözlemden indeksin bir yavaşlamaya neden olduğu çıkarılamaz. Gerçek koşuda 50 eşzamanlı istemciyle aynı sonuç garantisi yok.
+Core measured the first VM row and the extra index trial. The index tests used a working copy before `ab64767`. Our independent test of that exact commit used the populated database above. Docker settings differed from the organizer's and the VM shared the physical host. Caching, disk activity and concurrent jobs affect timing. This evidence cannot attribute a slowdown to the index or predict behavior with 50 simultaneous clients.
 
-[Yazma deneyi](pages.py) 600 ayrı işlemde 300'er satır ekledi. Her 12 işlemde SQLite günlüğünü denetledi. Çerçeve sayısı ile sayfa başına bayt sayısından bulunan mantıksal günlük hacmi, 4 KiB iki indeksle 1.295.760.600 bayt, ek indeksle 2.109.341.120, tek indeksle 698.694.320 ve 1 KiB tek indeksle 280.127.256 bayt. Fiziksel disk yazma miktarı ve süre ayrıca ölçülmeli.
+The [write test](pages.py) inserted 300 rows in each of 600 transactions and inspected the SQLite log every 12 transactions. Frame counts and page sizes gave the following logical log volumes.
 
-[Sade düzen](lean.patch) tekrar eden iki sütunlu indeksi kaldırıyor ve yeni veritabanında sayfa boyutunu 1 KiB yapıyor. WAL ve synchronous=FULL korundu. İlk yüklemeden sonra veritabanını yeniden açıp bütünlüğü, 180 bin satırı ve saklanan planı doğruladık. 27 yerel test geçti. Var olan veritabanlarındaki sayfaları ve indeksleri dönüştürmüyor. Bu değişiklik çalışma odasına aktarılmadı. 14 günlük politika deneyiyle birleştirilmiş puanı ölçülmedi.
+| Layout | Logical bytes |
+|---|---:|
+| 4 KiB, two indexes | 1,295,760,600 |
+| Extra index | 2,109,341,120 |
+| Single index | 698,694,320 |
+| 1 KiB, single index | 280,127,256 |
 
-Aşağıdaki komutlar bu dizinden yeni bir geçici kopya oluşturur. Önceki laboratuvar yamasını bu kopyaya uygulamayın. Seçimi `ab64767.patch` veya `lean.patch` olarak değiştirin. İlk düzeltme tek başına denenecekse ikinci yama satırını atlayın.
+Physical writes and elapsed time require separate measurements. The [lean layout](lean.patch) removes a redundant two-column index and sets 1 KiB pages on new databases. It preserves WAL and `synchronous=FULL`. After the initial load we reopened the database and verified integrity, 180,000 rows and the saved plan. All 27 local tests passed. The change leaves existing databases untouched. We kept it outside the room and did not measure it together with the 14-day policy.
+
+Start with a fresh temporary copy, without the previous lab patch. After `8baf290.patch` choose either `ab64767.patch` or `lean.patch`. Omit the second patch to test the first fix alone.
 
 ```bash
 base="$PWD"
@@ -101,19 +110,19 @@ cp -R stage-1 "$tmp/"
 )
 ```
 
-## Geliştirme odasının kapanış kanıtı
+## Stage 1 closure in the development room
 
-16 Aralık 2026 Melbourne saatiyle ilk görev 16.06.17'de verildi. 17.21.33'te inceleme `84b59e2` sürümünü reddetti. 18.12.07'de operatör tek devam mesajı gönderdi. İlk teslim `46381dc` de değiştirildiği için son commit'in geçmişinde yok. Bu iki nedenle koşuyu yalnızca geliştirme verisi olarak saklıyoruz.
+On 16 December 2026 in Melbourne, the first task arrived at 16:06:17. Review rejected `84b59e2` at 17:21:33. An operator sent one resume message at 18:12:07. The original handoff `46381dc` was also amended and is absent from the final commit's history. Both facts limit this evidence to development.
 
-| Kayıt | Rol | Melbourne | Sürüm |
+| Record | Role | Melbourne time | Revision |
 |---|---|---|---|
-| BUILD | R3Core | 18.44.18 | ab64767 |
-| MEASURE | R3Tune | 19.04.16 | ab64767 |
-| ACCEPT | R3Proof | 19.05.16 | ab64767 |
-| CLOSE | R3Flow | 19.05.18 | ab64767 |
+| BUILD | R3Core | 18:44:18 | ab64767 |
+| MEASURE | R3Tune | 19:04:16 | ab64767 |
+| ACCEPT | R3Proof | 19:05:16 | ab64767 |
+| CLOSE | R3Flow | 19:05:18 | ab64767 |
 
-İzole rapor 8/8, bağımsız davranış kontrolleri 1.174/1.174, kalıcılık 62/62. Aşama 2 görevinin üç parçası 19.05.19–22 arasında gönderildi ve eksiksiz doğrulandı. Bu aşamanın ürün sonucu henüz ölçülmedi.
+The team passed 8/8 isolated tests, 1,174/1,174 independent behavior checks and 62/62 persistence checks. All three parts of stage 2 were sent and verified between 19:05:19 and 19:05:22. At that point the product had yet to be measured. See the [later stage 2 study](stage2/README.md).
 
-[Özet](closure.json) gerçek odanın karar, süre, Git ve kullanım verilerini içerir. Tüm yönlerde karşılıklı etiketleme görüldü. Bir etiket tek başına katkının niteliğini göstermez. Gönderici kimliklerini ve tartışmaları doğrulamak için özgün BAND kaydı gerekir. Özet, yarışma için gereken tam oturum indirmesinin yerini tutmaz.
+The [summary](closure.json) records decisions, timings, Git data and usage from the room. We observed reciprocal mentions in every direction. Mentions alone say little about the substance of contributions. Verifying senders and discussions requires the original BAND record. A submission needs the complete session export.
 
-Kök dizindeki `python3 -B verify.py`, `stage-1` kopyasına [çalıştırma belgesini](RUN-ab64767.md) ve iki Core yamasını ekler. Git ağacı `489a5e3b3a60c5d2d2a484ca32d8dac1e4b85dff` ile eşleşmelidir. Ayrıca aynı sürümdeki dört kaydı, 12 yönlü ilişkiyi ve rapor sayaçlarını denetler.
+Run `python3 -B verify.py` at the repository root. It adds the [run instructions](RUN-ab64767.md) and two Core patches to a copy of `stage-1`. The resulting Git tree must match `489a5e3b3a60c5d2d2a484ca32d8dac1e4b85dff`. It also checks the four records against one revision, all 12 directed relationships and the report counts.

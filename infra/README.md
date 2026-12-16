@@ -1,41 +1,41 @@
-# Çalışma ortamı
+# Development environment
 
-Bu dizin kullanılan altyapının taşınabilir parçalarını içerir. Çevrimdışı planlayıcı, kanıt kontrolü ve fabrika birim testleri için [kök dizindeki komutlar](../README.md) yeterli.
+This directory contains the portable parts of the original setup. For the offline planner, evidence checks and factory unit tests, use the [quick start](../README.md).
 
-## İzole makine
+## Isolated VM
 
-- Ubuntu 24.04 konuğu, QEMU/KVM, 4 vCPU, 8 GiB RAM, 48 GiB büyüyen disk. Docker konuğun içinde çalıştı. Kullanıcının ana dizini ve ana makinenin Docker soketi bağlanmadı.
-- [start](vm/start) mevcut bir sanal makineyi kullanıcı düzeyinde systemd ile başlatır. Varsayılan ağ kısıtlıdır. `setup-network` dış erişim açar. KVM, bir kullanıcı systemd yöneticisi ve yerel olarak hazırlanmış bir konuk gerekir.
-- [guest](vm/guest) SSH ile yalnızca `127.0.0.1:22764` adresine bağlanır. Port, anahtar ve kayıtlı ana makine parmak izi bu kuruluma özeldir.
-- Betikler yanlarındaki `vm/` altında doğrulanmış `lab.qcow2`, `seed.img`, `verified` ve kendi SSH malzemeni bekler. Disk, doğrulama işareti, özel anahtarlar, kayıtlı oturumlar ve ağ tünelleri bu arşive dahil edilmedi. İmaj doğrulama işini başlatıcı yapmaz.
+- The original Ubuntu 24.04 guest ran under QEMU/KVM with 4 vCPUs, 8 GiB RAM and a 48 GiB sparse disk. Docker ran inside the guest. The host home directory and Docker socket stayed outside it. The later development VM resumed with 16 GiB RAM.
+- [start](vm/start) launches an existing guest with user-level systemd. Networking is restricted by default. `setup-network` enables outbound access. Supply KVM, a user systemd manager and a prepared guest.
+- [guest](vm/guest) connects by SSH to `127.0.0.1:22764`. The port, key and pinned host fingerprint belong to this setup.
+- The scripts expect a verified `lab.qcow2`, `seed.img`, a `verified` marker and your SSH files under an adjacent `vm/` directory. Verify the image yourself before launch. The archive excludes VM disks, verification markers, private keys, stored sessions and network tunnels.
 
-## Tekrarlanabilir girişler
+## Versions
 
-| Bileşen | Kullanılan sürüm |
+| Component | Version |
 |---|---|
-| BAND Desktop ve CLI | 0.6.3 |
+| BAND Desktop and CLI | 0.6.3 |
 | OpenCode | 1.19.6, ACP |
 | Model | `opencode-go/deepseek-v4.1-flash` |
 | Python | 3.12 |
-| Organizatör | [starfield-buildathon-2026 · 4c87496](https://github.com/band-ai/starfield-buildathon-2026/tree/4c874963df9ac43f06327dd9367e254a2c697dd1) |
+| Organizer release | [starfield-buildathon-2026 · 4c87496](https://github.com/band-ai/starfield-buildathon-2026/tree/4c874963df9ac43f06327dd9367e254a2c697dd1) |
 
-Tam harness için temiz bir konukta organizatörün deposunu sabitle ve o revizyondaki [kılavuzu](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md) izle.
+For the full harness, pin the organizer repository in a clean guest and follow that revision's [guide](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md).
 
 ```bash
 git clone https://github.com/band-ai/starfield-buildathon-2026.git
 git -C starfield-buildathon-2026 checkout --detach 4c874963df9ac43f06327dd9367e254a2c697dd1
 ```
 
-Yeni bir prova için [v3.6 prosedürü](../factory/FACTORY.md) rol, oda, erişim ve ilk görev adımlarını tanımlar. Ajanlara yalnız seçilen görev şablonu, dört rol dosyası, `prepare.py` ve `advance.py` verilir. [Başlatıcı](vm/launch) konukta her rol için ayrı durum dizini ve oturuma özel soru kısıtını ayarlar. [Yerel ACP deneyi](vm/probe.py) ve oda denetimi operatörde kalır. Ajan başına ayrı oturum gerekir. Örnek raporlar, geçmiş ürünler ve araştırma sonuçları ayrı tutulur.
+The [v3.6 procedure](../factory/FACTORY.md) covers roles, room creation, permissions and kickoff. Give agents only the selected task template, four role files, `prepare.py` and `advance.py`. The [launcher](vm/launch) separates role state and limits questions per session. Use a separate session for each agent. The operator keeps the [local ACP probe](vm/probe.py), room audit, sample reports, previous products and research results outside the agents' workspace.
 
-[Üçüncü provanın başlatıcısı](../runs/toy-03/launch) Linux Landlock ile dosya erişimini sınırlar. Komut adı role göre `r3flow`, `r3core`, `r3tune` veya `r3proof` idi. [seat.py](../runs/toy-03/seat.py) gerçek ajanlar oluşturur, otomatik araç onayını açar ve konuktaki model erişimini kullanır. [restrict.py](../runs/toy-03/restrict.py) BAND yetkilerini değiştirir. Bu iki dosya tarihsel kurulum kaydıdır. Test komutları bunları çağırmaz. Eski oturum adlarını mevcut bir makinede yeniden kullanma.
+The [third rehearsal launcher](../runs/toy-03/launch) used Linux Landlock to restrict file access. Role commands were `r3flow`, `r3core`, `r3tune` and `r3proof`. The historical [seat.py](../runs/toy-03/seat.py) creates real agents, enables automatic tool approval and uses the guest's model access. [restrict.py](../runs/toy-03/restrict.py) changes BAND permissions. The tests skip both scripts. Avoid reusing old session names on an existing machine.
 
-## Model çağrısı kesildiğinde
+## Interrupted model calls
 
-[OMP yaması](omp/retry.patch) OpenAI chat yoluna `PI_GATEWAY_RETRY_THINKING_LOOPS=1` ile açılan sınırlı tekrar ekler. İlk deneme dahil üst sınır üç. Belirli model döngüsü hatalarında ve yalnızca iç üretimden sonra görünür yanıt vermeden normal biten akışlarda yeniden dener. Kullanıcıya metin veya araç olayı iletildikten sonra aynı isteği tekrarlamaz. Bu sınırlı telafi, görev için doğrulanmış bir teslim kaydı üretmez. Odadaki `CLOSE` kararını üretme yetkisi koordinatörde kalır.
+The [OMP patch](omp/retry.patch) enables bounded retries on the OpenAI chat path with `PI_GATEWAY_RETRY_THINKING_LOOPS=1`. It allows at most three attempts including the first. It handles specific model loop errors and streams that finish normally after internal generation without any visible response. Once the user receives text or a tool event, retries stop. The coordinator still has to verify the handoff and publish `CLOSE`.
 
-Yama [BASE](omp/BASE) içindeki OMP revizyonu için hazırlandı. O revizyonun temiz dosyalarında `git apply --check` ile sınandı. Diğer OMP geliştirmeleri ve sağlayıcı ayarları dahil edilmedi. Fabrika testleri yama olmadan çalışır.
+The patch passed `git apply --check` on clean files at the OMP revision in [BASE](omp/BASE). Other OMP changes and provider settings are excluded. Factory tests run independently of the patch.
 
-## Kaynak sınırları
+## Sources
 
-Organizatörden gelen şartname, örnek yardımcılar ve dünya simülatörü için [Apache 2.0](../runs/LICENSE) metni korundu. Çevrimdışı deneylerde `httpx` yüklemesi isteğe bağlı hale getirildi. OMP parçası kendi [MIT lisansıyla](omp/LICENSE) birlikte duruyor. Karşılaştırılan harici katılımcıların kaynak depoları arşive kopyalanmadı.
+The specifications, helper examples and simulator retain the organizer's [Apache 2.0 license](../runs/LICENSE). Offline copies make `httpx` optional. The OMP excerpt retains its [MIT license](omp/LICENSE). External competitors' source repositories are excluded.

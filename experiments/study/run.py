@@ -29,34 +29,34 @@ def play(seed, plan, *, full=False, feedback=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Exposure Lab | Dusuk kayip daha iyi.")
+    parser = argparse.ArgumentParser(description="Exposure Lab | Lower loss is better.")
     parser.add_argument("seeds", type=int, nargs="*", default=[11, 12, 13])
-    parser.add_argument("--full", action="store_true", help="90 gun, 200 kurulum")
-    parser.add_argument("--mine", action="store_true", help="deney.py stratejisini de karsilastir")
-    parser.add_argument("--csv", type=Path, help="Gunluk verileri yeni bir CSV dosyasina kaydet")
+    parser.add_argument("--full", action="store_true", help="90 days, 200 deployments")
+    parser.add_argument("--mine", action="store_true", help="also run the policy in custom_policy.py")
+    parser.add_argument("--csv", type=Path, help="write daily results to a new CSV file")
     args = parser.parse_args()
     if args.csv and args.csv.exists():
-        parser.error("Dosya zaten var. Yeni bir dosya adi sec.")
+        parser.error("File already exists. Choose a new filename.")
     if args.mine:
-        from deney import Deney
+        from custom_policy import CustomPolicy
     totals = {}
     records = []
-    print("Exposure Lab | " + ("90 gun" if args.full else "20 gun") +
-          " | Dusuk kayip daha iyi. Her satir audit kontrolunden gecti.", flush=True)
+    print("Exposure Lab | " + ("90 days" if args.full else "20 days") +
+          " | Lower loss is better. Each result is printed after the world audit passes.", flush=True)
     for seed in args.seeds:
-        policies = [("referans", plan_starting, None), ("bizim", plan_day, None)]
+        policies = [("baseline", plan_starting, None), ("planner", plan_day, None)]
         if args.mine:
-            trial = Deney()
-            policies.append(("deney", trial.plan, trial.feedback))
+            trial = CustomPolicy()
+            policies.append(("custom", trial.plan, trial.feedback))
         for name, plan, callback in policies:
             rows = play(seed, plan, full=args.full, feedback=callback)
             loss = rows[-1][-1]
             totals[name] = totals.get(name, 0) + loss
             records.extend((seed, name, *row) for row in rows)
             print(f"seed {seed:>5}   {name:<10} {loss:>12,}", flush=True)
-    print("Toplam kayip ve referansa gore azalma")
+    print("Total loss and reduction from the baseline")
     for name, loss in totals.items():
-        pct = f"{1 - loss / totals['referans']:+.2%}" if totals["referans"] else "n/a"
+        pct = f"{1 - loss / totals['baseline']:+.2%}" if totals["baseline"] else "n/a"
         print(f"{name:<10} {loss:>12,}   {pct:>9}")
     if args.csv:
         with args.csv.open("x", newline="", encoding="utf-8") as f:
