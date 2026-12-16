@@ -12,11 +12,11 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 3. Post from your own clean clone `<WORKSPACE>/band-work/private/<seat>/repo` (create once: `git clone <RESULT> <that path>`; `git pull` before each post).
 4. Builder, Optimizer and Conductor edit and commit in `<RESULT>`, each only their own paths. Never commit, stash, reset or delete files that are not yours. Never amend or force-push another seat's commit: fix by adding a new commit.
 5. Keep private files under `<WORKSPACE>/band-work/private/<seat>/`. Never read another seat's private folder.
-6. Exit 0: recorded. Exit 2: refused; fix the stated reason, post again. Exit 3: unconfirmed; do not resend at once. Run `band room messages <ROOM> --type text --json` and look for a message posted after your send time whose first line and first evidence line both match yours. Found: you are done. Missing after 1 min: post once more, appending ` (REPOST)` to the first evidence line.
+6. Exit 0: recorded. Exit 2: refused; fix the stated reason, post again. Exit 3: sent but unconfirmed. Do not resend.
 7. To wait, end your turn, unless your mandate gives a bounded wait. You wake when a record addresses you. No polling, chatter or acknowledgements: post only the records your table names.
 8. Decide alone: never ask the human, and never wait for a human. Write your reason in the evidence.
 9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Seeds and ids you generate yourself are fine. Only the Verifier reads test sources, to audit the code for copied literals.
-10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work. Act once on a record repeated with ` (REPOST)`.
+10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work.
 11. Really stuck? Peers post `BLOCKED` once per blocker, `--to Conductor`, evidence starting `STUCK`, then end their turn. The Conductor never escalates: it decides and answers with `DECISION`.
 12. Time boxes: CONTRACT 20 min, optimization 45 min, stall nudge 15 min, stage 2 h, at most 2 fix rounds per stage. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
 

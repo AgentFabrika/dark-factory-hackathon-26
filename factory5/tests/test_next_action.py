@@ -117,16 +117,6 @@ class NextActionTests(unittest.TestCase):
                            rec("BLOCKED", "Builder", None, 6, "\n\nSTUCK b")]
         self.assertEqual(act(r, 7), ("STUCK:Builder", "STUCK b"))
 
-    def test_repost_stuck_answered_by_decision_after_original(self):
-        r = contracts() + [rec("BLOCKED", "Builder", None, 4, "\n\nSTUCK a"),
-                           rec("BLOCKED", "Conductor", None, 5, "\n\nDECISION Builder: x"),
-                           rec("BLOCKED", "Builder", None, 6, "\n\nSTUCK a (REPOST)")]
-        self.assertEqual(act(r, 7)[0], "WAIT_BUILD")
-
-    def test_repost_without_original_still_needs_decision(self):
-        r = contracts() + [rec("BLOCKED", "Builder", None, 4, "\n\nSTUCK c (REPOST)")]
-        self.assertEqual(act(r, 5)[0], "STUCK:Builder")
-
     def test_decision_match_is_loose_on_case_and_punctuation(self):
         r = contracts() + [rec("BLOCKED", "Verifier", None, 4, "\n\nSTUCK x"),
                            rec("BLOCKED", "Conductor", None, 5, "\n\nDECISION: verifier use the reference")]
