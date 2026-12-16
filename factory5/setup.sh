@@ -50,6 +50,7 @@ done
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 : > "$TMP/created"   # lines: Seat<TAB>id<TAB>handle
+: > "$TMP/partial"   # the agent just created, id/handle by regex
 
 report_created() {
   echo "Agents created so far:" >&2
@@ -66,25 +67,46 @@ for s in $SEATS; do
     report_created
     exit 1
   fi
-  if ! pair=$(printf '%s' "$out" | "$PY" -c '
+  # record the agent as created now, so a later parse failure still names it
+  rid=$(printf '%s' "$out" | grep -o '"agent_id"[[:space:]]*:[[:space:]]*"[0-9a-f-]\{36\}"' | head -1 | grep -o '[0-9a-f-]\{36\}' || true)
+  rhandle=$(printf '%s' "$out" | grep -o '"handle"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/' || true)
+  printf '%s\t%s\t%s\n' "$s" "${rid:-unknown id}" "${rhandle:-unknown handle}" > "$TMP/partial"
+  rc=0
+  pair=$(printf '%s' "$out" | "$PY" -c '
 import json, sys
-d = json.load(sys.stdin)
+raw = sys.stdin.read()
+try:
+    d = json.loads(raw)
+except ValueError:
+    d = None
+if isinstance(d, dict) and (d.get("ok") is False or d.get("error")):
+    e = d.get("error") or "ok is false"
+    sys.stderr.write(" ".join(str(e).split())[:300] + "\n")
+    sys.exit(2)
 def pick(o):
     if not isinstance(o, dict):
         return None
-    i = next((o[k] for k in ("id", "agent_id", "uuid") if o.get(k)), None)
+    i = next((o[k] for k in ("agent_id", "id", "uuid") if o.get(k)), None)
     if i and o.get("handle"):
         return i, o["handle"]
-    for k in ("data", "agent"):
+    for k in ("created", "peer", "data", "agent"):
         r = pick(o.get(k))
         if r:
             return r
 r = pick(d)
 if not r:
+    keys = sorted(d) if isinstance(d, dict) else "not a JSON object"
+    sys.stderr.write("top-level keys: %s; output starts: %s\n" % (keys, " ".join(raw.split())[:300]))
     sys.exit(1)
 print("%s\t%s" % r)
-'); then
-    echo "cannot read id and handle from band agent create output for $s: $out" >&2
+' 2> "$TMP/parse.err") || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    if [ "$rc" -eq 2 ]; then
+      echo "band agent create reported an error for $s: $(cat "$TMP/parse.err")" >&2
+    else
+      echo "cannot read id and handle from band agent create output for $s ($(cat "$TMP/parse.err"))" >&2
+    fi
+    cat "$TMP/partial" >> "$TMP/created"
     report_created
     exit 1
   fi

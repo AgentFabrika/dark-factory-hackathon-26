@@ -23,7 +23,14 @@ if [ "$1 $2" = "agent create" ]; then
   fi
   name=""
   while [ $# -gt 0 ]; do [ "$1" = "--name" ] && name=$2; shift; done
-  if [ "${FAKE_BAND_NESTED:-}" = 1 ]; then
+  id="00000000-0000-0000-0000-00000000000$n"
+  if [ "${FAKE_BAND_SHAPE:-}" = real ]; then
+    echo "{\"ok\": true, \"authority\": \"daemon\", \"created\": {\"peer\": {\"scope\": \"result-8abf0de1\", \"profile\": \"default\", \"agent_id\": \"$id\", \"agent_name\": \"$name\", \"handle\": \"own/$name\", \"host\": \"opencode\", \"host_sessions\": [{\"id\": \"default\", \"room\": \"\"}], \"identity_class\": \"owned\"}, \"state\": \"connected\", \"running\": true, \"warning\": \"\"}, \"probe\": null, \"instructions_saved\": null, \"error\": null}"
+  elif [ "${FAKE_BAND_SHAPE:-}" = junk ]; then
+    echo "{\"weird\": {\"agent_id\": \"$id\"}, \"padding\": \"$(printf 'x%.0s' $(seq 1 600))\"}"
+  elif [ "${FAKE_BAND_SHAPE:-}" = notok ]; then
+    echo "{\"ok\": false, \"error\": \"boom\", \"created\": null}"
+  elif [ "${FAKE_BAND_NESTED:-}" = 1 ]; then
     echo "{\"data\":{\"agent_id\":\"uuid-$n\",\"handle\":\"own/$name\"}}"
   else
     echo "{\"id\":\"uuid-$n\",\"handle\":\"own/$name\"}"
@@ -124,6 +131,30 @@ class SetupTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         d = json.loads((self.kit / "seats.json").read_text())
         self.assertEqual(d["seats"]["Evaluator"]["id"], "uuid-5")
+
+    def test_real_band_shape_created_peer(self):
+        r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_SHAPE="real"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        seats = json.loads((self.kit / "seats.json").read_text())["seats"]
+        for n, s in enumerate(SEATS, 1):
+            self.assertEqual(seats[s]["id"], f"00000000-0000-0000-0000-00000000000{n}")
+            self.assertEqual(seats[s]["handle"], f"own/{s}")
+
+    def test_unrecognized_output_fails_short_and_names_agent(self):
+        r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_SHAPE="junk"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse((self.kit / "seats.json").exists())
+        out = r.stdout + r.stderr
+        self.assertIn("top-level keys", out)
+        self.assertIn("00000000-0000-0000-0000-000000000001", out)
+        self.assertIn("Conductor", out)
+        self.assertLess(len(out), 1200)
+
+    def test_ok_false_reports_error_text(self):
+        r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_SHAPE="notok"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("boom", r.stderr)
+        self.assertIn("Agents created so far", r.stderr)
 
     def test_workspace_layout(self):
         self.run_setup(str(self.ws))

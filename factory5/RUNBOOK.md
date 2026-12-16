@@ -26,7 +26,7 @@ Record each fact as seen or not seen (issues: #7 live smoke test, #10 read acces
 - [ ] Real shape of `band room messages <ROOM> --type text --json`: top-level keys (`messages`, `has_more`, `next_cursor`), message keys (`sender_id`, `content`, `inserted_at`), the `inserted_at` format, and ordering. Compare with `BandTransport.history` in `factory5/handoff.py`. (#10)
 - [ ] `band inbox --wait`: what it returns, whether it acks, and the id field name of `--json-lines`. Run it in a seat's clone and compare with `handoff.py wait`. (#12)
 - [ ] OpenCode shell tool timeout versus the 100 s default of `handoff.py wait`. Look for a killed `wait` call in the Conductor's log. (#12)
-- [ ] Real keys of `band agent create --json`: `setup.sh` prints that JSON only on failure, so read it from the failure output (or run `band agent create ... --json` once by hand). (#7)
+- [x] Real keys of `band agent create --json` (Band 0.6.3): `created.peer.agent_id` and `created.peer.handle`; `setup.sh` reads them (#7).
 - [ ] Forced stall (rehearsal only; never in the submitted run): after the Optimizer's `CONTRACT`, kill the Optimizer. Does the stage still close without a human (`NUDGED` then `CLOSE` in the room)? (#12)
 - [ ] Do mentions work in both directions? Download the room as `room.json` into a copy of the result repo and run `python -m harness check <RESULT-COPY> --track exposure`; it reports whether two seats exchanged `@handle` messages both ways. (#7)
 - [ ] Does the Conductor's long turn survive, or is it compacted? Check whether it still reads the ledger and resumes after a compaction notice in its log. (#12)
