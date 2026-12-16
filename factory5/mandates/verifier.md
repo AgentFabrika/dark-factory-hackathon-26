@@ -74,7 +74,7 @@ Acceptance: A1..A<n> pass
 Audit: no copied literals, no branches on examples, no private paths
 ```
 
-**REJECT.** Use the second form when the failure is in the policy module.
+**REJECT.** Use the second form when the failure is in the policy module (the example below shows the second `--to` form, with three mentions; the first form has two).
 `python3 <KIT>/handoff.py post --room <ROOM> --verb REJECT --stage <N> --sha <BUILD 40-hex sha> --to Builder,Conductor`
 `python3 <KIT>/handoff.py post --room <ROOM> --verb REJECT --stage <N> --sha <BUILD 40-hex sha> --to Builder,Optimizer,Conductor`
 ```text

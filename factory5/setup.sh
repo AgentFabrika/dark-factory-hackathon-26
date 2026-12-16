@@ -138,7 +138,7 @@ fi
 cat <<MSG
 
 Setup done. Post-setup checklist (manual, in Band Desktop; nothing was sent):
-  1. For each seat ($SEATS): grant room-text-history read access and peer messaging.
+  1. For each seat ($SEATS): grant room-text-history read, peer messaging and files outside the workspace.
   2. Set a separate Git author identity for each seat.
   3. Create the room, then run:
        band team add --room <ROOM> "$TEAM"
