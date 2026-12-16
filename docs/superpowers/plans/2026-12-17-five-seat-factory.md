@@ -120,7 +120,7 @@
   - `next_action(records: list[Record], stage: int, objective: bool, now: datetime, started: datetime) -> tuple[str, str]`: returns `(action, reason)`.
 
     Actions, exactly: `WAIT_CONTRACTS`, `WAIT_BUILD`, `WAIT_VERDICTS`, `NUDGE:<Seat>`, `CLOSE:<sha>`, `FIX:<sha>`, `SHIP_BEST:<sha>`, `NEXT_STAGE`.
-  - CLI: `python3 factory5/handoff.py next --room R --stage N --objective yes|no --started ISO8601` prints `ACTION reason`.
+  - CLI: `python3 factory5/handoff.py next --room R --stage N --objective yes|no --started ISO8601` prints `ACTION reason`. (`--objective` removed in #13)
 
 **Rules `next_action` implements** (from spec §4, §10.3, §10.7):
 
@@ -201,7 +201,7 @@
 
   `<KIT>` is the absolute kit path given in the dispatch, never hard-coded.
 - **Conductor:**
-  - Sends the complete task and current spec to all four peers in numbered parts, each with the same SHA-256 digest. States `Objective: yes|no` in ASSIGN.
+  - Sends the complete task and current spec to all four peers in numbered parts, each with the same SHA-256 digest (digest removed in #13). States `Objective: yes|no` in ASSIGN.
   - Runs `handoff.py next` on each wake and acts on its output. Writes only the ledger.
   - Applies the anytime rule. Opens the next spec only after CLOSE. Copies the folder forward (removing any `.git`).
   - Never judges evidence quality itself.
@@ -424,8 +424,7 @@
 
 ### Task 7: Live smoke test on this machine (operator task, not a subagent)
 
-- [ ] **Step 1:** Run `factory5/setup.sh /Users/iremoztimur/Projects/dark-factory-hackathon-2026 --dry-run` and read the commands.
-- [ ] **Step 2:** Run it for real. Expected: `seats.json` with 5 ids, and the team visible in `band team list`.
-- [ ] **Step 3:** In a scratch room with the team added, have the Builder seat run `handoff.py post --verb BLOCKED --stage 1 --to Conductor` with the evidence `smoke`. Expected: `RECORDED`, and the Conductor wakes.
-- [ ] **Step 4:** Fix any CLI-flag mismatch found, with tests, and commit.
-- [ ] **Step 5:** Start the Cachet rehearsal per `RUNBOOK.md`.
+- [ ] **Step 1:** Run `factory5/setup.sh /Users/iremoztimur/Projects/dark-factory-hackathon-2026` for real (`--dry-run` removed in #13). Expected: `seats.json` with 5 ids, and the team visible in `band team list`.
+- [ ] **Step 2:** In a scratch room with the team added, have the Builder seat run `handoff.py post --verb BLOCKED --stage 1 --to Conductor` with the evidence `smoke`. Expected: `RECORDED`, and the Conductor wakes.
+- [ ] **Step 3:** Fix any CLI-flag mismatch found, with tests, and commit.
+- [ ] **Step 4:** Start the Cachet rehearsal per `RUNBOOK.md`.

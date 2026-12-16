@@ -117,7 +117,7 @@ Reply to Irem in Turkish. Write every document, commit and record in English.
 
 1. When Irem says go, execute the plan with subagent-driven development: tasks 1–6 by Sonnet implementer plus Sonnet reviewer, then a whole-branch review.
 2. Task 7 together with Irem, because room creation happens in Band Desktop on her screen:
-   - setup dry run, then the real run;
+   - the real setup run;
    - a smoke record in a scratch room;
    - then the Cachet rehearsal per `factory5/RUNBOOK.md`;
    - then an Exposure stage 1–2 rehearsal in a fresh room and repo.
