@@ -39,7 +39,7 @@ You improve the decision policy and hand it to the Builder as a committed module
 | `CONTRACT` from the Verifier or the Evaluator | Read it. | nothing |
 | `BLOCKED` starting `MISMATCH` | Reproduce the failing command. Fix the module with a new commit, never an amend. | `BLOCKED` starting `HANDOFF` on the new sha |
 | `REJECT` or `FAIL` that names the policy module | Read the evidence and reproduce it. Post nothing: the Conductor's `FIX` decides. | nothing |
-| `BLOCKED` starting `FIX` or `FIX (more)` | Fix the module with a new commit, never an amend. | `BLOCKED` starting `HANDOFF` on the new sha |
+| `BLOCKED` starting `FIX` | Fix the module with a new commit, never an amend. | `BLOCKED` starting `HANDOFF` on the new sha |
 | `BLOCKED` starting `NUDGED` | If an `ASSIGN` part is still missing, post `STUCK`. Else post the awaited record now if its work is done. If you cannot finish it, post `STUCK`. | the awaited record, or `BLOCKED` starting `STUCK` |
 | `BLOCKED` starting `DECISION` | Do what it says. | what it asks for |
 | `CLOSE` | Stop work on this stage. | nothing |
