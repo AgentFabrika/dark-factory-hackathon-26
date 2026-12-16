@@ -1,9 +1,11 @@
-@Conductor
+@<Conductor handle from seats.json>
 
 Build a service in stages {STAGES}, in this room (room id: {ROOM}).
 
 - Kit: {KIT}. Workspace: {WORKSPACE}. Result repository: {RESULT}.
-- Specs: {SPEC_DIR}, one file per stage (`stage-<N>.md`). The evaluation material for a stage is named by that stage's spec and lives next to it under {SPEC_DIR}.
+- Specs: {SPEC_DIR}, one file per stage (`stage-<N>.md`).
+- Stage checks: {CHECKS}
+  Run them in isolated mode where the spec allows. They are for wiring and verifying, not for reading to fit the code to them.
 
 How to work:
 1. Build the stages in order. Each stage is built from its own spec, starting from the previous stage's code.
