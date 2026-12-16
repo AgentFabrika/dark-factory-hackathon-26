@@ -21,6 +21,12 @@ The 3.5 development dispatch reached three peers in full and each peer verified 
 
 A separate [second-stage replay](../experiments/bench/dev33/stage2/README.md) found two blind spots. Small per-call delays dominated an entire workload. Typical inputs also hid a narrow-screen failure. The next instructions assign total-duration checks to the measuring author and real rendered boundary checks to the builder and reviewer. Distinguish an ergonomic improvement from a failed requirement. These changes are for a new practice room. The current rooms retain their original mandates. No implementation, experimental setting or numerical target from the replay is an input to those rooms.
 
+## What the evaluator can see
+
+The organizer publishes a small sample suite and a simulator. Earlier development seats opened some sample files directly. Those runs were not blind. The new dispatch permits running the checks and reading their failure logs while directing seats to derive behavior from the specification. This is an instruction, not filesystem isolation. The judges keep their remaining checks and evaluation scenarios private.
+
+During development, stage 3 of room 3.3 closed with timings and passing audits but without a paired loss comparison. For the next rehearsal, the measuring author selects fresh inputs after the integrated revision is fixed. The reviewer asks for any missing paired results. Reusing the same simulator still limits conclusions about unfamiliar workloads. Test this handoff in a fresh room before claiming it worked.
+
 ## Measured development baseline
 
 The previous assisted run closed its first stage on 16 December 2026 after 2 h 59 min. The first rejection to the repaired BUILD took 82 min 45 s, including a human wake-up. The repaired BUILD to MEASURE took 19 min 58 s. Independent acceptance followed 60 s later and closure another 2 s later. That recovery interval motivated the one-time repair watch. The new trial must establish whether it works in a live room.
