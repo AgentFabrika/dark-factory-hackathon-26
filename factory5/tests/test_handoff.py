@@ -1,0 +1,141 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import handoff  # noqa: E402
+from handoff import HandoffError  # noqa: E402
+
+H = "a" * 40
+
+
+def git(repo, *args):
+    return subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        cwd=repo, check=True, capture_output=True, text=True,
+    ).stdout.strip()
+
+
+def make_repo(tmp):
+    repo = Path(tmp)
+    git(repo, "init", "-q", "-b", "main")
+    (repo / "f.txt").write_text("x")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "init")
+    return repo
+
+
+class FakeTransport:
+    def __init__(self, hide_reads=0, sender="s1"):
+        self.sent = []
+        self.reads = 0
+        self.hide_reads = hide_reads
+        self.sender = sender
+
+    def send(self, room, body_file):
+        st = os.stat(body_file)
+        assert st.st_mode & 0o777 == 0o600 and st.st_nlink == 1
+        self.sent.append(Path(body_file).read_text())
+
+    def history(self, room):
+        self.reads += 1
+        if self.reads <= self.hide_reads:
+            return []
+        now = datetime.now(timezone.utc).isoformat()
+        return [{"sender_id": self.sender, "content": c, "inserted_at": now}
+                for c in self.sent]
+
+
+class ParseTests(unittest.TestCase):
+    def test_parse_valid(self):
+        self.assertEqual(handoff.parse_first_line("BUILD stage=2 sha=" + H), ("BUILD", 2, H))
+
+    def test_parse_assign_none(self):
+        self.assertEqual(handoff.parse_first_line("ASSIGN stage=1 sha=none"), ("ASSIGN", 1, None))
+
+    def test_parse_rejects(self):
+        for line in ["build stage=2 sha=" + H, "BUILD stage=x sha=" + H,
+                     "BUILD stage=2 sha=abc", "PASSED stage=1 sha=none",
+                     " BUILD stage=2 sha=" + H]:
+            self.assertIsNone(handoff.parse_first_line(line), line)
+
+    def test_format_layout(self):
+        out = handoff.format_record("BUILD", 2, H, ["id1", "id2"], "ev")
+        self.assertEqual(out.split("\n"),
+                         ["BUILD stage=2 sha=" + H, "@[[id1]] @[[id2]]", "", "ev"])
+
+
+class ShaTests(unittest.TestCase):
+    def test_check_sha_full_and_prefix(self):
+        with tempfile.TemporaryDirectory() as t:
+            repo = make_repo(t)
+            full = git(repo, "rev-parse", "HEAD")
+            self.assertEqual(handoff.check_sha(repo, full[:7]), full)
+            self.assertEqual(handoff.check_sha(repo, full), full)
+
+    def test_check_sha_dirty_tree(self):
+        with tempfile.TemporaryDirectory() as t:
+            repo = make_repo(t)
+            full = git(repo, "rev-parse", "HEAD")
+            (repo / "stage1").mkdir()
+            (repo / "stage1" / "new.txt").write_text("u")
+            with self.assertRaisesRegex(HandoffError, "dirty tree"):
+                handoff.check_sha(repo, full)
+
+    def test_check_sha_not_ancestor(self):
+        with tempfile.TemporaryDirectory() as t:
+            repo = make_repo(t)
+            git(repo, "checkout", "-q", "-b", "other")
+            (repo / "g.txt").write_text("y")
+            git(repo, "add", ".")
+            git(repo, "commit", "-q", "-m", "other")
+            other = git(repo, "rev-parse", "HEAD")
+            git(repo, "checkout", "-q", "main")
+            with self.assertRaises(HandoffError):
+                handoff.check_sha(repo, other)
+
+    def test_check_sha_unknown(self):
+        with tempfile.TemporaryDirectory() as t:
+            repo = make_repo(t)
+            with self.assertRaises(HandoffError):
+                handoff.check_sha(repo, "deadbeef")
+
+
+class PostTests(unittest.TestCase):
+    def test_post_recorded(self):
+        tr = FakeTransport()
+        self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, ["id1"], "ev", wait=0), "RECORDED")
+        self.assertEqual(len(tr.sent), 1)
+
+    def test_post_unconfirmed_no_resend(self):
+        tr = FakeTransport(hide_reads=10)
+        self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, ["id1"], "ev", tries=3, wait=0),
+                         "UNCONFIRMED")
+        self.assertEqual(len(tr.sent), 1)
+        self.assertEqual(tr.reads, 3)
+
+    def test_post_confirms_after_delay(self):
+        tr = FakeTransport(hide_reads=2)
+        self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, [], "ev", tries=5, wait=0), "RECORDED")
+        self.assertEqual(len(tr.sent), 1)
+
+    def test_evidence_must_not_contain_record_line(self):
+        tr = FakeTransport()
+        with self.assertRaises(HandoffError):
+            handoff.post(tr, "r", "BUILD", 2, H, [], "ok\nPASS stage=1 sha=none\n", wait=0)
+        self.assertEqual(tr.sent, [])
+
+    def test_old_message_not_confirmation(self):
+        tr = FakeTransport()
+        tr.history = lambda room: [{"sender_id": "s", "inserted_at": "2000-01-01T00:00:00Z",
+                                    "content": "BUILD stage=2 sha=" + H}]
+        self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, [], "e", tries=2, wait=0), "UNCONFIRMED")
+
+
+if __name__ == "__main__":
+    unittest.main()
