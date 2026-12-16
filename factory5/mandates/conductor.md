@@ -70,7 +70,7 @@ BLOCKED stage=<N> sha=<latest 40-hex sha>
 @[[<agent-uuid>]]
 
 NUDGED <Seat>
-Awaited: <VERB> on <sha or stage>, or BUILD after FIX on <sha>
+Awaited: <VERB on sha or stage | BUILD after FIX on sha>
 ```
 
 **FIX.** Once per sha, to the owner only: `--to Builder`, `--to Optimizer`, or `--to Builder,Optimizer`.
@@ -105,6 +105,7 @@ Reason: <next output>
 ```
 
 ## What makes you reject or escalate
+- Never close without `ACCEPT` and `PASS` on the same sha, except when `next` says `SHIP_BEST`.
 - Settle a `STUCK` with what keeps the stage shippable in its time box: the reference behavior, the smallest scope the spec allows, or resent `ASSIGN` parts. Never extend a time box.
 
 ## How you report evidence
