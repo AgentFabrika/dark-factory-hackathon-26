@@ -40,6 +40,7 @@ class FakeTransport:
     def send(self, room, body_file):
         st = os.stat(body_file)
         assert st.st_mode & 0o777 == 0o600 and st.st_nlink == 1
+        assert os.path.dirname(body_file) == "/tmp"  # band send --body-file accepts only /tmp
         self.sent.append(Path(body_file).read_text())
 
     def history(self, room):
@@ -175,6 +176,23 @@ class HistoryFailureTests(unittest.TestCase):
                 handoff.BandTransport().history("R")
 
 
+    def test_band_transport_null_json_is_handoff_error(self):
+        import unittest.mock as mock
+        with mock.patch.object(handoff.subprocess, "run",
+                               lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "null", "")):
+            with self.assertRaises(HandoffError):
+                handoff.BandTransport().history("R")
+
+    def test_post_unconfirmed_when_history_is_null(self):
+        import unittest.mock as mock
+        tr = handoff.BandTransport()
+        with mock.patch.object(tr, "send"), \
+                mock.patch.object(handoff.subprocess, "run",
+                                  lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "null", "")):
+            status = handoff.post(tr, "R", "ASSIGN", 1, None, ["u1"], "x", tries=2, wait=0)
+        self.assertEqual(status, "UNCONFIRMED")
+
+
 class CliTests(unittest.TestCase):
     def run_cli(self, args, cwd, seats, stdin="evidence"):
         env = dict(os.environ, FACTORY5_SEATS=str(seats))
@@ -197,6 +215,20 @@ class CliTests(unittest.TestCase):
             (repo / "dirty").unlink()
             r = self.run_cli(base + ["--to", "Nobody"], repo, seats)
             self.assertEqual(r.returncode, 2)
+
+    def test_cli_refuses_seat_entry_without_id(self):
+        with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as s:
+            repo = make_repo(t)
+            seats = Path(s) / "seats.json"
+            seats.write_text(json.dumps({"room": None, "seats": {"Builder": {"handle": "b"}}}))
+            r = self.run_cli(["post", "--room", "R", "--verb", "ASSIGN", "--stage", "1",
+                              "--to", "Builder"], repo, seats)
+            self.assertEqual(r.returncode, 2)
+            self.assertEqual(len(r.stderr.strip().splitlines()), 1)
+            r = self.run_cli(["next", "--room", "R", "--stage", "1",
+                              "--started", "2026-12-17T09:00:00Z"], repo, seats)
+            self.assertEqual(r.returncode, 2)
+            self.assertEqual(len(r.stderr.strip().splitlines()), 1)
 
     def test_cli_refuses_missing_sha_for_build(self):
         with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as s:

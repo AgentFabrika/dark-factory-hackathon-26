@@ -109,6 +109,8 @@ class BandTransport:
             if isinstance(data, list):
                 out.extend(data)
                 break
+            if not isinstance(data, dict):
+                raise HandoffError("band room messages returned unexpected json")
             out.extend(data.get("messages") or data.get("data") or [])
             cursor = data.get("next_cursor") or data.get("cursor")
             if not data.get("has_more") or not cursor:
@@ -129,7 +131,7 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
     """Send one record, then confirm it in room history. Never resends."""
     body = format_record(verb, stage, sha, mention_ids, evidence)
     first = body.split("\n", 1)[0]
-    fd, name = tempfile.mkstemp(prefix="handoff-", suffix=".txt")
+    fd, name = tempfile.mkstemp(prefix="handoff-", suffix=".txt", dir="/tmp")
     try:
         os.fchmod(fd, 0o600)
         with os.fdopen(fd, "w") as f:
@@ -379,7 +381,7 @@ def main(argv: list[str] | None = None, transport=None) -> int:
         try:
             try:
                 names = {v["id"]: k for k, v in _load_seats(Path(a.seats) if a.seats else _seats_path()).items()}
-            except HandoffError:
+            except (HandoffError, KeyError, TypeError):
                 names = {}
             print(wait(a.room, a.timeout, names))
         except HandoffError as e:
@@ -395,8 +397,8 @@ def main(argv: list[str] | None = None, transport=None) -> int:
                 raise HandoffError("bad --started or --now timestamp")
             ids = {k: v["id"] for k, v in seats.items()}
             recs = records((transport or BandTransport()).history(a.room), ids)
-        except (HandoffError, KeyError) as e:
-            print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
+        except (HandoffError, KeyError, TypeError) as e:
+            print(f"refused: {e if isinstance(e, HandoffError) else 'malformed seats file: ' + repr(e)}".replace("\n", " "), file=sys.stderr)
             return 2
         action, reason = next_action(recs, a.stage, now, started)
         print(f"{action} {reason}")
@@ -419,8 +421,8 @@ def main(argv: list[str] | None = None, transport=None) -> int:
             sha = check_sha(Path.cwd(), sha)
         status = post(transport or BandTransport(), a.room, a.verb, a.stage, sha, ids,
                       sys.stdin.read())
-    except HandoffError as e:
-        print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
+    except (HandoffError, KeyError, TypeError) as e:
+        print(f"refused: {e if isinstance(e, HandoffError) else 'malformed seats file: ' + repr(e)}".replace("\n", " "), file=sys.stderr)
         return 2
     print(status)
     return 0 if status == "RECORDED" else 3

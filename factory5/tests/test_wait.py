@@ -67,6 +67,15 @@ class WaitTests(unittest.TestCase):
             rc, out = run_wait(band, ("wait", "--room", "r1", "--seats", str(sp)))
         self.assertEqual((rc, out), (0, "WOKE 2\nVerifier: STUCK no tool\nu9: STUCK x"))
 
+    def test_seat_entry_without_id_falls_back_to_sender_ids(self):
+        content = "BLOCKED stage=1 sha=none\n\nSTUCK x"
+        band = FakeBand([json.dumps({"id": "m1", "sender_id": "u1", "content": content})])
+        with tempfile.TemporaryDirectory() as d:
+            sp = Path(d) / "seats.json"
+            sp.write_text(json.dumps({"seats": {"Verifier": {"handle": "v"}}}))
+            rc, out = run_wait(band, ("wait", "--room", "r1", "--seats", str(sp)))
+        self.assertEqual((rc, out), (0, "WOKE 1\nu1: STUCK x"))
+
     def test_timeout_when_queue_empty(self):
         band = FakeBand([])
         self.assertEqual(run_wait(band), (0, "TIMEOUT"))
