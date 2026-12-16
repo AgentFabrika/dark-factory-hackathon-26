@@ -137,5 +137,37 @@ class PostTests(unittest.TestCase):
         self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, [], "e", tries=2, wait=0), "UNCONFIRMED")
 
 
+class CliTests(unittest.TestCase):
+    def run_cli(self, args, cwd, seats, stdin="evidence"):
+        env = dict(os.environ, FACTORY5_SEATS=str(seats))
+        return subprocess.run([sys.executable, str(Path(handoff.__file__)), *args],
+                              cwd=cwd, input=stdin, capture_output=True, text=True, env=env)
+
+    def test_cli_refuses_dirty_and_bad_seat(self):
+        with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as s:
+            repo = make_repo(t)
+            seats = Path(s) / "seats.json"
+            seats.write_text(json.dumps({"room": None, "seats": {
+                "Builder": {"handle": "b", "id": "u1", "model": "m", "effort": "e"}}}))
+            full = git(repo, "rev-parse", "HEAD")
+            base = ["post", "--room", "R", "--verb", "BUILD", "--stage", "1", "--sha", full]
+            (repo / "dirty").write_text("x")
+            r = self.run_cli(base + ["--to", "Builder"], repo, seats)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("dirty tree", r.stderr)
+            self.assertEqual(len(r.stderr.strip().splitlines()), 1)
+            (repo / "dirty").unlink()
+            r = self.run_cli(base + ["--to", "Nobody"], repo, seats)
+            self.assertEqual(r.returncode, 2)
+
+    def test_cli_refuses_missing_sha_for_build(self):
+        with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as s:
+            repo = make_repo(t)
+            seats = Path(s) / "seats.json"
+            seats.write_text(json.dumps({"room": None, "seats": {}}))
+            r = self.run_cli(["post", "--room", "R", "--verb", "BUILD", "--stage", "1"], repo, seats)
+            self.assertEqual(r.returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

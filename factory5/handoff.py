@@ -148,3 +148,57 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
         if i < tries - 1 and wait:
             time.sleep(wait)
     return "UNCONFIRMED"
+
+
+def _seats_path() -> Path:
+    return Path(os.environ.get("FACTORY5_SEATS") or Path(__file__).resolve().parent / "seats.json")
+
+
+def _load_seats(path: Path) -> dict:
+    import json
+    try:
+        return json.loads(path.read_text())["seats"]
+    except (OSError, ValueError, KeyError) as e:
+        raise HandoffError(f"cannot read seats file {path}: {e}")
+
+
+def main(argv: list[str] | None = None, transport=None) -> int:
+    import argparse
+    import sys
+    ap = argparse.ArgumentParser(prog="handoff.py")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("post")
+    p.add_argument("--room", required=True)
+    p.add_argument("--verb", required=True, choices=VERBS)
+    p.add_argument("--stage", required=True, type=int)
+    p.add_argument("--sha")
+    p.add_argument("--to", required=True)
+    p.add_argument("--seats", help="seats.json path (default: env FACTORY5_SEATS or factory5/seats.json)")
+    a = ap.parse_args(argv)
+    try:
+        seats = _load_seats(Path(a.seats) if a.seats else _seats_path())
+        ids = []
+        for name in a.to.split(","):
+            if name not in seats:
+                raise HandoffError(f"unknown seat {name}")
+            ids.append(seats[name]["id"])
+        sha = a.sha
+        if a.verb == "ASSIGN":
+            sha = None
+        elif a.verb == "BLOCKED" and not sha:
+            sha = None
+        elif not sha:
+            raise HandoffError(f"{a.verb} requires --sha")
+        if sha:
+            sha = check_sha(Path.cwd(), sha)
+        status = post(transport or BandTransport(), a.room, a.verb, a.stage, sha, ids,
+                      sys.stdin.read())
+    except HandoffError as e:
+        print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
+        return 2
+    print(status)
+    return 0 if status == "RECORDED" else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
