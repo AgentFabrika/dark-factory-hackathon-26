@@ -72,6 +72,24 @@ class MandateTests(unittest.TestCase):
             self.assertIn("<KIT>", text, name)
             self.assertNotIn("/Users/", text, name)
 
+    def test_clone_repost_and_exit3_rules(self):
+        for name in SEATS:
+            text = read(name)
+            for phrase in ("private/<seat>/repo", "band room messages", "REPOST"):
+                self.assertIn(phrase, text, f"{name} lacks {phrase!r}")
+
+    def test_conductor_actions(self):
+        text = read("conductor.md")
+        for phrase in ("WAIT_CONTRACTS", "NUDGE:", "FIX:", "CLOSE:", "SHIP_BEST:", "NEXT_STAGE",
+                       "nothing ACCEPTed", "DECISION", "FIX sent for", "Stage started"):
+            self.assertIn(phrase, text, phrase)
+
+    def test_verifier_does_not_own_differential_check(self):
+        self.assertNotIn("Differential", read("verifier.md"))
+
+    def test_ledger_template_has_stage_started(self):
+        self.assertIn("Stage started", (FACTORY / "ledger-template.md").read_text())
+
     def test_word_cap(self):
         for name in SEATS:
             self.assertLessEqual(len(read(name).split()), WORD_CAP, name)
