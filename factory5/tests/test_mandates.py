@@ -75,7 +75,8 @@ class MandateTests(unittest.TestCase):
     def test_clone_repost_and_exit3_rules(self):
         for name in SEATS:
             text = read(name)
-            for phrase in ("private/<seat>/repo", "band room messages", "REPOST"):
+            for phrase in ("private/<seat>/repo", "band room messages", "(REPOST)",
+                           "Optimizer and Conductor edit and commit in `<RESULT>`"):
                 self.assertIn(phrase, text, f"{name} lacks {phrase!r}")
 
     def test_conductor_actions(self):
@@ -89,6 +90,9 @@ class MandateTests(unittest.TestCase):
 
     def test_ledger_template_has_stage_started(self):
         self.assertIn("Stage started", (FACTORY / "ledger-template.md").read_text())
+
+    def test_optimizer_commits_in_result(self):
+        self.assertIn("in `<RESULT>`. Post `BLOCKED` with that `<RESULT>` commit sha", read("optimizer.md"))
 
     def test_word_cap(self):
         for name in SEATS:
