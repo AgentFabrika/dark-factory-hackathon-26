@@ -103,6 +103,24 @@ class NextActionTests(unittest.TestCase):
                            rec("BUILD", "Builder", B, 20)]
         self.assertEqual(act(r, 6 + 16)[0], "WAIT_VERDICTS")
 
+    def test_stuck_surfaces_until_decision_names_the_seat(self):
+        r = contracts(("Builder", "Optimizer")) + [rec("BLOCKED", "Verifier", None, 3, "@[[c0]]\n\nSTUCK no tool")]
+        self.assertEqual(act(r, 4), ("STUCK:Verifier", "STUCK no tool"))
+        r.append(rec("BLOCKED", "Conductor", None, 5, "@[[v0]]\n\nDECISION Builder: unrelated"))
+        self.assertEqual(act(r, 6)[0], "STUCK:Verifier")
+        r.append(rec("BLOCKED", "Conductor", None, 6, "@[[v0]]\n\nDECISION Verifier: use the reference"))
+        self.assertEqual(act(r, 7)[0], "WAIT_CONTRACTS")
+
+    def test_second_stuck_needs_second_decision(self):
+        r = contracts() + [rec("BLOCKED", "Builder", None, 4, "\n\nSTUCK a"),
+                           rec("BLOCKED", "Conductor", None, 5, "\n\nDECISION Builder: x"),
+                           rec("BLOCKED", "Builder", None, 6, "\n\nSTUCK b (REPOST)")]
+        self.assertEqual(act(r, 7), ("STUCK:Builder", "STUCK b (REPOST)"))
+
+    def test_stuck_from_conductor_or_stranger_ignored(self):
+        r = contracts() + [rec("BLOCKED", "Conductor", None, 4, "\n\nSTUCK self")]
+        self.assertEqual(act(r, 5)[0], "WAIT_BUILD")
+
     def test_stage_budget(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6)]
         self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")

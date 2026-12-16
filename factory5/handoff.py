@@ -212,16 +212,35 @@ def records(messages: list[dict], seat_ids: dict[str, str]) -> list[Record]:
     return [r for _, _, r in out]
 
 
+def _first_evidence(r: Record) -> str:
+    """First evidence line of a record body: the mention line and blank lines are skipped."""
+    for ln in r.body.splitlines():
+        ln = ln.strip()
+        if ln and not ln.startswith("@[["):
+            return ln
+    return ""
+
+
 def _nudged_seat(r: Record) -> str | None:
     if r.verb != "BLOCKED" or r.sender_id != "Conductor":
         return None
-    for ln in r.body.splitlines():
-        ln = ln.strip()
-        if ln.startswith("@[["):
+    m = re.match(r"NUDGED (\w+)", _first_evidence(r))
+    return m.group(1) if m else None
+
+
+def _unanswered_stuck(rs: list[Record]) -> tuple[str, str] | None:
+    """Earliest peer STUCK with no later Conductor DECISION whose first evidence line names that seat."""
+    for i, r in enumerate(rs):
+        if r.verb != "BLOCKED" or r.sender_id not in CONTRACT_SEATS:
             continue
-        if ln:
-            m = re.match(r"NUDGED (\w+)", ln)
-            return m.group(1) if m else None
+        line = _first_evidence(r)
+        if not line.startswith("STUCK"):
+            continue
+        answered = any(d.verb == "BLOCKED" and d.sender_id == "Conductor"
+                       and re.match(rf"DECISION {r.sender_id}\b", _first_evidence(d))
+                       for d in rs[i + 1:])
+        if not answered:
+            return r.sender_id, line
     return None
 
 
@@ -245,6 +264,9 @@ def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
 
     if any(r.verb == "CLOSE" for r in progress):
         return "NEXT_STAGE", "CLOSE recorded"
+    stuck = _unanswered_stuck(rs)
+    if stuck:
+        return f"STUCK:{stuck[0]}", stuck[1]
 
     shas: list[str] = []
     for r in builds:
