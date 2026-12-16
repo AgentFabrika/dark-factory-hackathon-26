@@ -77,7 +77,7 @@ class SetupTest(unittest.TestCase):
             self.assertIn(f"--runtime-model {ex[seat]['model']}", line)
             self.assertIn(f"--runtime-effort {ex[seat]['effort']}", line)
             self.assertIn(f"--name {seat}", line)
-            self.assertIn(f"--cwd {self.ws}/band-work/result", line)
+            self.assertIn(f"--cwd '{self.ws}/band-work/result'", line)
         self.assertEqual(self.calls(), [])
         self.assertFalse(self.ws.exists())
         self.assertFalse((self.kit / "seats.json").exists())
@@ -101,8 +101,15 @@ class SetupTest(unittest.TestCase):
         for n in range(1, 6):
             self.assertIn(f"--agent|uuid-{n}", teams[0])
         self.assertFalse(any(c.startswith(("CALL|send", "CALL|room")) for c in calls))
-        # stdin is the substituted mandate copy
+        # per-seat stdin blocks: each holds that seat's own mandate
         text = self.log.read_text()
+        blocks = text.split("STDIN-BEGIN\n")[1:]
+        self.assertEqual(len(blocks), 5)
+        for seat, block in zip(SEATS, blocks):
+            body = block.split("STDIN-END")[0]
+            src = (KIT / "mandates" / f"{seat.lower()}.md").read_text().splitlines()
+            self.assertEqual(body.splitlines()[:5], src[:5], seat)
+            self.assertIn(f"Effort: {'high' if seat in ('Conductor', 'Verifier') else 'medium'}", body)
         self.assertIn("Harness: OpenCode", text)
         self.assertNotIn("<KIT>", text)
         self.assertNotIn("<WORKSPACE>", text)
@@ -164,6 +171,51 @@ class SetupTest(unittest.TestCase):
         self.assertIn("uuid-2", out)
         self.assertEqual(sum(c.startswith("CALL|agent|create") for c in self.calls()), 3)
         self.assertFalse(any("team" in c for c in self.calls()))
+
+    def test_refusal_names_resume(self):
+        (self.kit / "seats.json").write_text("{}")
+        r = self.run_setup(str(self.ws))
+        self.assertIn("--resume", r.stderr)
+
+    def test_missing_mandate_aborts_without_empty_instructions(self):
+        (self.kit / "mandates" / "builder.md").unlink()
+        r = self.run_setup(str(self.ws))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("Setup done", r.stdout)
+        self.assertIn("seats.json", r.stderr)
+        self.assertIn("--resume", r.stderr)
+        text = self.log.read_text()
+        self.assertEqual(text.count("STDIN-BEGIN"), 1)  # only the conductor, never empty
+        self.assertFalse(any(c.startswith("CALL|team") for c in self.calls()))
+
+    def test_resume_skips_creates(self):
+        self.assertEqual(self.run_setup(str(self.ws)).returncode, 0)
+        before = (self.kit / "seats.json").read_text()
+        self.log.unlink()
+        r = self.run_setup(str(self.ws), "--resume")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        calls = self.calls()
+        self.assertEqual(sum(c.startswith("CALL|agent|create") for c in calls), 0)
+        self.assertEqual(sum(c.startswith("CALL|agent|instructions|set") for c in calls), 5)
+        teams = [c for c in calls if c.startswith("CALL|team|create")]
+        self.assertEqual(len(teams), 1)
+        self.assertEqual(teams[0].count("--agent|"), 5)
+        self.assertIn("--agent|uuid-3", teams[0])
+        self.assertEqual((self.kit / "seats.json").read_text(), before)
+
+    def test_resume_tolerates_existing_team(self):
+        self.run_setup(str(self.ws))
+        fb = self.bin / "band"
+        fb.write_text(FAKE_BAND.replace('exit 0\n', '') .replace(
+            'elif [ "$1 $2 $3" =', 'elif [ "$1 $2" = "team create" ]; then echo exists >&2; exit 4\nelif [ "$1 $2 $3" ='))
+        r = self.run_setup(str(self.ws), "--resume")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("already exists", r.stderr)
+
+    def test_resume_without_seats_json_fails(self):
+        r = self.run_setup(str(self.ws), "--resume")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(self.calls(), [])
 
     def test_usage_error(self):
         r = self.run_setup()
