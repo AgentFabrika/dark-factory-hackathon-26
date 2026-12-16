@@ -156,6 +156,35 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
             time.sleep(wait)
     return "UNCONFIRMED"
 
+WAIT_TIMEOUT = 110  # seconds; keep below the harness shell-tool timeout (OpenCode ~120 s, unverified)
+
+
+def wait(room: str, timeout: int = WAIT_TIMEOUT) -> str:
+    """Block until a message is queued for this room or the timeout ends, then ack the queue.
+
+    Acking matters: `band inbox --wait` returns at once while unacked messages remain."""
+    import json
+    try:
+        subprocess.run(["band", "inbox", "--wait", "--room", room, "--timeout", str(timeout)],
+                       capture_output=True, text=True, timeout=timeout + 15)
+    except subprocess.TimeoutExpired:
+        pass
+    r = subprocess.run(["band", "inbox", "--room", room, "--json-lines"], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise HandoffError(f"band inbox failed: {r.stderr.strip() or r.stdout.strip()}")
+    acked = 0
+    for ln in r.stdout.splitlines():
+        try:
+            m = json.loads(ln)
+        except ValueError:
+            continue
+        mid = (m.get("id") or m.get("message_id")) if isinstance(m, dict) else None
+        if mid:
+            subprocess.run(["band", "ack", str(mid)], capture_output=True, text=True)
+            acked += 1
+    return f"WOKE {acked}" if acked else "TIMEOUT"
+
+
 CONTRACT_SEATS = ("Builder", "Optimizer", "Verifier", "Evaluator")
 STALL = timedelta(minutes=15)
 OPTIMIZATION = timedelta(minutes=45)
@@ -309,7 +338,17 @@ def main(argv: list[str] | None = None, transport=None) -> int:
     n.add_argument("--started", required=True, help="stage start, ISO 8601")
     n.add_argument("--now", help="override current time, ISO 8601")
     n.add_argument("--seats", help="seats.json path (default: env FACTORY5_SEATS or factory5/seats.json)")
+    w = sub.add_parser("wait")
+    w.add_argument("--room", required=True)
+    w.add_argument("--timeout", type=int, default=WAIT_TIMEOUT, help="seconds (default %(default)s)")
     a = ap.parse_args(argv)
+    if a.cmd == "wait":
+        try:
+            print(wait(a.room, a.timeout))
+        except HandoffError as e:
+            print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
+            return 2
+        return 0
     if a.cmd == "next":
         try:
             seats = _load_seats(Path(a.seats) if a.seats else _seats_path())
