@@ -1,14 +1,14 @@
 # Five-seat factory
 
-Status on 17 December 2026: the kit is built and unit-tested offline. **It has not yet run in a live room.** Every mechanism below is marked "designed, tested offline" unless a rehearsal log says otherwise. Sections 8 and 10 get filled from the first rehearsal.
+Status on 17 December 2026: the kit is built and unit-tested offline. **It has not yet run in a live room.** Section 5 marks each mechanism `code, unit-tested` or `mandate text only`; nothing is observed live yet. Sections 8 and 10 get filled from the first rehearsal.
 
 ## 1. What it is
 
 A team of five coding-agent seats in one Band room that takes one dispatched task plus a staged specification and delivers a service stage by stage, with no human input after the dispatch.
-It is meant for any spec-driven build. It also handles specs that embed an optimization problem: a decision policy inside the service, scored against a reference policy the spec describes.
+It is meant for any spec-driven build. It is designed to handle specs that embed an optimization problem: a decision policy inside the service, scored against a reference policy the spec describes.
 Nothing in `mandates/` names a problem. The task text carries the problem; the mandates carry the method.
 One small tool, [`handoff.py`](handoff.py) (Python standard library only), types the handoffs and computes the Conductor's next step.
-Second problem for the genericity check: [`problems/cachet/`](problems/cachet/), a two-stage synthetic spec with its own simulator (not yet run).
+Second problem for the genericity check: [`problems/cachet/`](problems/cachet/), a two-stage synthetic spec with its own simulator; the factory has not yet run on it (the simulator itself is unit-tested).
 
 ## 2. Seats and models
 
@@ -22,7 +22,7 @@ All seats run in OpenCode with the OpenCode Go provider. Each mandate starts wit
 | Verifier | `opencode-go/deepseek-v4-pro`, high | Correctness from the spec | Its acceptance list and checks (private folder) | Spec, code at the sha under test, shipped test sources (audit only) | Reads code before writing the acceptance list; fixes code |
 | Evaluator | `opencode-go/deepseek-v4.1-flash`, medium | Objective, latency and consistency gates | Decision model, independent reference policy, held-out instance ids, scorer (private folder) | Spec and its evaluation material, code at the sha under test | Posts held-out ids or scorer; reads the Builder's code to write its reference |
 
-The stronger model sits where multi-agent systems fail most: not recognizing termination (12.4% of failures) and incorrect verification (9.1%) [A8] (V). See ADR-010.
+The stronger model sits on two of MAST's main failure modes: unaware of termination (12.4% of labelled failures) and incorrect verification (9.1%); the largest are step repetition (15.7%) and reasoning-action mismatch (13.2%) [A8] (V). See ADR-010.
 
 **Without a quantitative objective** the Optimizer becomes a second module author plus performance work, and the Evaluator a second verifier for load, latency and restarts. The Conductor states `Objective: yes|no` in every `ASSIGN` part. This mode is untested on any planned run.
 
@@ -43,9 +43,10 @@ The stronger model sits where multi-agent systems fail most: not recognizing ter
 
 - **ASSIGN.** The Conductor pastes the complete task and the current spec to all four seats in numbered parts (`part i/k`), line ranges pasted, never retyped.
 - **CONTRACT.** Builder and Optimizer post the interface (input, decisions, fallback, switch). The Verifier posts its acceptance list, written from the spec before any code exists. The Evaluator posts the decision model, never its held-out data.
-- **BUILD.** The Builder's first `BUILD` ships the reference policy behind a configuration switch. The Optimizer hands its module over with a `BLOCKED` record whose evidence starts `HANDOFF`. The Builder switches to it in a new commit and posts a new `BUILD`.
+- **BUILD.** The Builder's first integrated commit ships the reference policy behind a configuration switch (the first `BUILD` may already carry the optimized module if a `HANDOFF` came first). The Optimizer hands its module over with a `BLOCKED` record whose evidence starts `HANDOFF`. The Builder switches to it in a new commit and posts a new `BUILD`.
 - **Verdicts.** Verifier and Evaluator judge the same sha in parallel. A verdict never carries over to a new sha.
 - **CLOSE.** From stage 2 on, the Conductor copies the closed folder forward (without `.git`) and opens the next spec. Earlier folders are never changed again.
+- **Time boxes** (ground rule 12): `CONTRACT` 20 min (mandate text only), optimization 45 min after a seat's `CONTRACT`, stall nudge 15 min, stage 2 h, at most 2 fix rounds.
 
 **Record format.** Every handoff is one room message posted by `handoff.py post`:
 
@@ -94,23 +95,24 @@ The Verifier writes its acceptance list from the spec before reading code becaus
 
 | Mechanism | What it catches | Where | Status |
 |---|---|---|---|
-| Acceptance list written from the spec before reading code | Code written to the shipped tests; requirements no shipped check asks about | `mandates/verifier.md` | designed, tested offline |
-| Fresh clone of the exact `BUILD` sha by both judges; shipped checks run in isolated mode | "Works on my tree"; verdicts on the wrong revision | `mandates/verifier.md`, `mandates/evaluator.md` | designed, tested offline |
-| Diff audit: literals copied from tests, branches on example values, other seats' private paths | Special-casing; reading private material | `mandates/verifier.md` | designed, tested offline |
-| Held-out instance ids drawn by the Evaluator, never posted; paired objective against its own reference | Overfitting; a policy worse than the reference | `mandates/evaluator.md` | designed, tested offline |
-| Reference policy written twice (Builder in the service, Evaluator in its scorer); results must match on the same instances | A wrong reference on either side (differential check [D5], [D7], V) | `mandates/evaluator.md` | designed, tested offline |
-| `REJECT`/`FAIL` with exact command, expected and actual; Conductor routes one `FIX` per sha to the owner; at most 2 fix rounds per stage (counted as distinct `BUILD` shas minus one); fixes are new commits, never amends | Bad work reaching `CLOSE` | `handoff.py` `next_action`; mandates | designed, tested offline |
-| Anytime rule: the first `BUILD` ships the reference policy behind a switch; an optimized policy stays only with a `PASS`. On an objective-only `FAIL` the Builder switches back to the reference in a new commit | A late or broken optimizer costing the stage | `mandates/builder.md`, ADR-006 | designed, tested offline |
-| Stall nudge: no record for 15 min → one `NUDGED` to the seat that owes it; after a failing verdict, 15 min with no new `BUILD` → nudge the Builder once | A seat that died or missed its wake-up | `next_action` | designed, tested offline |
-| Stage budget 2 h, or fix rounds spent → `SHIP_BEST`: close on the latest `ACCEPT`ed sha (restoring that folder if `HEAD` moved), or on the latest sha with outcome `failed` if none was accepted. Never waits for a human | A stage that will not converge | `next_action`, `mandates/conductor.md` | designed, tested offline |
-| Bounded wait: the Conductor loops `handoff.py wait` (100 s; acks what it read, sleeps out the rest so it cannot spin), then re-runs `next` | Nothing waking an idle Conductor | `handoff.py` `wait` | designed, tested offline |
-| `STUCK` → `DECISION`: a peer that cannot proceed posts `STUCK` once; the Conductor decides alone (reference behavior, smallest scope, or resent parts) | Situations the mandates do not cover | mandates | designed, tested offline |
+| Acceptance list written from the spec before reading code | Code written to the shipped tests; requirements no shipped check asks about | `mandates/verifier.md` | `mandate text only` |
+| Fresh clone of the exact `BUILD` sha by both judges; shipped checks run in isolated mode | "Works on my tree"; verdicts on the wrong revision | `mandates/verifier.md`, `mandates/evaluator.md` | `mandate text only` |
+| Diff audit: literals copied from tests, branches on example values, other seats' private paths | Special-casing; reading private material | `mandates/verifier.md` | `mandate text only` |
+| Held-out instance ids drawn by the Evaluator, never posted; paired objective against its own reference | Overfitting; a policy worse than the reference | `mandates/evaluator.md` | `mandate text only` |
+| Reference policy written twice (Builder in the service, Evaluator in its scorer); results must match on the same instances | A wrong reference on either side (differential check [D5], [D7], V) | `mandates/evaluator.md` | `mandate text only` |
+| `REJECT`/`FAIL` with exact command, expected and actual; Conductor routes one `FIX` per sha to the owner; at most 2 fix rounds per stage (counted as distinct `BUILD` shas minus one); fixes are new commits, never amends | Bad work reaching `CLOSE` | `handoff.py` `next_action`; mandates | `code, unit-tested` (round counting, `FIX` action); `mandate text only` (owner routing) |
+| Anytime rule: the first integrated commit ships the reference policy behind a switch; an optimized policy stays only with a `PASS`. On an objective-only `FAIL` the Builder switches back to the reference in a new commit | A late or broken optimizer costing the stage | `mandates/builder.md`, ADR-006 | `mandate text only` |
+| Stall nudge: no record for 15 min → one `NUDGED` to the seat that owes it; after a failing verdict, 15 min with no new `BUILD` → nudge the Builder once. No Builder nudge while waiting for the first `BUILD` within the 45 min optimization box after the last `CONTRACT` | A seat that died or missed its wake-up | `next_action` | `code, unit-tested` |
+| Stage budget 2 h, or fix rounds spent → `SHIP_BEST`: close on the latest `ACCEPT`ed sha (restoring that folder if `HEAD` moved), or on the latest sha with outcome `failed` if none was accepted. Never waits for a human | A stage that will not converge | `next_action`, `mandates/conductor.md` | `code, unit-tested` (action); `mandate text only` (restore and close) |
+| Bounded wait: the Conductor loops `handoff.py wait` (100 s; acks what it read, sleeps out the rest so it cannot spin), then re-runs `next` | Nothing waking an idle Conductor | `handoff.py` `wait` | `code, unit-tested` (fake Band) |
+| `STUCK` → `DECISION`: a peer that cannot proceed posts `STUCK` once; the Conductor decides alone (reference behavior, smallest scope, or resent parts) | Situations the mandates do not cover | mandates | `mandate text only` |
 
-**Observed live: none yet.** The mechanisms behind the typed records and the bounded wait answer failures seen in an earlier factory's rooms on another branch (handoffs written as prose were missed; operators had to wake an idle coordinator; ADR-005 and `docs/research/2026-12-17-agent-liveness-stalls.md`), not in this factory.
+The typed record format, sha check and confirmed `post` are also `code, unit-tested` ([`tests/`](tests/)). **Observed live: none.** The mechanisms behind the typed records and the bounded wait answer failures seen in an earlier factory's rooms on another branch (handoffs written as prose were missed; operators had to wake an idle coordinator; ADR-005 and `docs/research/2026-12-17-agent-liveness-stalls.md`), not in this factory.
 
 **Known gaps:**
 - `SHIP_BEST` picks the latest `ACCEPT`ed sha; `next` does not check whether that sha has the optimized or the reference policy switched on. An accepted sha that failed only the objective gate could ship.
 - The 20 min `CONTRACT` box exists only in mandate text; no code enforces it.
+- `metrics.py` counts every sender that is not a seat as the human, so a system message in the room would inflate the human-message count (check in the first live room).
 - If the Conductor's own model call dies, nothing restarts it. Its turn is long by design; whether OpenCode compacts it is unverified.
 - Band behavior `handoff.py` depends on is unverified: the room-message JSON shape, `band inbox --wait` and ack from an OpenCode seat, and the shell-tool timeout. [`RUNBOOK.md`](RUNBOOK.md) lists what to observe in the first room.
 
@@ -121,7 +123,7 @@ The Verifier writes its acceptance list from the spec before reading code becaus
 - **Stages are sequential.** The Conductor reads and posts a spec only when its stage opens, and changes nothing in a closed folder.
 - **Isolation is instruction-level only.** Private folders (`<WORKSPACE>/band-work/private/<seat>/`, `chmod 700`) live on the same machine; if all seats run as one OS user, every seat can read them. Nothing sandboxes them. The Verifier searches diffs and logs for other seats' private paths; that is detection, not prevention.
 - **What the tools do not prevent:** a seat editing files outside its write set; a seat reading test sources beyond running them; the Optimizer reading the Evaluator's folder; a model asking the human a question if the OpenCode question tool is available (to be checked in the first room). The mandates forbid each of these; the Verifier's audit and the room log are the only checks.
-- **Mandates hold no problem vocabulary.** `tests/test_mandates.py` checks them against the event's term list when the kickoff checkout is present (it skips otherwise).
+- **Mandates hold no problem vocabulary.** `tests/test_mandates.py` checks them against the event's term list and needs the kickoff checkout: without it that test errors.
 - **Start the judged run with empty seat memory**, in a fresh room and a fresh result repository.
 
 ## 7. Stand it up
@@ -133,26 +135,30 @@ Full steps: [`RUNBOOK.md`](RUNBOOK.md). In short:
 3. In Band Desktop, per seat: grant room-text-history read and peer messaging; set a separate git author. (Printed as a checklist by `setup.sh`.)
 4. Create a room; `band team add --room <ROOM> "Five-seat factory"`; write the room id into `seats.json`.
 5. Fill [`TASK.md`](TASK.md) and send it once, mentioning the Conductor. Then hands off.
-6. After the final report: `python3 factory5/metrics.py --room <ROOM>`, and `python -m harness usage` for `usage.json`.
+6. The Conductor's last `CLOSE` is its final report (its evidence lists every stage's outcome). Then run `python3 factory5/metrics.py --room <ROOM>` and `python -m harness usage` for `usage.json`.
 
 ## 8. Cost and time
 
 Fill this from the rehearsal. Nothing here is measured yet.
 
-| Measure | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Source |
+| Per stage | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Source |
 |---|---|---|---|---|---|
 | Stage minutes, `ASSIGN` to `CLOSE` | TBD (fill from metrics.py and usage.json after the rehearsal) | TBD | TBD | TBD | `metrics.py` |
-| Outcome (closed / shipped best / failed) | TBD | TBD | TBD | TBD | ledger, `metrics.py` |
-| Rejections that changed the work (`REJECT`/`FAIL` followed by a new `BUILD`) | TBD | TBD | TBD | TBD | `metrics.py` |
-| Nudges sent | TBD | TBD | TBD | TBD | `metrics.py` |
-| Human messages after the dispatch (must be 0) | TBD | TBD | TBD | TBD | `metrics.py` |
+| Outcome (closed / shipped best / failed) | TBD | TBD | TBD | TBD | ledger |
 
-| Seat | Model | Tokens | Time | Spend |
-|---|---|---|---|---|
-| each of the five | as in section 2 | TBD (fill from metrics.py and usage.json after the rehearsal) | TBD | TBD |
-| Total OpenCode spend | | | | TBD |
+| Whole run | Value | Source |
+|---|---|---|
+| Rejections that changed the work (`REJECT`/`FAIL` followed by a `BUILD` on a new sha) | TBD | `metrics.py` |
+| Nudges sent | TBD | `metrics.py` |
+| Human messages after the dispatch (must be 0) | TBD | `metrics.py` |
+| Records per seat | TBD | `metrics.py` |
 
-`harness usage` reads only Claude Code and Codex logs, so the OpenCode seats do not appear in `usage.json`. Their tokens and spend come from the OpenCode Go provider and must be reported here by hand.
+| Seat | Model | Tokens | Time | Spend | Source |
+|---|---|---|---|---|---|
+| each of the five | as in section 2 | TBD | TBD | TBD | OpenCode Go provider usage, entered by hand |
+| Total | | TBD | TBD | TBD | same |
+
+`metrics.py` reads only room messages: no tokens, no per-seat time. `harness usage` reads only Claude Code and Codex logs, so `usage.json` will not contain the OpenCode seats.
 
 ## 9. What we cut and why
 
@@ -171,9 +177,9 @@ Result: 128 → 106 tests, `setup.sh` 186 → 146 lines, mandates 7,151 → abou
 **Principle from now on: add a rule only when a room log shows the failure.**
 
 Supporting evidence:
-- Coding agents over-produce: median change size 0.67–8.2× the reference fix across agents, and a short "make minimal changes" instruction cut it about 40% (arXiv 2612.04613, Desai et al.; S, abstract only).
+- Coding agents over-produce: median change size 0.67–8.2× the reference fix across agents, and a short "make minimal changes" instruction cut it about 40% ([E8], arXiv 2612.04613; S, abstract page only).
 - Prefer simple workflows with stopping conditions in the harness ([D13], Anthropic, "Building effective agents"; M, from memory).
-- Multi-agent setups lose on sequential tasks and coordination cost grows with protocol depth ([A15]; the −0.3% mean is V, the sequential-task figures S via the audit).
+- Multi-agent setups lose on sequential tasks and coordination cost grows with protocol depth ([A15], arXiv 2512.08296; the −0.3% mean is V, the sequential-task figures S via the audit).
 
 **The seat count is a risk the first rehearsal must test.** No run has shown that five seats beat four. If a stage overruns the 2 h budget or stalls on the verdict join, merge the Evaluator into the Verifier (one "Judge" verdict per sha). That keeps the scorer away from the Optimizer and keeps two code authors; `next` only needs the `PASS` requirement dropped. Deferred cuts (the dirty-tree check with per-seat posting clones, `MISMATCH`, the four duplicated ledger fields) wait for live evidence.
 
