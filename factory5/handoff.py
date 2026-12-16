@@ -278,6 +278,12 @@ def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
     if failed and fix_rounds >= MAX_FIX_ROUNDS:
         return ship_best(f"fix rounds exhausted ({fix_rounds})")
     if failed:
+        # Ladder step 2: a FIX with no new BUILD for 15 min goes back to the Builder once.
+        first_fail = next(r for r in progress if r.sha == latest and r.verb in ("REJECT", "FAIL"))
+        fail_at = _parse_time(first_fail.at)
+        after = rs[rs.index(first_fail) + 1:]
+        if fail_at is not None and now - fail_at > STALL and not any(_nudged_seat(r) == "Builder" for r in after):
+            return "NUDGE:Builder", f"no BUILD for over 15 min after the failing verdict on {latest}"
         return f"FIX:{latest}", f"rejected or failed; fix round {fix_rounds + 1} of {MAX_FIX_ROUNDS}"
 
     if latest is None:

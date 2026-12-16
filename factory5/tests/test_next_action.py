@@ -90,6 +90,19 @@ class NextActionTests(unittest.TestCase):
         self.assertEqual(act(r, 3 + 46)[0], "WAIT_BUILD")
         self.assertEqual(act(r, 40 + 16)[0], "NUDGE:Builder")
 
+    def test_stalled_fix_nudges_builder_once(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("REJECT", "Verifier", A, 6),
+                           rec("BLOCKED", "Conductor", A, 7, "\n\nFIX round 1 of 2")]
+        self.assertEqual(act(r, 6 + 14)[0], f"FIX:{A}")
+        self.assertEqual(act(r, 6 + 16)[0], "NUDGE:Builder")
+        r.append(rec("BLOCKED", "Conductor", A, 23, "\n\nNUDGED Builder"))
+        self.assertEqual(act(r, 6 + 30)[0], f"FIX:{A}")
+
+    def test_stalled_fix_cleared_by_new_build(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("FAIL", "Evaluator", A, 6),
+                           rec("BUILD", "Builder", B, 20)]
+        self.assertEqual(act(r, 6 + 16)[0], "WAIT_VERDICTS")
+
     def test_stage_budget(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6)]
         self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
