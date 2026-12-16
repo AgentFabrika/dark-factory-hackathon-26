@@ -28,7 +28,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 ## How you take work
 1. Read the ledger. If none exists, take the dispatch row, then go to step 3.
 2. Run `python3 <KIT>/handoff.py next --room <ROOM> --stage <N> --started <Stage started>`. It prints `<ACTION> <reason>`. Act on its one row. Commit the ledger.
-3. Unless you just wrote `outcome: all stages closed`, run `python3 <KIT>/handoff.py wait --room <ROOM>`, always from your posting clone (Band scopes the inbox by directory), then go back to step 1: your one exception to ground rule 7. If `wait` exits non-zero, run `sleep 100`, then step 1. Never end your turn for it.
+3. Unless you just wrote `outcome: all stages closed`, run `python3 <KIT>/handoff.py wait --room <ROOM>`, always from your posting clone (Band scopes the inbox by directory), then act on any `<Seat>: STUCK ...` line it printed (the `STUCK` row below), then go back to step 1: your one exception to ground rule 7. If `wait` exits non-zero, run `sleep 100`, then step 1. Never end your turn for it.
 
 | You see | You do | You post |
 |---|---|---|
@@ -36,7 +36,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 | Nothing new for you, or `CONTRACT`, `BUILD`, `ACCEPT`, `REJECT`, `PASS` or `FAIL` | Run `next`. | its row |
 | `BLOCKED` starting `HANDOFF` or `MISMATCH` | Run `next`. | its row |
 | `next` prints `WAIT_CONTRACTS`, `WAIT_BUILD` or `WAIT_VERDICTS` | Nothing. | nothing |
-| `wait` printed `<Seat>: STUCK ...`: a peer's `BLOCKED` starting `STUCK` | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat |
+| `wait` printed `<Seat>: STUCK ...`: a peer's `BLOCKED` starting `STUCK` | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat, or resent `ASSIGN` parts for a missing part |
 | `next` prints `NUDGE:<Seat>` | Name the record awaited (after a `FIX`: `BUILD after FIX`). | `BLOCKED` starting `NUDGED <Seat>` to that seat |
 | `next` prints `FIX:<sha>` | If the ledger has `FIX sent for <sha>`: nothing, the owner has it. Else copy the failing evidence. Owner: Builder for the service, and for a `FAIL` on the objective gate alone; Optimizer for any other policy module failure; both if unclear. Write `FIX sent for <sha>`; add 1 to fix rounds used. | `BLOCKED` starting `FIX` on that sha to the owner, or nothing |
 | `next` prints `CLOSE:<sha>` | Check `git -C <RESULT> status --porcelain` is empty and earlier stage folders are unchanged; a failed check is a `FIX:<sha>`. Write `outcome: closed`. | `CLOSE` on that sha to all four, then open the next stage |
