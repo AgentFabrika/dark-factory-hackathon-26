@@ -203,14 +203,40 @@ class SetupTest(unittest.TestCase):
         self.assertIn("--agent|uuid-3", teams[0])
         self.assertEqual((self.kit / "seats.json").read_text(), before)
 
+    def _band_team_fails(self, msg):
+        fb = self.bin / "band"
+        fb.write_text(FAKE_BAND.replace('exit 0\n', '').replace(
+            'elif [ "$1 $2 $3" =',
+            f'elif [ "$1 $2" = "team create" ]; then echo "{msg}" >&2; exit 4\nelif [ "$1 $2 $3" ='))
+
     def test_resume_tolerates_existing_team(self):
         self.run_setup(str(self.ws))
-        fb = self.bin / "band"
-        fb.write_text(FAKE_BAND.replace('exit 0\n', '') .replace(
-            'elif [ "$1 $2 $3" =', 'elif [ "$1 $2" = "team create" ]; then echo exists >&2; exit 4\nelif [ "$1 $2 $3" ='))
+        self._band_team_fails("team already exists")
         r = self.run_setup(str(self.ws), "--resume")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("already exists", r.stderr)
+        self.assertIn("team already exists", r.stderr)
+
+    def test_resume_unrelated_team_error_fails(self):
+        self.run_setup(str(self.ws))
+        self._band_team_fails("daemon unreachable")
+        r = self.run_setup(str(self.ws), "--resume")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("Setup done", r.stdout)
+        self.assertIn("daemon unreachable", r.stderr)
+        self.assertIn("--resume", r.stderr)
+
+    def test_empty_mandate_aborts_without_instructions(self):
+        (self.kit / "mandates" / "conductor.md").write_text("")
+        r = self.run_setup(str(self.ws))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("Setup done", r.stdout)
+        self.assertNotIn("STDIN-BEGIN", self.log.read_text())
+
+    def test_dry_run_ignores_existing_seats_json(self):
+        (self.kit / "seats.json").write_text("{}")
+        r = self.run_setup(str(self.ws), "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.calls(), [])
 
     def test_resume_without_seats_json_fails(self):
         r = self.run_setup(str(self.ws), "--resume")

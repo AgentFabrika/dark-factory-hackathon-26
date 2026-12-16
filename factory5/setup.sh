@@ -31,15 +31,6 @@ case "$WS" in /*) ;; *) WS="$PWD/$WS" ;; esac
 WS=${WS%/}
 RESULT="$WS/band-work/result"
 
-if [ -e "$SEATS_JSON" ] && [ "$RESUME" = 0 ]; then
-  echo "refusing: $SEATS_JSON already exists. To redo instructions and team without creating agents again, run: $0 $WS --resume" >&2
-  exit 1
-fi
-if [ "$RESUME" = 1 ] && [ ! -e "$SEATS_JSON" ]; then
-  echo "cannot resume: $SEATS_JSON does not exist (run setup without --resume)" >&2
-  exit 1
-fi
-
 # field <Seat> <key> reads seats.example.json
 field() {
   "$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["seats"][sys.argv[2]][sys.argv[3]])' \
@@ -51,6 +42,15 @@ if [ "$DRY" = 1 ]; then
     echo "band agent create --transport opencode --runtime-model $(field "$s" model) --runtime-effort $(field "$s" effort) --name $s --cwd '$RESULT' --json"
   done
   exit 0
+fi
+
+if [ -e "$SEATS_JSON" ] && [ "$RESUME" = 0 ]; then
+  echo "refusing: $SEATS_JSON already exists. To redo instructions and team without creating agents again, run: $0 $WS --resume" >&2
+  exit 1
+fi
+if [ "$RESUME" = 1 ] && [ ! -e "$SEATS_JSON" ]; then
+  echo "cannot resume: $SEATS_JSON does not exist (run setup without --resume)" >&2
+  exit 1
 fi
 
 # workspace
@@ -163,12 +163,13 @@ done < "$TMP/created"
 # 4. team
 set -- team create "$TEAM"
 while IFS='	' read -r seat id handle; do set -- "$@" --agent "$id"; done < "$TMP/created"
-if ! band "$@"; then
-  if [ "$RESUME" = 1 ]; then
-    # assumption: on resume the failure most likely means the team already exists
-    echo "band team create failed on resume; assuming team '$TEAM' already exists, continuing" >&2
+if ! err=$(band "$@" 2>&1); then
+  # on resume, tolerate only an "already exists" style failure
+  if [ "$RESUME" = 1 ] && printf '%s\n' "$err" | grep -qiE 'exist|already|duplicate'; then
+    echo "band team create: $(printf '%s\n' "$err" | grep -iE 'exist|already|duplicate' | head -n 1)" >&2
+    echo "note: team '$TEAM' seems to exist already; continuing" >&2
   else
-    echo "band team create failed; $RESUME_HINT" >&2
+    echo "band team create failed: $err; $RESUME_HINT" >&2
     report_created
     exit 1
   fi
