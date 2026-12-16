@@ -86,6 +86,26 @@ class NextActionTests(unittest.TestCase):
         self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
         self.assertNotEqual(act(r, 120, 0)[0].split(":")[0], "SHIP_BEST")
 
+    def test_qualified_close_beats_budget(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
+                           rec("PASS", "Evaluator", A, 7)]
+        self.assertEqual(act(r, 121, 0)[0], f"CLOSE:{A}")
+
+    def test_close_from_non_conductor_ignored(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("CLOSE", "Builder", A, 6)]
+        self.assertEqual(act(r, 7)[0], "WAIT_VERDICTS")
+
+    def test_wrong_role_verdicts_ignored(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Optimizer", A, 6),
+                           rec("PASS", "Verifier", A, 7), rec("BUILD", "Verifier", B, 8)]
+        self.assertEqual(act(r, 9)[0], "WAIT_VERDICTS")
+        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+
+    def test_wrong_role_assign_contract_ignored(self):
+        r = [rec("ASSIGN", "Builder", None, 0), rec("CONTRACT", "Conductor", None, 1)]
+        self.assertEqual(act(r, 30)[0], "WAIT_CONTRACTS")
+        self.assertEqual(act(r, 30)[1].count("Builder"), 1)
+
     def test_close_record_means_next_stage(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("CLOSE", "Conductor", A, 6)]
         self.assertEqual(act(r, 500)[0], "NEXT_STAGE")

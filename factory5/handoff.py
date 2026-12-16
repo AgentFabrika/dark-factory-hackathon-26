@@ -195,11 +195,21 @@ def _nudged_seat(r: Record) -> str | None:
     return None
 
 
+_ROLES = {"ASSIGN": ("Conductor",), "CLOSE": ("Conductor",), "BUILD": ("Builder",),
+          "ACCEPT": ("Verifier",), "REJECT": ("Verifier",), "PASS": ("Evaluator",),
+          "FAIL": ("Evaluator",), "CONTRACT": CONTRACT_SEATS}
+
+
+def _role_ok(r: Record) -> bool:
+    allowed = _ROLES.get(r.verb)
+    return allowed is None or r.sender_id in allowed
+
+
 def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
                 started: datetime) -> tuple[str, str]:
     """Conductor decision rules. `objective` does not change which contracts are expected:
     the Evaluator always posts one (constraint verifier when not objective)."""
-    rs = [r for r in recs if r.stage == stage]
+    rs = [r for r in recs if r.stage == stage and _role_ok(r)]
     progress = [r for r in rs if _nudged_seat(r) is None]
     builds = [r for r in progress if r.verb == "BUILD" and r.sha]
 
@@ -231,15 +241,14 @@ def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
 
     v = verdicts(latest) if latest else {}
     failed = latest is not None and (v.get("Verifier") == "REJECT" or v.get("Evaluator") == "FAIL")
+    if latest and v.get("Verifier") == "ACCEPT" and v.get("Evaluator") == "PASS":
+        return f"CLOSE:{latest}", "ACCEPT and PASS on the latest BUILD"
     if over_budget:
         return ship_best("stage budget of 2h exceeded")
     if failed and fix_rounds >= MAX_FIX_ROUNDS:
         return ship_best(f"fix rounds exhausted ({fix_rounds})")
     if failed:
         return f"FIX:{latest}", f"rejected or failed; fix round {fix_rounds + 1} of {MAX_FIX_ROUNDS}"
-
-    if latest and v.get("Verifier") == "ACCEPT" and v.get("Evaluator") == "PASS":
-        return f"CLOSE:{latest}", "ACCEPT and PASS on the latest BUILD"
 
     if latest is None:
         have = {r.sender_id for r in progress if r.verb == "CONTRACT"}
