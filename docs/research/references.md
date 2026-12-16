@@ -107,3 +107,17 @@ Verify an S or M entry before quoting its numbers.
 | D12 | Measuring AI Ability to Complete Long Tasks, METR, arXiv 2503.14499 | https://arxiv.org/abs/2503.14499 · https://metr.org/time-horizons/ · V | Task horizon doubles about every 7 months. The 80%-success horizon is much shorter, so work should be cut into chunks. |
 | D13 | Building Effective Agents, Anthropic, Dec 2024 | https://www.anthropic.com/engineering/building-effective-agents · M | Simple workflows. Stopping conditions in the harness. |
 | D14 | Harness engineering, OpenAI, Feb 2026 | https://openai.com/index/harness-engineering/ · V | Runs over 6 hours with the repository as the system of record. |
+
+## E. Mandate (system prompt) format
+
+Used by `docs/superpowers/specs/2026-12-17-mandate-format.md`. Searched 2026-12-17; primary pages not opened in full, so all are S.
+
+| Id | Source | Link · mark | Finding used |
+|---|---|---|---|
+| E1 | Effective context engineering for AI agents, Anthropic | https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents · S | Minimal set of high-signal tokens. Minimal is not necessarily short. "Right altitude". Sectioned prompts. Canonical examples over edge-case lists. |
+| E2 | How Many Instructions Can LLMs Follow at Once? (IFScale), arXiv 2507.11538 | https://arxiv.org/abs/2507.11538 · S | Accuracy falls as instruction density rises: 68% at 500 for the best models. Bias toward earlier instructions. |
+| E3 | Why Do Multi-Agent LLM Systems Fail? (MAST), arXiv 2503.13657 | https://arxiv.org/abs/2503.13657 · S | 14 failure modes in 3 categories. Specification issues include role violations and step repetition. |
+| E4 | How we built our multi-agent research system, Anthropic | https://www.anthropic.com/engineering/multi-agent-research-system · S | A delegated agent needs an objective, an output format, tool guidance and boundaries. Vague delegation causes duplicated work. |
+| E5 | MetaGPT, arXiv 2308.00352 | https://arxiv.org/abs/2308.00352 · S | SOPs encoded as role profiles. Structured deliverables between roles raise success. |
+| E6 | Use XML tags, Anthropic docs | https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/use-xml-tags · S | Separate prompt parts with consistent tags or headers. |
+| E7 | GPT-5 and GPT-5.5 prompting guides, OpenAI | https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide · https://developers.openai.com/api/docs/guides/prompt-guidance.md · S | Contradictory prompts disrupt literal models. Outcome-first prompts beat process-heavy stacks. |
