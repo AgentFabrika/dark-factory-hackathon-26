@@ -306,9 +306,11 @@ def next_action(recs: list[Record], stage: int, objective: bool, now: datetime,
         after = rs[rs.index(first_fail) + 1:]
         handoffs = [r for r in after if r.verb == "BLOCKED" and r.sender_id == "Optimizer"
                     and _first_evidence(r).startswith("HANDOFF")]
-        fail_at = _parse_time((handoffs[-1] if handoffs else first_fail).at)
-        if fail_at is not None and now - fail_at > STALL and not any(_nudged_seat(r) == "Builder" for r in after):
-            return "NUDGE:Builder", f"no BUILD for over 15 min after the failing verdict on {latest}"
+        base = handoffs[-1] if handoffs else first_fail
+        base_at = _parse_time(base.at)
+        since = rs[rs.index(base) + 1:]
+        if base_at is not None and now - base_at > STALL and not any(_nudged_seat(r) == "Builder" for r in since):
+            return "NUDGE:Builder", f"no BUILD for over 15 min after the failing verdict or HANDOFF on {latest}"
         return f"FIX:{latest}", f"rejected or failed; fix round {fix_rounds + 1} of {MAX_FIX_ROUNDS}"
 
     if latest is None:
