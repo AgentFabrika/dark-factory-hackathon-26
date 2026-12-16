@@ -41,6 +41,16 @@ fi
 exit 0
 """
 
+FAKE_OPENCODE = r"""#!/bin/sh
+# fake opencode: export prints a credential, import stores it in the seat's data dir
+case "$1 $2" in
+  "auth export") echo '{"opencode": {"key": "fake-secret-123"}}' ;;
+  "auth import") mkdir -p "$XDG_DATA_HOME" && cat > "$XDG_DATA_HOME/imported" ;;
+  *) exit 9 ;;
+esac
+"""
+LOWER = [s.lower() for s in SEATS]
+
 
 class SetupTest(unittest.TestCase):
     def setUp(self):
@@ -54,14 +64,20 @@ class SetupTest(unittest.TestCase):
         fb = self.bin / "band"
         fb.write_text(FAKE_BAND)
         fb.chmod(0o755)
+        self.opencode = self.bin / "opencode"
+        self.opencode.write_text(FAKE_OPENCODE)
+        self.opencode.chmod(0o755)
         # copy kit so seats.json lands in a temp dir, not the repo
         self.kit = t / "factory5"
         self.kit.mkdir()
-        for item in ("mandates", "seats.example.json", "setup.sh"):
+        for item in ("mandates", "sandbox", "seats.example.json", "setup.sh"):
             src = KIT / item
             if src.exists():
                 subprocess.run(["cp", "-R", str(src), str(self.kit / item)], check=True)
-        self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", FAKE_BAND_LOG=str(self.log))
+        self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", FAKE_BAND_LOG=str(self.log),
+                        FACTORY5_OPENCODE=str(self.opencode))
+        self.env.pop("FACTORY5_NO_SANDBOX", None)
+        self.env.pop("FACTORY5_NO_DOCKER", None)
         self.env.pop("FAKE_BAND_FAIL_AT", None)
 
     def run_setup(self, *args, env=None):
@@ -204,6 +220,49 @@ class SetupTest(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertNotIn("Setup done", r.stdout)
         self.assertNotIn("STDIN-BEGIN", self.log.read_text())
+
+    def test_seats_start_under_the_sandbox(self):
+        r = self.run_setup(str(self.ws))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        creates = [c for c in self.calls() if c.startswith("CALL|agent|create")]
+        kickoff = f"{self.ws}/starfield-buildathon-2026"
+        for seat, c in zip(LOWER, creates):
+            self.assertIn(f"|--spawn-command|{self.kit}/sandbox/seat|--spawn-arg|{seat}"
+                          f"|--spawn-arg|{self.ws}|--spawn-arg|{kickoff}|--spawn-arg|acp|", c)
+            self.assertIn(f"|--cwd|{self.ws}/band-work/result|", c)
+
+    def test_no_docker_flag(self):
+        r = self.run_setup(str(self.ws), env=dict(self.env, FACTORY5_NO_DOCKER="1"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        create = next(c for c in self.calls() if c.startswith("CALL|agent|create"))
+        self.assertIn(f"/sandbox/seat|--spawn-arg|--no-docker|--spawn-arg|conductor|", create)
+
+    def test_kickoff_argument(self):
+        r = self.run_setup(str(self.ws), "/somewhere/kickoff")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        create = next(c for c in self.calls() if c.startswith("CALL|agent|create"))
+        self.assertIn("|--spawn-arg|/somewhere/kickoff|", create)
+
+    def test_login_copied_into_each_seat_never_printed(self):
+        r = self.run_setup(str(self.ws))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for seat in LOWER:
+            f = self.ws / "band-work" / "private" / seat / ".seat" / "data" / "imported"
+            self.assertIn("fake-secret-123", f.read_text(), seat)
+        self.assertNotIn("fake-secret-123", r.stdout + r.stderr + self.log.read_text())
+
+    def test_refuses_without_opencode(self):
+        r = self.run_setup(str(self.ws), env=dict(self.env, FACTORY5_OPENCODE=str(self.bin / "none")))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("OpenCode not found", r.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_no_sandbox_opt_out(self):
+        r = self.run_setup(str(self.ws), env=dict(self.env, FACTORY5_NO_SANDBOX="1"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("unconfined", r.stderr)
+        self.assertFalse(any("--spawn-command" in c for c in self.calls()))
+        self.assertFalse((self.ws / "band-work" / "private" / "builder" / ".seat").exists())
 
     def test_usage_error(self):
         r = self.run_setup()

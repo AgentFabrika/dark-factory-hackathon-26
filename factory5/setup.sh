@@ -1,6 +1,10 @@
 #!/bin/sh
 # Create the five Band agents, install their mandates, and prepare the workspace.
-# Usage: setup.sh <WORKSPACE>
+# Usage: setup.sh <WORKSPACE> [<KICKOFF>]
+# Each seat runs under the Seatbelt launcher sandbox/seat. <KICKOFF> is the one
+# folder outside band-work a seat may read (default <WORKSPACE>/starfield-buildathon-2026).
+# FACTORY5_NO_DOCKER=1 also denies the seats the Docker socket.
+# FACTORY5_NO_SANDBOX=1 runs the seats unconfined (unsafe: they can read your files).
 # After a failure: delete the created agents in Band Desktop, remove seats.json, rerun.
 set -eu
 
@@ -11,13 +15,26 @@ TEAM="Five-seat factory"
 EXAMPLE="$KIT/seats.example.json"
 SEATS_JSON="$KIT/seats.json"
 
-usage() { echo "usage: $0 <WORKSPACE>" >&2; exit 1; }
+OPENCODE=${FACTORY5_OPENCODE:-$HOME/.opencode/bin/opencode}
 
-[ $# -eq 1 ] && [ "${1#-}" = "$1" ] || usage
+usage() { echo "usage: $0 <WORKSPACE> [<KICKOFF>]" >&2; exit 1; }
+
+[ $# -eq 1 ] || [ $# -eq 2 ] || usage
+[ "${1#-}" = "$1" ] || usage
 WS=$1
 case "$WS" in /*) ;; *) WS="$PWD/$WS" ;; esac
 WS=${WS%/}
+KICKOFF=${2:-$WS/starfield-buildathon-2026}
+case "$KICKOFF" in /*) ;; *) KICKOFF="$PWD/$KICKOFF" ;; esac
 RESULT="$WS/band-work/result"
+SANDBOX=1
+if [ "${FACTORY5_NO_SANDBOX:-}" = 1 ]; then
+  SANDBOX=0
+  echo "WARNING: FACTORY5_NO_SANDBOX=1: the seats run unconfined and can read your files." >&2
+else
+  [ -x /usr/bin/sandbox-exec ] || { echo "refusing: /usr/bin/sandbox-exec not found (macOS only)." >&2; exit 1; }
+  [ -x "$OPENCODE" ] || { echo "refusing: OpenCode not found at $OPENCODE (set FACTORY5_OPENCODE)." >&2; exit 1; }
+fi
 
 # field <Seat> <key> reads seats.example.json
 field() {
@@ -47,6 +64,20 @@ for d in conductor builder optimizer verifier evaluator; do
   chmod 700 "$WS/band-work/private/$d"
 done
 
+# a sandboxed seat cannot read your OpenCode login: copy it into each seat's own
+# OpenCode state (piped, never printed)
+if [ "$SANDBOX" = 1 ]; then
+  for d in conductor builder optimizer verifier evaluator; do
+    st="$WS/band-work/private/$d/.seat"
+    if ! "$OPENCODE" auth export 2>/dev/null | \
+        XDG_CONFIG_HOME="$st/config" XDG_DATA_HOME="$st/data" XDG_STATE_HOME="$st/state" \
+        XDG_CACHE_HOME="$st/cache" "$OPENCODE" auth import --standalone >/dev/null 2>&1; then
+      echo "cannot copy the OpenCode login into $st (run '$OPENCODE auth login' first)" >&2
+      exit 1
+    fi
+  done
+fi
+
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 : > "$TMP/created"   # lines: Seat<TAB>id<TAB>handle
@@ -60,9 +91,17 @@ report_created() {
 
 # 1. create the five agents
 for s in $SEATS; do
+  lower=$(printf '%s' "$s" | tr 'A-Z' 'a-z')
+  if [ "$SANDBOX" = 1 ]; then
+    set -- --spawn-command "$KIT/sandbox/seat"
+    [ "${FACTORY5_NO_DOCKER:-}" = 1 ] && set -- "$@" --spawn-arg --no-docker
+    set -- "$@" --spawn-arg "$lower" --spawn-arg "$WS" --spawn-arg "$KICKOFF" --spawn-arg acp
+  else
+    set --
+  fi
   if ! out=$(band agent create --transport opencode \
         --runtime-model "$(field "$s" model)" --runtime-effort "$(field "$s" effort)" \
-        --name "$s" --cwd "$RESULT" --json); then
+        --name "$s" --cwd "$RESULT" "$@" --json); then
     echo "band agent create failed for $s" >&2
     report_created
     exit 1
@@ -160,7 +199,8 @@ fi
 cat <<MSG
 
 Setup done. Post-setup checklist (manual, in Band Desktop; nothing was sent):
-  1. For each seat ($SEATS): grant room-text-history read, peer messaging and files outside the workspace.
+  1. For each seat ($SEATS): grant room-text-history read, peer messaging and files outside the workspace
+     (the sandbox, not the grant, bounds which files a seat can reach).
   2. Set a separate Git author identity for each seat.
   3. Create the room, then run:
        band team add --room <ROOM> "$TEAM"
