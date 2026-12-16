@@ -255,6 +255,56 @@ def dev33_handoff():
     print("Dev 3.3 / assisted, verified stage 1 tree and evidence, elapsed", finish-start)
 
 
+def dev33_stage_two():
+    """Validate the lab snapshot and completed observations without executing any service."""
+    import hashlib
+    root = Path("experiments/bench/dev33/stage2")
+    data = json.loads((root/"results.json").read_text())
+    need(data["revision"] == "ea10a55df8f5aafa5a388d12131eb3ea0280d3d9"
+         and data["kind"] == "development" and data["stage"] == 2, "stage 2 identity")
+    blobs = {}
+    for f in sorted((root/"service").rglob("*.py")):
+        contents = f.read_bytes()
+        prefix = f"blob {len(contents)}".encode() + b"\0"
+        blobs[str(f.relative_to(root))] = hashlib.sha1(prefix + contents).hexdigest()
+    need(len(blobs) == 7 and blobs == data["blobs"], "replay sources changed")
+    panel, original, repeat = data["nodelay"], data["original"], data["repeat"]
+    need([r["seed"] for r in panel] == list(range(735201, 735207)), "panel coverage")
+    for row in [original, repeat, data["repeat_final"], *panel]:
+        need(row["audit"] is True and row["days"] == 90 and row["calls"] > 0
+             and row["elapsed_s"] > 0 and row["baseline_loss"] > 0, "incomplete replay")
+        score = round(max(0, 100 * (1-row["loss"]/row["baseline_loss"])), 1)
+        need(row["score"] == score, "local stage 2 score")
+    for field in ("loss", "calls", "seed", "baseline_loss"):
+        need(original[field] == panel[0][field] == repeat[field] == data["repeat_final"][field], "paired replay mismatch")
+    partial = data["original_interrupted"]
+    need(data["original_finished"] == 1 and partial["audit"] is False
+         and partial["days"] < 90 and "score" not in partial, "interrupted run scored")
+    snapshots = json.loads((root/"isolated.json").read_text())
+    need([s["development"] for s in snapshots] == ["33","34"], "development snapshots")
+    for s, n, role, prefix in zip(snapshots, (2,1), ("R3Core","MLCore"), ("ac6db54","a06fe2a")):
+        rev = s["report"]["revision"]
+        need(rev.startswith(prefix) and s["records"][0]["event"] == "BUILD"
+             and s["records"][0]["role"] == role, "build attribution")
+        check_report(s["report"], n, rev, "exposure")
+    need(data["ui_revisions"] == [data["revision"], snapshots[0]["report"]["revision"]],
+         "UI snapshot revisions")
+    view = data["browser"]
+    need(not view["external"] and not view["js_errors"] and all(view[k] for k in
+         ("hidden_before_open", "hidden_wrong", "summary", "refresh", "hidden_after")),
+         "dashboard state checks")
+    need(view["rows"] == dict(all=50, plain=50, wren=50, heron=50, crane=50),
+         "dashboard row coverage")
+    for key in ("widths","long_ids","reflow"):
+        need([m["width"] for m in view[key]] == [1366,768,390,360], "viewport coverage")
+    need(all(not m["extra"] for m in view["widths"]) and
+         any(m["extra"] and not m["statusVisible"] for m in view["long_ids"]) and
+         all(not m["extra"] and m["statusVisible"] for m in view["reflow"]),
+         "record original overflow separately from browser-only intervention")
+    print("Dev 3.3 / stage 2 lab, one original pair, six modified quarters, mean",
+          round(mean(row["score"] for row in panel), 2), "/ UI at four widths")
+
+
 if __name__ == "__main__":
     os.chdir(ROOT)
     reports()
@@ -262,3 +312,4 @@ if __name__ == "__main__":
     dev31()
     dev33()
     dev33_handoff()
+    dev33_stage_two()

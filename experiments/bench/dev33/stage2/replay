@@ -1,0 +1,55 @@
+#!/bin/bash
+# Operator-only replay. No route from the service, world runner or browser to the host network.
+set -euo pipefail
+cd "$(dirname "$0")"
+py=${PY_IMAGE:-python:3.12-slim}
+opts=(--read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 160 --cpus 2
+      --memory 2g --memory-swap 2g --user 10001:10001 --log-driver none --workdir /app
+      --tmpfs /tmp:size=192m,noexec,nosuid)
+: "${HTTPX_DIR:?set HTTPX_DIR to a dedicated httpx 0.28.1 dependency directory}"
+test -f "$HTTPX_DIR/httpx/__init__.py"
+mode=${1:?choose original, nodelay or browser}
+shift
+test "$#" -gt 0
+case "$mode" in
+  original|browser) ;;
+  nodelay) ;;
+  *) exit 2 ;;
+esac
+for arg in "$@"; do [[ $arg =~ ^[0-9]+$ ]] || exit 2; done
+work=$(mktemp -d)
+id=
+cleanup() {
+    for client in "$work/judge.cid" "$work/browser.cid"; do
+        if [[ -s "$client" ]]; then
+            docker rm -f "$(cat "$client")" >/dev/null 2>&1 || true
+        fi
+    done
+    if [[ -n "$id" ]]; then docker rm -f "$id" >/dev/null || true; fi
+    rm -rf -- "$work"
+}
+trap cleanup EXIT
+cp -r service "$work/app"
+if [[ "$mode" = nodelay ]]; then
+    sed -i '/^class Handler(BaseHTTPRequestHandler):/a\    disable_nagle_algorithm = True' "$work/app/app.py"
+    grep -qx '    disable_nagle_algorithm = True' "$work/app/app.py"
+fi
+chmod -R a+rX "$work/app"
+id=$(docker run --network none -d "${opts[@]}" \
+    --tmpfs /data:size=256m,uid=10001,gid=10001,noexec,nosuid -e PORT=8080 -e DATA_DIR=/data \
+    -v "$work/app:/app:ro" "$py" python -B -u app.py)
+world() {
+    timeout -k 5 "${TIMEOUT:-450}" docker run --cidfile "$work/judge.cid" --rm --network "container:$id" "${opts[@]}" \
+        -v "$PWD/judge:/app:ro" -v "$PWD/../../judge/world_1.py:/sim/world_1.py:ro" \
+        -v "$HTTPX_DIR:/deps:ro" -e PYTHONPATH=/sim:/deps "$py" python -B -u /app/panel.py "$@"
+}
+if [[ "$mode" = browser ]]; then
+    : "${CHROME_IMAGE:?set CHROME_IMAGE to the Playwright image}"
+    : "${PW_CORE:?set PW_CORE to the matching playwright-core directory}"
+    test "$#" -eq 1
+    world --ui "$1" | timeout -k 5 70 docker run --cidfile "$work/browser.cid" -i --rm --network "container:$id" "${opts[@]}" \
+        --shm-size 192m -v "$PWD/judge:/app:ro" -v "$PW_CORE:/pw:ro" -e HOME=/tmp \
+        "$CHROME_IMAGE" node /app/browser.cjs
+else
+    world "$@"
+fi

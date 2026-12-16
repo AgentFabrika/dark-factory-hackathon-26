@@ -1,0 +1,90 @@
+[
+  {
+    "captured": "2026-12-16T19:51:17.432026+11:00",
+    "development": "33",
+    "report": {
+      "revision": "ac6db54aafcc4031359496f41f214f88ce9ec25b",
+      "claimed_stage": "2",
+      "mode": "isolated",
+      "implementation_stage": "2",
+      "state": "completed",
+      "share": 1.0,
+      "overshoot": null,
+      "track": "exposure",
+      "schema_version": 2,
+      "stages": {
+        "1": "pass",
+        "2": "pass"
+      },
+      "checks": {
+        "1": {
+          "collected": 8,
+          "passed": 8,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "leaks": 0,
+          "fabrications": 0,
+          "xfailed": 0,
+          "deselected": 0
+        },
+        "2": {
+          "collected": 12,
+          "passed": 12,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "leaks": 0,
+          "fabrications": 0,
+          "xfailed": 0,
+          "deselected": 0
+        }
+      }
+    },
+    "records": [
+      {
+        "event": "BUILD",
+        "role": "R3Core",
+        "at": "2026-12-16T19:46:12.361051+11:00"
+      }
+    ]
+  },
+  {
+    "captured": "2026-12-16T19:51:17.818220+11:00",
+    "development": "34",
+    "report": {
+      "revision": "a06fe2ada67c66f566348f6b40b48f060b94a690",
+      "claimed_stage": "1",
+      "mode": "isolated",
+      "implementation_stage": "1",
+      "state": "completed",
+      "share": 1.0,
+      "overshoot": null,
+      "track": "exposure",
+      "schema_version": 2,
+      "stages": {
+        "1": "pass"
+      },
+      "checks": {
+        "1": {
+          "collected": 8,
+          "passed": 8,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "leaks": 0,
+          "fabrications": 0,
+          "xfailed": 0,
+          "deselected": 0
+        }
+      }
+    },
+    "records": [
+      {
+        "event": "BUILD",
+        "role": "MLCore",
+        "at": "2026-12-16T19:47:46.691432+11:00"
+      }
+    ]
+  }
+]

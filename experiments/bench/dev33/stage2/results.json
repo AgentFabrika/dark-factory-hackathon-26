@@ -1,0 +1,224 @@
+{
+  "revision": "ea10a55df8f5aafa5a388d12131eb3ea0280d3d9",
+  "blobs": {
+    "service/app.py": "347f18230991a89339667ac1e569a4e5b8585d38",
+    "service/exposure/__init__.py": "271065092e0501a1a6fa7cba536ed6f80e6c2e35",
+    "service/exposure/dashboard.py": "04ef832ee62f5931585ebbed65bc90dd04977b2b",
+    "service/exposure/planner.py": "bf1224cb6373f6d7fcbb449ae759e6a3af3525f5",
+    "service/exposure/service.py": "ac4d3de404ba5aaa8aca13e511554a2639a0e0fb",
+    "service/exposure/store.py": "9da4aea521e289963f4c1b047bedb69b68d4909c",
+    "service/exposure/versions.py": "5231e57028186c4662fae1e9da4e1b065db41400"
+  },
+  "track": "exposure",
+  "stage": 2,
+  "kind": "development",
+  "kickoff": "4c874963df9ac43f06327dd9367e254a2c697dd1",
+  "original": {
+    "seed": 735201,
+    "audit": true,
+    "days": 90,
+    "loss": 19024797,
+    "elapsed_s": 265.72,
+    "calls": 6167,
+    "peak_ms": 63.48,
+    "baseline_loss": 62640856,
+    "score": 69.6
+  },
+  "original_interrupted": {
+    "seed": 735202,
+    "audit": false,
+    "days": 77,
+    "error": "ConnectError",
+    "reason": [],
+    "calls": 4868,
+    "peak_ms": 63.59
+  },
+  "original_requested": 6,
+  "original_finished": 1,
+  "original_budget_s": 450,
+  "nodelay": [
+    {
+      "seed": 735201,
+      "audit": true,
+      "days": 90,
+      "loss": 19024797,
+      "elapsed_s": 16.51,
+      "calls": 6167,
+      "peak_ms": 21.98,
+      "baseline_loss": 62640856,
+      "score": 69.6
+    },
+    {
+      "seed": 735202,
+      "audit": true,
+      "days": 90,
+      "loss": 15017356,
+      "elapsed_s": 15.5,
+      "calls": 6190,
+      "peak_ms": 21.48,
+      "baseline_loss": 35558950,
+      "score": 57.8
+    },
+    {
+      "seed": 735203,
+      "audit": true,
+      "days": 90,
+      "loss": 17100165,
+      "elapsed_s": 15.45,
+      "calls": 5987,
+      "peak_ms": 22.71,
+      "baseline_loss": 39115637,
+      "score": 56.3
+    },
+    {
+      "seed": 735204,
+      "audit": true,
+      "days": 90,
+      "loss": 31252739,
+      "elapsed_s": 14.56,
+      "calls": 5793,
+      "peak_ms": 18.95,
+      "baseline_loss": 77702675,
+      "score": 59.8
+    },
+    {
+      "seed": 735205,
+      "audit": true,
+      "days": 90,
+      "loss": 24577243,
+      "elapsed_s": 15.81,
+      "calls": 5912,
+      "peak_ms": 23.17,
+      "baseline_loss": 56860660,
+      "score": 56.8
+    },
+    {
+      "seed": 735206,
+      "audit": true,
+      "days": 90,
+      "loss": 19544443,
+      "elapsed_s": 16.19,
+      "calls": 6124,
+      "peak_ms": 23.16,
+      "baseline_loss": 53992991,
+      "score": 63.8
+    }
+  ],
+  "repeat": {
+    "seed": 735201,
+    "audit": true,
+    "days": 90,
+    "loss": 19024797,
+    "elapsed_s": 16.84,
+    "calls": 6167,
+    "peak_ms": 21.85,
+    "baseline_loss": 62640856,
+    "score": 69.6
+  },
+  "ui_seed": 735207,
+  "ui_revisions": [
+    "ea10a55df8f5aafa5a388d12131eb3ea0280d3d9",
+    "ac6db54aafcc4031359496f41f214f88ce9ec25b"
+  ],
+  "browser": {
+    "external": 0,
+    "js_errors": 0,
+    "hidden_before_open": true,
+    "hidden_wrong": true,
+    "summary": true,
+    "rows": {
+      "all": 50,
+      "plain": 50,
+      "wren": 50,
+      "heron": 50,
+      "crane": 50
+    },
+    "widths": [
+      {
+        "width": 1366,
+        "extra": 0,
+        "offscreen": 0,
+        "headers": 0,
+        "minButton": 36.1875
+      },
+      {
+        "width": 768,
+        "extra": 0,
+        "offscreen": 0,
+        "headers": 0,
+        "minButton": 36.1875
+      },
+      {
+        "width": 390,
+        "extra": 0,
+        "offscreen": 0,
+        "headers": 0,
+        "minButton": 36.1875
+      },
+      {
+        "width": 360,
+        "extra": 0,
+        "offscreen": 0,
+        "headers": 0,
+        "minButton": 36.1875
+      }
+    ],
+    "refresh": true,
+    "hidden_after": true,
+    "long_ids": [
+      {
+        "width": 1366,
+        "extra": 0,
+        "statusVisible": true
+      },
+      {
+        "width": 768,
+        "extra": 482,
+        "statusVisible": false
+      },
+      {
+        "width": 390,
+        "extra": 860,
+        "statusVisible": false
+      },
+      {
+        "width": 360,
+        "extra": 890,
+        "statusVisible": false
+      }
+    ],
+    "reflow": [
+      {
+        "width": 1366,
+        "extra": 0,
+        "statusVisible": true
+      },
+      {
+        "width": 768,
+        "extra": 0,
+        "statusVisible": true
+      },
+      {
+        "width": 390,
+        "extra": 0,
+        "statusVisible": true
+      },
+      {
+        "width": 360,
+        "extra": 0,
+        "statusVisible": true
+      }
+    ]
+  },
+  "repeat_final": {
+    "seed": 735201,
+    "audit": true,
+    "days": 90,
+    "loss": 19024797,
+    "elapsed_s": 16.16,
+    "calls": 6167,
+    "peak_ms": 18.59,
+    "baseline_loss": 62640856,
+    "score": 69.6
+  }
+}

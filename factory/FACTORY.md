@@ -1,4 +1,4 @@
-# Memory Leak · development candidate 3.5
+# Memory Leak · development candidate 3.6
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
 
@@ -14,6 +14,12 @@ This is an isolated rehearsal kit for a new room. It has no credentials or previ
 Review and measurement start on the same BUILD. A real defect can go back immediately. A positive decision waits for the matching measurement. Stagger timing-sensitive loads on shared hardware. If changes are needed the authors add a new commit. Previous decisions never transfer to the new revision. One direct interface agreement is more useful than repeated acknowledgements. Do not manufacture disagreement or pad a contribution with cosmetic commits.
 
 The Flow tool checks distribution to the other three identities for every assignment, handoff, review and closure. The operator preflight records the starting commit. Fresh 3.4 runs check that it and every published BUILD remain ancestors of the integrated commit. The check examines intervening commits for changes to mandates and any other numbered stage, including an edit followed by a revert. It refuses tracked symlinks and nested Git repositories in the current stage. These checks do not attest to authorship or detect unrecorded work outside Git.
+
+## Candidate changes after rehearsal 3.5
+
+The 3.5 development dispatch reached three peers in full and each peer verified it. The coordinator tagged the owner with a waiting status. No owner answer was needed. The next mandate distinguishes a waiting state from an outward reply. Continue to audit text and attention separately.
+
+A separate [second-stage replay](../experiments/bench/dev33/stage2/README.md) found two blind spots. Small per-call delays dominated an entire workload. Typical inputs also hid a narrow-screen failure. The next instructions assign total-duration checks to the measuring author and real rendered boundary checks to the builder and reviewer. Distinguish an ergonomic improvement from a failed requirement. These changes are for a new practice room. The current rooms retain their original mandates. No implementation, experimental setting or numerical target from the replay is an input to those rooms.
 
 ## Measured development baseline
 
