@@ -2,7 +2,7 @@ import io
 import subprocess
 import sys
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -13,13 +13,16 @@ import handoff  # noqa: E402
 class FakeBand:
     """Stands in for subprocess.run: records band calls and answers inbox listings."""
 
-    def __init__(self, queued, wait_rc=0, list_rc=0, wait_hangs=False):
+    def __init__(self, queued, wait_rc=0, list_rc=0, wait_hangs=False, ack_rc=0, missing=False):
         self.queued = list(queued)
         self.calls = []
         self.wait_rc, self.list_rc, self.wait_hangs = wait_rc, list_rc, wait_hangs
+        self.ack_rc, self.missing = ack_rc, missing
 
     def __call__(self, cmd, **kw):
         self.calls.append(cmd)
+        if self.missing:
+            raise FileNotFoundError(2, "No such file or directory", "band")
         if cmd[:3] == ["band", "inbox", "--wait"]:
             if self.wait_hangs:
                 raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
@@ -28,14 +31,18 @@ class FakeBand:
             out = "".join(m + "\n" for m in self.queued)
             return subprocess.CompletedProcess(cmd, self.list_rc, out, "boom" if self.list_rc else "")
         if cmd[:2] == ["band", "ack"]:
-            return subprocess.CompletedProcess(cmd, 0, "", "")
+            return subprocess.CompletedProcess(cmd, self.ack_rc, "", "")
         raise AssertionError(f"unexpected command {cmd}")
 
 
-def run_wait(band, argv=("wait", "--room", "r1")):
+def run_wait(band, argv=("wait", "--room", "r1"), sleeps=None):
     out = io.StringIO()
-    with mock.patch.object(handoff.subprocess, "run", band), redirect_stdout(out):
+    sleep = mock.Mock()
+    with mock.patch.object(handoff.subprocess, "run", band), \
+            mock.patch.object(handoff.time, "sleep", sleep), redirect_stdout(out), redirect_stderr(io.StringIO()):
         rc = handoff.main(list(argv))
+    if sleeps is not None:
+        sleeps.extend(c.args[0] for c in sleep.call_args_list)
     return rc, out.getvalue().strip()
 
 
@@ -66,6 +73,31 @@ class WaitTests(unittest.TestCase):
         band = FakeBand(['{"content": "no id"}', "not json", '{"id": "m3"}'])
         self.assertEqual(run_wait(band), (0, "WOKE 1"))
         self.assertEqual(band.calls[2:], [["band", "ack", "m3"]])
+
+    def test_early_return_with_nothing_acked_sleeps_the_rest(self):
+        for band in (FakeBand(['{"content": "no id"}']), FakeBand(['{"id": "m1"}'], ack_rc=1),
+                     FakeBand([], wait_rc=1)):
+            sleeps = []
+            self.assertEqual(run_wait(band, sleeps=sleeps), (0, "TIMEOUT"))
+            self.assertEqual(len(sleeps), 1)
+            self.assertGreater(sleeps[0], 100)
+
+    def test_woke_does_not_sleep(self):
+        sleeps = []
+        run_wait(FakeBand(['{"id": "m1"}']), sleeps=sleeps)
+        self.assertEqual(sleeps, [])
+
+    def test_only_successful_acks_count(self):
+        band = FakeBand(['{"id": "m1"}', '{"id": "m2"}'], ack_rc=1)
+        self.assertEqual(run_wait(band), (0, "TIMEOUT"))
+
+    def test_band_not_found_refuses(self):
+        self.assertEqual(run_wait(FakeBand([], missing=True))[0], 2)
+
+    def test_timeout_below_one_refuses(self):
+        band = FakeBand([])
+        self.assertEqual(run_wait(band, ("wait", "--room", "r1", "--timeout", "0"))[0], 2)
+        self.assertEqual(band.calls, [])
 
     def test_listing_failure_refuses(self):
         band = FakeBand([], list_rc=1)

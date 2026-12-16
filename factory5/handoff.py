@@ -159,17 +159,27 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
 WAIT_TIMEOUT = 110  # seconds; keep below the harness shell-tool timeout (OpenCode ~120 s, unverified)
 
 
+def _band(cmd: list[str], **kw) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, **kw)
+    except OSError as e:
+        raise HandoffError(f"{' '.join(cmd[:2])} failed: {e}")
+
+
 def wait(room: str, timeout: int = WAIT_TIMEOUT) -> str:
     """Block until a message is queued for this room or the timeout ends, then ack the queue.
 
-    Acking matters: `band inbox --wait` returns at once while unacked messages remain."""
+    Acking matters: `band inbox --wait` returns at once while unacked messages remain. If the
+    call returns early with nothing acked, sleep out the rest so a caller's loop cannot spin."""
     import json
+    if timeout < 1:
+        raise HandoffError("--timeout must be at least 1 second")
+    start = time.monotonic()
     try:
-        subprocess.run(["band", "inbox", "--wait", "--room", room, "--timeout", str(timeout)],
-                       capture_output=True, text=True, timeout=timeout + 15)
+        _band(["band", "inbox", "--wait", "--room", room, "--timeout", str(timeout)], timeout=timeout + 15)
     except subprocess.TimeoutExpired:
         pass
-    r = subprocess.run(["band", "inbox", "--room", room, "--json-lines"], capture_output=True, text=True)
+    r = _band(["band", "inbox", "--room", room, "--json-lines"])
     if r.returncode != 0:
         raise HandoffError(f"band inbox failed: {r.stderr.strip() or r.stdout.strip()}")
     acked = 0
@@ -179,10 +189,14 @@ def wait(room: str, timeout: int = WAIT_TIMEOUT) -> str:
         except ValueError:
             continue
         mid = (m.get("id") or m.get("message_id")) if isinstance(m, dict) else None
-        if mid:
-            subprocess.run(["band", "ack", str(mid)], capture_output=True, text=True)
+        if mid and _band(["band", "ack", str(mid)]).returncode == 0:
             acked += 1
-    return f"WOKE {acked}" if acked else "TIMEOUT"
+    if acked:
+        return f"WOKE {acked}"
+    rest = timeout - (time.monotonic() - start)
+    if rest > 0:
+        time.sleep(rest)
+    return "TIMEOUT"
 
 
 CONTRACT_SEATS = ("Builder", "Optimizer", "Verifier", "Evaluator")
