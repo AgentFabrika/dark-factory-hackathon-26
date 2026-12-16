@@ -156,7 +156,7 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
             time.sleep(wait)
     return "UNCONFIRMED"
 
-WAIT_TIMEOUT = 110  # seconds; keep below the harness shell-tool timeout (OpenCode ~120 s, unverified)
+WAIT_TIMEOUT = 100  # seconds; the guard adds 15, so stay under the shell-tool limit (OpenCode ~120 s, unverified)
 
 
 def _band(cmd: list[str], **kw) -> subprocess.CompletedProcess:

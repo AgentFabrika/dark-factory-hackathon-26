@@ -51,7 +51,7 @@ class WaitTests(unittest.TestCase):
         band = FakeBand(['{"id": "m1", "content": "x"}', '{"message_id": "m2"}'])
         rc, out = run_wait(band)
         self.assertEqual((rc, out), (0, "WOKE 2"))
-        self.assertEqual(band.calls[0], ["band", "inbox", "--wait", "--room", "r1", "--timeout", "110"])
+        self.assertEqual(band.calls[0], ["band", "inbox", "--wait", "--room", "r1", "--timeout", "100"])
         self.assertEqual(band.calls[1], ["band", "inbox", "--room", "r1", "--json-lines"])
         self.assertEqual(band.calls[2:], [["band", "ack", "m1"], ["band", "ack", "m2"]])
 
@@ -80,7 +80,7 @@ class WaitTests(unittest.TestCase):
             sleeps = []
             self.assertEqual(run_wait(band, sleeps=sleeps), (0, "TIMEOUT"))
             self.assertEqual(len(sleeps), 1)
-            self.assertGreater(sleeps[0], 100)
+            self.assertGreater(sleeps[0], 90)
 
     def test_woke_does_not_sleep(self):
         sleeps = []
