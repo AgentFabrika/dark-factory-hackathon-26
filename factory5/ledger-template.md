@@ -11,7 +11,7 @@
 - [ ] R1: <requirement> — owner — evidence
 
 ## Decisions
-- <decision> — reason
+- <decision> — reason (also `FIX sent for <sha>` lines)
 
 ## Current sha
 <40 lowercase hex, or none>
@@ -21,3 +21,6 @@
 
 ## Fix rounds used
 0 of 2
+
+## Outcome
+open
