@@ -168,7 +168,7 @@ Every mandate starts with `Harness:`, `Model:`, `Provider:` and `Effort:` lines.
 4. **Reference policy, written twice on purpose.** The Builder implements the reference inside the service from the spec. The Evaluator implements it independently in its private scorer. Equal objective results on the same instances verify both, which is a differential check [D5], [D7]. A mismatch is a REJECT-level finding routed to both authors.
 5. **Addressing and wake-up.**
    - Every record carries the fixed first line and then a line of `@handle` mentions for the seats that must act. `handoff.py` adds the mentions, which also builds gate-2 evidence.
-   - Seats wait by ending their turn and wake when addressed. This must be confirmed in the first rehearsal, before anything relies on it.
+   - Seats wait by ending their turn and wake when addressed. The Conductor's bounded `wait` is the one exception. This must be confirmed in the first rehearsal, before anything relies on it.
 6. **Objective detection.** In ASSIGN the Conductor states whether the current spec defines a quantitative objective, which decides the Optimizer and Evaluator mode. No seat decides this on its own.
 7. **Time boxes.** CONTRACT 20 min, optimization 45 min, stall nudge 15 min, and a stage budget of 2 h before the anytime rule applies. If the schedule slips, Problem B is cut before the Exposure rehearsal.
 8. **Seat model (decided by Irem).** All seats run through OpenCode with the OpenCode Go provider:

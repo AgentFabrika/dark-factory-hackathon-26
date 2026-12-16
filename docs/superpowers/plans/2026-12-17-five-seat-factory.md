@@ -186,7 +186,7 @@
 - Consumes: the CLI commands from Tasks 1 and 2, exactly as written there; the time boxes and verbs from Global Constraints.
 - Produces: mandate files named after the seats, as gate 1 requires (`conductor.md` for seat "Conductor").
 
-**Content each mandate must carry** (design §3–§6, §10). Keep each mandate under about 700 words. Short imperative sentences, because the seat model is cheap.
+**Content each mandate must carry** (design §3–§6, §10). Follow `docs/superpowers/specs/2026-12-17-mandate-format.md` (sections; 1,800-word bloat alarm). Short imperative sentences, because the seat model is cheap.
 
 - **All mandates share:**
   - the header block;
@@ -234,7 +234,7 @@
   - `test_headers`: lines 1–4 match `^Harness: OpenCode$`, `^Model: opencode-go/(deepseek-v4-pro|deepseek-v4\.1-flash)$`, `^Provider: OpenCode Go$` and `^Effort: (high|medium|max)$`. Conductor and Verifier name `deepseek-v4-pro`; the rest name `deepseek-v4.1-flash`.
   - `test_no_track_vocabulary`: import `harness.vocabulary` from the kickoff checkout (path via env `KICKOFF`, default `../starfield-buildathon-2026` relative to the repo root). For every line, no `terms_in(line)` term is in `for_track("exposure")`.
   - `test_no_track_words`: none of the eight banned words from Global Constraints appear (word-boundary, case-insensitive).
-  - `test_shared_rules_present`: each file contains the phrases `handoff.py post`, `ledger`, `never ask the human`, and `end your turn`.
+  - `test_shared_rules_present`: each file contains the phrases `handoff.py post`, `ledger`, `never ask the human`, and `end your turn`. (removed in #13)
 
 - [ ] **Step 2: Run it to verify it fails**
 
@@ -261,11 +261,11 @@
 **Interfaces:**
 - Produces:
   - `seats.json`, written by `setup.sh`, with the shape `{"room": null, "seats": {"<Seat>": {"handle": "<owner/handle>", "id": "<uuid>", "model": "<id>", "effort": "<lvl>"}}}`.
-  - `setup.sh <WORKSPACE> [--dry-run]`.
+  - `setup.sh <WORKSPACE> [--dry-run]`. (removed in #13)
 
 - [ ] **Step 1: Write the failing tests**
 
-  - `test_dry_run_prints_five_creates`: `--dry-run` prints exactly 5 `band agent create` lines. Each has `--transport opencode`, `--runtime-model <model from seats.example.json>`, `--name <Seat>` and `--cwd <WORKSPACE>/band-work/result`.
+  - `test_dry_run_prints_five_creates`: `--dry-run` prints exactly 5 `band agent create` lines. Each has `--transport opencode`, `--runtime-model <model from seats.example.json>`, `--name <Seat>` and `--cwd <WORKSPACE>/band-work/result`. (removed in #13)
   - `test_installs_instructions`: with the fake `band` returning JSON `{"id":"<uuid>","handle":"x/y"}` for create, the log shows one `band agent instructions set` per seat, pointing at `factory5/mandates/<seat>.md`, then one `band team create "Five-seat factory"` with 5 `--agent` flags.
   - `test_refuses_existing_seats_json`: if `seats.json` exists, it exits 1 without calling `band`.
 
