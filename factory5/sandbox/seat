@@ -1,0 +1,53 @@
+#!/bin/sh
+# Start one seat's OpenCode confined by the Seatbelt profile next to this file.
+# Usage: seat [--no-docker] <seat> <WORKSPACE> <READONLY> [opencode args...]
+#   <seat>      the seat's private folder name (lowercase letters)
+#   <WORKSPACE> the folder that holds band-work/
+#   <READONLY>  one more folder the seat may read (the kickoff checkout)
+# Band starts it with --spawn-command <this file> and one --spawn-arg per word,
+# ending in `acp`. stdin and stdout belong to the runtime: nothing here prints
+# to stdout, and the last step is exec.
+set -eu
+
+die() { echo "seat: $*" >&2; exit 2; }
+
+no_docker=${FACTORY5_NO_DOCKER:-}
+[ "${1:-}" = --no-docker ] && { no_docker=1; shift; }
+[ $# -ge 3 ] || die "usage: seat [--no-docker] <seat> <WORKSPACE> <READONLY> [opencode args...]"
+seat=$1; ws=$2; ro=$3; shift 3
+case $seat in ''|*[!a-z]*) die "seat must be lowercase letters: $seat" ;; esac
+
+HERE=$(cd "$(dirname "$0")" && pwd -P)
+KIT=$(dirname "$HERE")
+SB=/usr/bin/sandbox-exec
+OPENCODE=${FACTORY5_OPENCODE:-$HOME/.opencode/bin/opencode}
+[ -x "$SB" ] || die "$SB not found"
+[ -x "$OPENCODE" ] || die "OpenCode not found at $OPENCODE (set FACTORY5_OPENCODE)"
+ws=$(cd "$ws" 2>/dev/null && pwd -P) || die "no workspace: $ws"
+[ -d "$ws/band-work" ] || die "no band-work in $ws"
+home=$(cd "$HOME" && pwd -P)
+if [ -d "$ro" ]; then ro=$(cd "$ro" && pwd -P); else ro=$ws/band-work; fi
+case $ro in /|"$home"|"$ws") die "read-only folder too wide: $ro" ;; esac
+
+# private OpenCode state per seat: its own database, config, cache and temp
+state=$ws/band-work/private/$seat/.seat
+for d in config data state cache tmp; do mkdir -p "$state/$d"; done
+chmod 700 "$ws/band-work/private/$seat"
+export XDG_CONFIG_HOME="$state/config" XDG_DATA_HOME="$state/data" \
+  XDG_STATE_HOME="$state/state" XDG_CACHE_HOME="$state/cache" \
+  TMPDIR="$state/tmp" TMP="$state/tmp" TEMP="$state/tmp" \
+  PYTHONDONTWRITEBYTECODE=1 OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_CLAUDE_CODE=1 \
+  OPENCODE_DISABLE_FILEWATCHER=1
+# a seat may not ask the human: deny the question tool unless config is given
+: "${OPENCODE_CONFIG_CONTENT:={\"permission\":{\"question\":\"deny\"}}}"
+export OPENCODE_CONFIG_CONTENT
+
+# Docker is allowed (the harness's isolated mode needs it); --no-docker or
+# FACTORY5_NO_DOCKER=1 denies it
+docker=$home/.docker
+[ "$no_docker" = 1 ] && docker=/var/empty/no-docker
+
+exec "$SB" -f "$HERE/profile.sb" \
+  -D HOME="$home" -D WORKSPACE="$ws" -D KIT="$KIT" -D KICKOFF="$ro" \
+  -D SEAT="$seat" -D STATE="$state" -D OPENCODE="$(cd "$(dirname "$OPENCODE")" && pwd -P)" -D DOCKER="$docker" \
+  "$OPENCODE" "$@"

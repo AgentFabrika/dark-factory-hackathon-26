@@ -1,0 +1,124 @@
+(version 1)
+; Seatbelt profile for one factory seat. Parameters (sandbox-exec -D):
+;   HOME       the operator's home directory
+;   WORKSPACE  the folder that holds band-work/
+;   KIT        the factory kit (read-only)
+;   KICKOFF    the kickoff checkout (read-only)
+;   SEAT       this seat's private folder name
+;   STATE      this seat's OpenCode state, temp and cache (read-write)
+;   OPENCODE   the folder holding the OpenCode binary (read-only)
+;   DOCKER     the Docker CLI folder (~/.docker), or a missing path to deny Docker
+; Deny by default: anything not allowed below (other apps over Mach/XPC,
+; AppleEvents, the pasteboard, the keychain, launchd jobs) is refused.
+(deny default)
+
+; processes: run programs, but signal and inspect only this sandbox
+(allow process-exec process-fork)
+(allow signal (target same-sandbox))
+(allow process-info* (target same-sandbox))
+(allow process-info-pidinfo process-info-setcontrol)
+(allow sysctl-read)
+(allow ipc-posix-sem ipc-posix-shm ipc-sysv-shm ipc-sysv-sem)
+(allow pseudo-tty)
+(allow file-ioctl (literal "/dev/dtracehelper"))
+(allow iokit-open (iokit-registry-entry-class "RootDomainUserClient"))
+(allow user-preference-read)
+
+; Mach services a CLI process needs: logging, name/user lookup, DNS,
+; certificate trust, preferences. Nothing that can act for the user.
+(allow mach-lookup
+  (global-name "com.apple.analyticsd")
+  (global-name "com.apple.bsd.dirhelper")
+  (global-name "com.apple.cfprefsd.agent")
+  (global-name "com.apple.cfprefsd.daemon")
+  (global-name "com.apple.diagnosticd")
+  (global-name "com.apple.logd")
+  (global-name "com.apple.logd.events")
+  (global-name "com.apple.system.logger")
+  (global-name "com.apple.system.notification_center")
+  (global-name "com.apple.system.opendirectoryd.libinfo")
+  (global-name "com.apple.system.opendirectoryd.membership")
+  (global-name "com.apple.system.DirectoryService.libinfo_v1")
+  (global-name "com.apple.SystemConfiguration.configd")
+  (global-name "com.apple.SystemConfiguration.DNSConfiguration")
+  (global-name "com.apple.dnssd.service")
+  (global-name "com.apple.mDNSResponder")
+  (global-name "com.apple.networkd")
+  (global-name "com.apple.trustd")
+  (global-name "com.apple.trustd.agent")
+  (global-name "com.apple.ocspd")
+  (global-name "com.apple.secinitd"))
+
+; files: read everything except user data; metadata (stat) everywhere.
+; A deny for one operation outranks an allow for file-read*, so every
+; re-allow below names the same operations as the deny.
+(allow file-read*)
+(deny file-read-data file-read-xattr
+  (subpath "/Users")
+  (subpath "/Volumes")
+  (subpath "/private/var/folders")
+  (subpath "/private/tmp")
+  (subpath "/private/var/tmp"))
+(allow file-read-data file-read-xattr
+  (literal (param "HOME"))
+  (literal (string-append (param "HOME") "/.gitconfig"))
+  (literal (string-append (param "HOME") "/.CFUserTextEncoding"))
+  (subpath (string-append (param "HOME") "/.config/git"))
+  (literal (string-append (param "HOME") "/.local/bin"))
+  (literal (string-append (param "HOME") "/.local/bin/band"))
+  (subpath (param "OPENCODE"))
+  (subpath (param "KIT"))
+  (subpath (param "KICKOFF"))
+  (subpath (param "STATE"))
+  (subpath (string-append (param "HOME") "/Library/Caches/ms-playwright")))
+
+; writes: the device files, this seat's state, and band-work
+(allow file-write*
+  (literal "/dev/null")
+  (literal "/dev/zero")
+  (literal "/dev/tty")
+  (literal "/dev/dtracehelper")
+  (regex #"^/dev/ttys[0-9]+$")
+  (literal "/dev/ptmx")
+  (subpath (param "STATE")))
+(allow file-read-data file-read-xattr file-write*
+  (subpath (string-append (param "WORKSPACE") "/band-work")))
+; another seat's private folder: neither readable nor writable
+(deny file-read-data file-read-xattr file-write*
+  (subpath (string-append (param "WORKSPACE") "/band-work/private")))
+(allow file-read-data file-read-xattr file-write*
+  (literal (string-append (param "WORKSPACE") "/band-work/private"))
+  (subpath (string-append (param "WORKSPACE") "/band-work/private/" (param "SEAT"))))
+; the /usr/bin developer-tool shims (git) keep a lookup cache in the user temp folder
+(allow file-read-data file-read-xattr file-write*
+  (regex #"^/private/var/folders/[^/]+/[^/]+/T/xcrun_db"))
+; Band takes message bodies from files directly in /tmp: those files, no listing
+(allow file-read-data file-read-xattr file-write* (regex #"^/private/tmp/[^/]+$"))
+
+; network: outbound open (the model API); no listening beyond loopback
+(allow system-socket)
+(allow network-outbound)
+(allow network-bind network-inbound (local ip "localhost:*"))
+; Unix sockets in the home folder, /tmp and /var/run are refused (the ssh
+; agent, gpg), except the Band daemon, the seat's own state and Docker below.
+(deny network-outbound
+  (remote unix-socket (subpath "/Users"))
+  (remote unix-socket (subpath "/private/tmp"))
+  (remote unix-socket (subpath "/private/var/run"))
+  (remote unix-socket (subpath "/private/var/folders")))
+(allow network-outbound
+  (remote unix-socket (path-literal (string-append (param "HOME") "/.jam/jam.sock")))
+  (remote unix-socket (subpath (param "STATE")))
+  (remote unix-socket (path-literal "/private/var/run/mDNSResponder")))
+
+; Docker (the harness's isolated mode): the CLI's config, contexts, plugins and
+; build state, and the daemon socket. DOCKER is a path that does not exist when
+; the launcher runs with FACTORY5_NO_DOCKER=1, which leaves all of this denied.
+(allow file-read-data file-read-xattr
+  (literal (string-append (param "DOCKER") "/config.json"))
+  (subpath (string-append (param "DOCKER") "/contexts"))
+  (subpath (string-append (param "DOCKER") "/cli-plugins")))
+(allow file-read-data file-read-xattr file-write*
+  (subpath (string-append (param "DOCKER") "/buildx")))
+(allow network-outbound
+  (remote unix-socket (path-literal (string-append (param "DOCKER") "/run/docker.sock"))))
