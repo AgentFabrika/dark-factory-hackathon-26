@@ -14,7 +14,8 @@ Each row records one submission. Loss sums the 90-day runs listed in its receipt
 | 1 | [8305ffd6](stage-1/8305ffd6.json) | 8/8 | 40,925,170 | 63,930,983 | 63,930,983 | REJECT / PASS | FIX |
 | 1 | [3aa0f85d](stage-1/3aa0f85d.json) | 8/8 | 40,925,170 | 63,930,983 | 63,930,983 | ACCEPT / PASS | passed |
 | 2 | [73770dda](stage-2/73770dda.json) | 20/20 | 30,701,617 | 54,759,041 | 54,759,041 | ACCEPT / PASS | passed |
-| 3 | [2c651b53](stage-3/2c651b53.json) | 26/26 | — | — | — | — | pending |
+| 3 | [2c651b53](stage-3/2c651b53.json) | 26/26 | — | — | — | ACCEPT / FAIL | FIX |
+| 3 | [9724c9f9](stage-3/9724c9f9.json) | 26/26 | 556,032,460 | 734,956,942 | 734,956,942 | ACCEPT / PASS | passed |
 
 - Stage 1 · [model turns](stage-1/turns.json) · [relay events](stage-1/relay.json) · [latest submission](stage-1/source/) · [external reference](stage-1/reference.py)
 - Stage 2 · [model turns](stage-2/turns.json) · [relay events](stage-2/relay.json) · [latest submission](stage-2/source/) · [external reference](stage-2/reference.py)
@@ -52,6 +53,10 @@ The operator supplied the shared selector, dependency checks, slot accounting, h
 The first [candidate](stage-3/2c651b53.json) passed 26 checks. Its optimizer counted equal version text across unrelated packages when estimating reuse. It multiplied the exposure's weight by a factor based on those matches, other exposures on the same deployment and urgency. The selector still charged slots by the actual package. This discrepancy affects ranking. It does not prove the cause of any particular loss difference.
 
 The separate dense plan took 1.023 seconds. The operator stopped the first measurement launch before a complete quarter or evaluation and restarted the same revision with this maximum included in the decision. The repeated BUILD line in the relay extract is a resume. The ledger contains one submission. From stage 3 onward the evaluation packet includes this additional latency check.
+
+Four requests to `GET /exposures` timed out in the first panel. All three arms failed on shared workloads and the external reference also failed on staggered. There is no valid total for this revision. On the completed standard workload alone, the original candidate lost 199,018,230 against 132,216,263. The verifier accepted the API checks while the evaluator failed the submission.
+
+The [repair](stage-3/9724c9f9.json) changed two things together. The operator replaced the optimizer's [ranking](stage-3/model/policy.py.txt) with a version of the previous stage's grouping by release, kept the optimizer's sweep for remaining work, and replaced replay of each entire mutation with a history of package versions and advisory changes. A read walks both histories backward to find the start of continuous coverage. The aggregate comparison cannot separate the effects of these edits. The same panel was reused for the repair. It measures recovery on known workloads.
 
 ## Reading later records
 

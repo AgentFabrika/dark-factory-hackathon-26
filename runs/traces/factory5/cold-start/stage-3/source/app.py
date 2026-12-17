@@ -538,9 +538,11 @@ def plan_state(s, day, slots):
                     queue.append({**extra, name: t})
         return None
 
-    def select(row, bundle=False, newest=False):
+    def select(row, bundle=False, newest=False, target=None):
         did, eco, name = row['deployment_id'], row['ecosystem'], row['package']
-        moves = bundles(did, eco, name, row['targets'], bundle, newest)
+        if target is not None and target not in row['targets']:
+            return False
+        moves = bundles(did, eco, name, [target] if target is not None else row['targets'], bundle, newest)
         if not moves:
             return False
         fixed[did, eco].update(moves)
@@ -550,6 +552,58 @@ def plan_state(s, day, slots):
         return True
 
     return dict(options=rows, result=result, select=select)
+
+
+def project(s, day, events):
+    # Project only version changes. Each currently open pair walks its two
+    # timelines backwards to the first moment of continuous coverage.
+    view = reset(seed_state)
+    view.update(day=day, rel=s['rel'])
+    runs, revisions = {}, {}
+    for seq, (op, key, b) in enumerate(events):
+        moment = (b['day'], seq)
+        if op == 'scans':
+            packages = [dict(p, ecosystem=coords(p)[0]) for p in b['packages']]
+            view['deps'][key].update(last_scan_day=b['day'], packages=sorted(packages, key=coords))
+            old = view['installed'].get(key, {})
+            now = {coords(p): p['version'] for p in packages}
+            for pair in old.keys() | now.keys():
+                if old.get(pair) != now.get(pair):
+                    runs.setdefault((key, pair), []).append((moment, now.get(pair)))
+            view['installed'][key] = now
+        elif op == 'changes':
+            for attr in ('criticality', 'windows'):
+                if attr in b:
+                    view['deps'][key][attr] = b[attr]
+        elif op == 'advisories':
+            aid = b['advisory_id']
+            a = dict(b, ecosystem=coords(b)[0], exploited_day=None)
+            view['adv'][aid] = a
+            revisions[aid] = [(moment, a)]
+        elif op == 'exploited':
+            view['adv'][key]['exploited_day'] = b['day']
+    by_package = {}
+    for aid, a in view['adv'].items():
+        by_package.setdefault(coords(a), []).append(aid)
+    for did, installed in view['installed'].items():
+        for pair in installed:
+            for aid in by_package.get(pair, ()):
+                scans, changes = runs[did, pair], revisions[aid]
+                j, k = len(scans)-1, len(changes)-1
+                opening = None
+                while j >= 0 and k >= 0:
+                    scan, version = scans[j]
+                    revision, a = changes[k]
+                    if version is None or not affected(ver(version, pair[0]), a):
+                        break
+                    opening = max(scan, revision)[0]
+                    if scan > revision:
+                        j -= 1
+                    else:
+                        k -= 1
+                if opening is not None:
+                    view['exp'][did, aid] = opening
+    return view
 
 
 def historical(s, q):
@@ -563,11 +617,7 @@ def historical(s, q):
         return s
     if day in s.get('views', {}):
         return s['views'][day]
-    view = reset(seed_state)
-    for op, key, b in history:
-        if b['day'] <= day and op in ('releases', 'scans', 'changes', 'advisories', 'exploited'):
-            apply(view, op, key, b)
-    view['day'] = day
+    view = project(s, day, (event for event in history if event[2]['day'] <= day))
     views = s.setdefault('views', {})
     if len(views) >= 3:
         del views[next(iter(views))]

@@ -441,6 +441,14 @@ def factory5():
             if "source_sha256" in turn:
                 need(digest((folder / turn["artifact"]).read_bytes()) == turn["source_sha256"],
                      f"Cold start {n} model output {turn['task']}")
+        if n == 2:
+            comparison = read("cold-start/stage-2/policy-comparison.json")
+            dashboard = read("cold-start/stage-2/dashboard-check.json")
+            need(digest((folder / "model/policy.py.txt").read_bytes()) == comparison["original"]
+                 and comparison["improved"] == digest(files["planner.py"])
+                 and comparison["comparisons"] == 1000 and comparison["exact_match"], "Stage 2 policies")
+            ui = (folder / "model/dashboard.py.txt").read_bytes()
+            need(digest(ui) == dashboard["source_sha256"] and ui in files["app.py"], "Stage 2 dashboard")
         for trial in evidence["quarters"]:
             policy = files["planner.py"]
             if trial["arm"] == "external":
@@ -480,7 +488,20 @@ def factory5():
                  f"Cold start {n} pairing")
             need(all(r["ok"] and r["audit"] and r["days"] == 90 and r["peak"] <= 1
                                 for r in trials), f"Cold start {n} audits")
-            for profile in {r["profile"] for r in trials}:
+            service = next(x["sha"] for x in trials if x["arm"] == "service")
+            need(evidence["operator_probes"]["service_sha256"] == service, "Probe runtime")
+            volume = evidence["volume"]
+            need(volume["service_sha256"] == service and volume["within_limit"] and volume["peak_s"] < 1
+                 and volume["exposures"] == 54000 and volume["upgrades"] == 1000, "Volume probe")
+            if n >= 2:
+                transfer = evidence["transfer"]
+                prior = read(f"cold-start/stage-{n-1}/{closed[-1][:8]}.json")
+                previous = next(x["sha"] for x in prior["quarters"] if x["arm"] == "service")
+                need(transfer["passed"] and transfer["from_sha256"] == previous
+                     and transfer["to_sha256"] == service, f"Stage {n-1} to {n} transfer")
+            for name in (["dependencies"] if n == 3 else ["dependencies", "revisions"] if n == 4 else []):
+                need(evidence[name]["passed"] and evidence[name]["service_sha256"] == service, name)
+            for profile in profiles:
                 costs = {r["arm"]: r["loss"] for r in trials if r["profile"] == profile}
                 need(costs["service"] <= costs["external"] == costs["switch"], f"Cold start {n} {profile}")
         closed.append(rev)

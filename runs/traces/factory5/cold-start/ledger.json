@@ -426,5 +426,76 @@
       "reason": "All 26/26 checks completed and passed. The via traversal uses a per-root seen set, preventing cycle loops, and records reaching zero-indegree roots for reachable installed nodes; no concrete spec violation appears. Limits: review covers only the aggregate HTTP result and excerpt, not full plan validation, bundle expansion, or individual check details.",
       "repair": "None"
     }
+  },
+  {
+    "at": "2026-12-17T11:34:46.390761+00:00",
+    "stage": 3,
+    "role": "Evaluator",
+    "verb": "FAIL",
+    "sha": "2c651b53f7f4ceae32dbe38f2b26d91cdbc21871",
+    "evidence": {
+      "verdict": "FAIL",
+      "reason": "Incomplete evidence: HTTP simulation or audit checks incomplete, no valid objective score. Also volume probe peak 1022.536 ms exceeds the strict 1000 ms limit. Any violation or incomplete evidence fails."
+    }
+  },
+  {
+    "at": "2026-12-17T11:34:47.284009+00:00",
+    "stage": 3,
+    "role": "Conductor",
+    "verb": "BLOCKED",
+    "sha": "2c651b53f7f4ceae32dbe38f2b26d91cdbc21871",
+    "evidence": {
+      "action": "FIX",
+      "reason": [
+        "Incomplete evidence: HTTP simulation or audit checks incomplete, no valid objective score. Also volume probe peak 1022.536 ms exceeds the strict 1000 ms limit. Any violation or incomplete evidence fails."
+      ],
+      "owner": "operator integration"
+    }
+  },
+  {
+    "at": "2026-12-17T11:34:48.138316+00:00",
+    "stage": 3,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "9724c9f9b9c9086ae215d09013eb35d1edc360db",
+    "evidence": {
+      "revision": 2,
+      "integration": "operator assisted"
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:04.042094+00:00",
+    "stage": 3,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "9724c9f9b9c9086ae215d09013eb35d1edc360db",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "Complete isolated checks: 26/26 passed. The excerpt builds top-level roots from incoming edges, traverses using per-root seen sets so cycles cannot loop, and returns sorted reachable roots. No concrete spec violation is shown.",
+      "repair": "None.",
+      "limits": "Only the HTTP summary and focused source excerpt were reviewed; full combined-plan validation, bundle handling, and integration behavior were not independently inspected."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:36.376230+00:00",
+    "stage": 3,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "9724c9f9b9c9086ae215d09013eb35d1edc360db",
+    "evidence": {
+      "verdict": "PASS",
+      "reason": "Evidence is complete for all 90 days. External and switch losses match exactly. Candidate loss is lower than reference on every workload. Both peak_ms (274.51) and volume_peak_ms (459.612) are strictly under 1000 ms, with volume probe passed."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:36.383366+00:00",
+    "stage": 3,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "9724c9f9b9c9086ae215d09013eb35d1edc360db",
+    "evidence": {
+      "outcome": "passed",
+      "integration": "operator assisted"
+    }
   }
 ]

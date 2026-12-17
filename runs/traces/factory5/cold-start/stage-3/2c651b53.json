@@ -69,6 +69,33 @@
       "problem": null
     },
     {
+      "arm": "service",
+      "profile": "shared",
+      "ok": false,
+      "audit": null,
+      "days": null,
+      "loss": null,
+      "peak": 0.8821706119924784,
+      "calls": 9418,
+      "sha": "f18fd6d29e85ed9080ed29b64f24ee19985e22d65538adc9b9de24d3165aa19b",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": "WorldError",
+      "timeout": "GET /exposures"
+    },
+    {
+      "arm": "service",
+      "profile": "staggered",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 417663516,
+      "peak": 0.8578195750014856,
+      "calls": 9785,
+      "sha": "f18fd6d29e85ed9080ed29b64f24ee19985e22d65538adc9b9de24d3165aa19b",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": null
+    },
+    {
       "arm": "external",
       "profile": "standard",
       "ok": true,
@@ -82,6 +109,34 @@
       "problem": null
     },
     {
+      "arm": "external",
+      "profile": "shared",
+      "ok": false,
+      "audit": null,
+      "days": null,
+      "loss": null,
+      "peak": 0.9018906440469436,
+      "calls": 9168,
+      "sha": "247e1b2fb6b316cd4ba49c3815b69ee17163a9d89ea1c93834b676df4ed87b68",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": "WorldError",
+      "timeout": "GET /exposures"
+    },
+    {
+      "arm": "external",
+      "profile": "staggered",
+      "ok": false,
+      "audit": null,
+      "days": null,
+      "loss": null,
+      "peak": 0.8902127059991471,
+      "calls": 9459,
+      "sha": "247e1b2fb6b316cd4ba49c3815b69ee17163a9d89ea1c93834b676df4ed87b68",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": "WorldError",
+      "timeout": "GET /exposures"
+    },
+    {
       "arm": "switch",
       "profile": "standard",
       "ok": true,
@@ -90,6 +145,33 @@
       "loss": 132216263,
       "peak": 0.9507419490255415,
       "calls": 9067,
+      "sha": "e39fb3186da7350723c9deaa79a836d2d6661ac492733924969d38086b11e6b9",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": null
+    },
+    {
+      "arm": "switch",
+      "profile": "shared",
+      "ok": false,
+      "audit": null,
+      "days": null,
+      "loss": null,
+      "peak": 0.8615611109999008,
+      "calls": 9168,
+      "sha": "e39fb3186da7350723c9deaa79a836d2d6661ac492733924969d38086b11e6b9",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": "WorldError",
+      "timeout": "GET /exposures"
+    },
+    {
+      "arm": "switch",
+      "profile": "staggered",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 366866690,
+      "peak": 0.9650888149626553,
+      "calls": 9681,
       "sha": "e39fb3186da7350723c9deaa79a836d2d6661ac492733924969d38086b11e6b9",
       "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
       "problem": null
@@ -139,5 +221,23 @@
     "exposures": 54000,
     "upgrades": 1000,
     "within_limit": false
+  },
+  "decision": {
+    "sha": "2c651b53f7f4ceae32dbe38f2b26d91cdbc21871",
+    "samples": {
+      "complete": true,
+      "passed": 26,
+      "total": 26
+    },
+    "score": {
+      "complete": false,
+      "reason": "Incomplete HTTP simulation or failed time, validity or audit check. No valid objective score.",
+      "volume_peak_ms": 1022.536,
+      "volume_passed": false,
+      "eligible": false
+    },
+    "action": "FIX:2c651b53f7f4ceae32dbe38f2b26d91cdbc21871",
+    "verification": "ACCEPT",
+    "evaluation": "FAIL"
   }
 }

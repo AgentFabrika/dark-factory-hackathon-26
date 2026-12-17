@@ -109,7 +109,7 @@
     "input_sha256": "bb47567f338f97a3ed6aa5010e8d7c007edf6c0ff16faf7c0f09654985bb03d6",
     "receipt_sha256": "38a5c4e0c28cb0ce47cc4c14d6611f57cb81a43434499de3438848d2157560a6",
     "source_sha256": "ffd3d6f75c0f8a7bd936d61bfbb1169dd91c4ac971bfaeb5a3859bb0ee9debcc",
-    "artifact": "source/planner.py"
+    "artifact": "model/policy.py.txt"
   },
   {
     "at": "2026-12-17T11:33:12.867476+00:00",
@@ -123,6 +123,47 @@
       "verdict": "ACCEPT",
       "reason": "All 26/26 checks completed and passed. The via traversal uses a per-root seen set, preventing cycle loops, and records reaching zero-indegree roots for reachable installed nodes; no concrete spec violation appears. Limits: review covers only the aggregate HTTP result and excerpt, not full plan validation, bundle expansion, or individual check details.",
       "repair": "None"
+    }
+  },
+  {
+    "at": "2026-12-17T11:34:46.390157+00:00",
+    "task": "verdict0-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 6.48,
+    "attempt": 1,
+    "input_sha256": "df0a4fbfe2f015cfaff468c4fe5adb2f6487fcfd9dc46f91ffc801f556ef4b5e",
+    "receipt_sha256": "71e5b39f725f6a469be756f6511c7c082be6b9e59f6068518ced9f64dc5dd8d8",
+    "response": {
+      "verdict": "FAIL",
+      "reason": "Incomplete evidence: HTTP simulation or audit checks incomplete, no valid objective score. Also volume probe peak 1022.536 ms exceeds the strict 1000 ms limit. Any violation or incomplete evidence fails."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:04.041360+00:00",
+    "task": "verdict1-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 52.01,
+    "attempt": 1,
+    "input_sha256": "c0e8fa32a5eed296ba9ba9379ef9fca32f05d60cc99c851189e4310875a77d87",
+    "receipt_sha256": "654e93a49dacb53761e93906d91f55caa03ee8f2d7ba16324554ff51db58a989",
+    "response": {
+      "verdict": "ACCEPT",
+      "reason": "Complete isolated checks: 26/26 passed. The excerpt builds top-level roots from incoming edges, traverses using per-root seen sets so cycles cannot loop, and returns sorted reachable roots. No concrete spec violation is shown.",
+      "repair": "None.",
+      "limits": "Only the HTTP summary and focused source excerpt were reviewed; full combined-plan validation, bundle handling, and integration behavior were not independently inspected."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:36.375615+00:00",
+    "task": "verdict1-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 4.8,
+    "attempt": 1,
+    "input_sha256": "a2cdc45c9d30b66250c40c98d27b964d5b8dd61a8ef6c9a16ca7be199ba56950",
+    "receipt_sha256": "b410e415ef99225dfaaeed494ce91705eb4bcc46f64bb9a3f81ce82550bab963",
+    "response": {
+      "verdict": "PASS",
+      "reason": "Evidence is complete for all 90 days. External and switch losses match exactly. Candidate loss is lower than reference on every workload. Both peak_ms (274.51) and volume_peak_ms (459.612) are strictly under 1000 ms, with volume probe passed."
     }
   }
 ]

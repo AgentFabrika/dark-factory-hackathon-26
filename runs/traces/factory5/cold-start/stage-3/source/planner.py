@@ -26,35 +26,44 @@ def choose(day, slots, state, reference=False):
         )
         return _run(state, order, False)
 
-    dep = {}
-    tgt = {}
-    for r in rows:
-        d = r.get("deployment_id")
-        dep[d] = dep.get(d, 0) + 1
-        for t in r.get("targets") or ():
-            k = str(t)
-            tgt[k] = tgt.get(k, 0) + 1
+    # Attribute a deployment's gain only to the release that closes it.
+    # Each plain package consumes a slot independently. Reuse the stage 2
+    # grouping idea for shared slots, then recheck every dependency edge.
+    groups, local = {}, {}
+    for row in rows:
+        eco, name = row['ecosystem'], row['package']
+        if eco == 'plain':
+            local.setdefault((row['deployment_id'], name), []).append(row)
+            continue
+        for pos, target in enumerate(row['targets']):
+            group = groups.setdefault((eco, name, target), [0, {}, 0])
+            group[0] += row['weight']
+            group[1].setdefault(row['deployment_id'], row)
+            group[2] += pos
 
-    shared = {}
-    for r in rows:
-        d = r.get("deployment_id")
-        targets = r.get("targets") or ()
-        shared[id(r)] = (
-            dep.get(d, 1) - 1
-            + sum(tgt.get(str(t), 1) - 1 for t in targets)
-        )
+    candidates, cache = [], {}
+    for (eco, name, version), (gain, members, penalty) in groups.items():
+        candidates.append((-gain, -len(members), penalty, eco, name, version, members))
 
-    def rank(r):
-        w = r.get("weight", 0)
-        urgent = int(bool(r.get("exploited"))) + int(bool(r.get("overdue")))
-        value = w * (1 + 0.5 * shared[id(r)] + 0.15 * urgent)
-        return (
-            -value,
-            -w,
-            -urgent,
-            str(r.get("deployment_id", "")),
-            str(r.get("advisory_id", "")),
-        )
+    for (did, name), members in local.items():
+        key = tuple((row['weight'], tuple(row['targets'])) for row in members)
+        if key not in cache:
+            scores = {}
+            for weight, targets in key:
+                for pos, target in enumerate(targets):
+                    score = scores.setdefault(target, [0, 0, 0])
+                    score[0] -= weight
+                    score[1] -= 1
+                    score[2] += pos
+            cache[key] = min((*score, target) for target, score in scores.items())
+        gain, count, penalty, version = cache[key]
+        row = next(r for r in members if version in r['targets'])
+        candidates.append((gain, count, penalty, 'plain', name, version, {did: row}))
 
-    order = sorted(rows, key=rank)
-    return _run(state, order, lambda r: shared[id(r)] == 0)
+    pick = state['select']
+    for *_, version, members in sorted(candidates, key=lambda c: c[:6]):
+        for row in members.values():
+            pick(row, target=version)
+
+    order = sorted(rows, key=lambda r: (-r['weight'], r['deployment_id'], r['advisory_id']))
+    return _run(state, order, False)
