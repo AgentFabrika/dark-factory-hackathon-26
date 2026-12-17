@@ -41,6 +41,7 @@ Band starts each seat as `factory5/sandbox/seat --no-docker <seat> <WORKSPACE> <
 
 Record each fact as seen or not seen (issues: #7 live smoke test, #10 read access, #12 stalls, #13 cut list).
 
+- [ ] Does the Verifier describe what its screenshots show? Read its `ACCEPT` or `REJECT` for a description of the screenshots it took.
 - [ ] Do tagged seats wake? After step 6, look for the Conductor's `ASSIGN` record: `band room messages <ROOM> --type text --json`. (#7)
 - [ ] Does `band send` from a seat carry that seat's identity? Check `sender_id` on a seat's record in the same output against its id in `seats.json`. (#7)
 - [ ] Is the OpenCode question tool unavailable? Look in the seat's session log for any question to the human; none may appear. (#7)
