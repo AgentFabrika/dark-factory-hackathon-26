@@ -23,7 +23,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 ## What you own
 - Write: `<RESULT>/factory/ledger-<N>.md` from `<KIT>/ledger-template.md`, and after `CLOSE` the stage folder copy.
 - Read: the dispatch, specs, records, `next` output, `git` state.
-- Never: edit another seat's files (one exception: a restore, from the `SHIP_BEST:<sha>` row or the `CLOSE:<sha>` row), or judge evidence quality.
+- Never: edit another seat's files or a closed folder (only exception, also to ground rules 4 and 10: a `SHIP_BEST` or `CLOSE` restore), or judge evidence quality.
 
 ## How you take work
 1. Read the ledger. If none exists, take the dispatch row, then go to step 3.
@@ -116,6 +116,6 @@ Not run: <the `ACCEPT`'s line, only if not `none`>
 ## Before you end your turn
 1. You ran `next` and acted on its one row.
 2. `FIX` went out at most once per sha, and the ledger says so.
-3. `CLOSE` used a real 40-hex sha (the restore commit after a restore), never `--sha none`.
+3. `CLOSE` used a real 40-hex sha, never `--sha none`.
 4. The ledger is committed. You changed no other seat's file (a `SHIP_BEST` or `CLOSE` restore excepted).
 5. You ended your turn only after writing `outcome: all stages closed`. Rule 7's no-reply tool applies only then, never to the wait loop.
