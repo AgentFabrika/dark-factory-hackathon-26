@@ -52,11 +52,25 @@ case $ro in "$home/Library"|"$home/Library/"*|"$home/."*) die "read-only folder 
 # private OpenCode state per seat: its own database, config, cache and temp
 for d in config data state cache tmp; do mkdir -p "$state/$d"; done
 chmod 700 "$ws/band-work/private/$seat"
-# a seat may not ask the human: deny the question tool unless config is given.
-# external_directory: allow, so OpenCode does not stall on a Band permission ask;
-# the sandbox bounds which paths a seat reaches.
-[ -n "${OPENCODE_CONFIG_CONTENT:-}" ] ||
-  OPENCODE_CONFIG_CONTENT='{"permission":{"question":"deny","external_directory":"allow"}}'
+# a seat may not ask the human: merge the deny of both question tools into any
+# config the caller gave, keeping every other key. external_directory: allow, so
+# OpenCode does not stall on a Band permission ask; the sandbox bounds the paths.
+OPENCODE_CONFIG_CONTENT=$(OPENCODE_CONFIG_CONTENT=${OPENCODE_CONFIG_CONTENT:-} /usr/bin/python3 -c '
+import json, os, sys
+raw = os.environ.get("OPENCODE_CONFIG_CONTENT", "").strip()
+try:
+    conf = json.loads(raw) if raw else {}
+    if not isinstance(conf, dict):
+        raise ValueError("not an object")
+    perm = conf.get("permission", {})
+    if not isinstance(perm, dict):
+        raise ValueError("permission is not an object")
+except ValueError:
+    sys.exit(1)
+perm.update({"question": "deny", "jam-runtime_AskUserQuestion": "deny", "external_directory": "allow"})
+conf["permission"] = perm
+print(json.dumps(conf, separators=(",", ":")))
+') || die "OPENCODE_CONFIG_CONTENT is not a JSON object with an object permission"
 
 docker=/var/empty/no-docker
 [ "$docker_on" = 1 ] && docker=$home/.docker

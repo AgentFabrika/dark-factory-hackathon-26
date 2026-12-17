@@ -130,6 +130,25 @@ class SandboxTest(unittest.TestCase):
         conf = json.loads(line.split("=", 1)[1])
         self.assertEqual(conf["permission"]["question"], "deny")
         self.assertEqual(conf["permission"]["external_directory"], "allow")
+        self.assertEqual(conf["permission"]["jam-runtime_AskUserQuestion"], "deny")
+
+    def test_existing_config_is_merged(self):
+        r = self.seat(FACTORY5_OPENCODE="/usr/bin/env",
+                      OPENCODE_CONFIG_CONTENT='{"model":"x","permission":{"bash":"allow","question":"allow"}}')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("OPENCODE_CONFIG_CONTENT="))
+        conf = json.loads(line.split("=", 1)[1])
+        self.assertEqual(conf["model"], "x")
+        self.assertEqual(conf["permission"]["bash"], "allow")
+        self.assertEqual(conf["permission"]["question"], "deny")
+        self.assertEqual(conf["permission"]["jam-runtime_AskUserQuestion"], "deny")
+        self.assertEqual(conf["permission"]["external_directory"], "allow")
+
+    def test_invalid_config_is_refused(self):
+        for bad in ("{not json", "[1]"):
+            r = self.seat(FACTORY5_OPENCODE="/usr/bin/env", OPENCODE_CONFIG_CONTENT=bad)
+            self.assertEqual(r.returncode, 2, bad)
+            self.assertIn("OPENCODE_CONFIG_CONTENT", r.stderr)
 
     def test_state_is_private_per_seat(self):
         out = self.allowed('printf "%s %s" "$XDG_DATA_HOME" "$TMPDIR"')
