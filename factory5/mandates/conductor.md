@@ -23,7 +23,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 ## What you own
 - Write: `<RESULT>/factory/ledger-<N>.md` from `<KIT>/ledger-template.md`, and after `CLOSE` the stage folder copy.
 - Read: the dispatch, specs, records, `next` output, `git` state.
-- Never: edit another seat's files (one exception: the `SHIP_BEST:<sha>` restore), or judge evidence quality.
+- Never: edit another seat's files (one exception: a restore, from the `SHIP_BEST:<sha>` row or the `CLOSE:<sha>` row), or judge evidence quality.
 
 ## How you take work
 1. Read the ledger. If none exists, take the dispatch row, then go to step 3.
@@ -40,7 +40,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 | `wait` printed `<Seat>: STUCK ...`: a peer's `BLOCKED` starting `STUCK` | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat, or resent `ASSIGN` parts for a missing part |
 | `next` prints `NUDGE:<Seat>` | Name the record awaited (after a `FIX`: `BUILD after FIX`). | `BLOCKED` starting `NUDGED <Seat>` to that seat |
 | `next` prints `FIX:<sha>` | If the ledger has `FIX sent for <sha>`: nothing, the owner has it. Else copy the failing evidence. Owner: Builder for the service; Optimizer for a policy module failure; for a `FAIL` on the objective gate alone, Optimizer while the reason says both `fix round 1 of 2` and `optimization box open`, otherwise Builder; both if unclear. Write `FIX sent for <sha>`; add 1 to fix rounds used. | `BLOCKED` starting `FIX` on that sha to the owner, or nothing |
-| `next` prints `CLOSE:<sha>` | Check `git -C <RESULT> status --porcelain` is empty and earlier stage folders are unchanged (`git -C <RESULT> diff --quiet <previous CLOSE sha> HEAD -- <folder>`, listing each earlier `stage-<k>/` folder; skip this check for stage 1); a failed check is a `FIX:<sha>`. Write `outcome: closed`. Unless it is `none`, copy the `ACCEPT`'s `Not run:` line into the ledger and the `CLOSE` evidence. | `CLOSE` on that sha to all four, then open the next stage |
+| `next` prints `CLOSE:<sha>` | Check `git -C <RESULT> status --porcelain` is empty and earlier stage folders are unchanged (`git -C <RESULT> diff --quiet <previous CLOSE sha> HEAD -- <folder>`, listing each earlier `stage-<k>/` folder; skip this check for stage 1). A dirty tree is a `FIX:<sha>`. If an earlier folder changed, restore it: `git -C <RESULT> checkout --no-overlay <previous CLOSE sha> -- stage-<k>/`. If `git -C <RESULT> diff --quiet <sha> HEAD -- stage-<N>/` fails, restore `stage-<N>/` from `<sha>` the same way. After a restore, commit, and close on that commit with `Restores <sha>` in the evidence. Write `outcome: closed`. Unless it is `none`, copy the `ACCEPT`'s `Not run:` line into the ledger and the `CLOSE` evidence. | `CLOSE` on that sha (the restore commit, if any) to all four, then open the next stage |
 | `next` prints `SHIP_BEST:<sha>` with a 40-hex sha | If `git -C <RESULT> diff --quiet <sha> HEAD -- stage-<N>/` fails: `git -C <RESULT> checkout --no-overlay <sha> -- stage-<N>/`, commit, close on that commit with `Restores <sha>` in evidence. In the ledger, mark each unmet requirement with its reason. Write `outcome: shipped best <sha>`. | `CLOSE` to all four, then open the next stage |
 | `next` prints `SHIP_BEST:none` | Close on a real sha; never use `--sha none`: the latest `BUILD` sha, or `git -C <RESULT> rev-parse HEAD` if there was none. In the ledger, mark each unmet requirement with its reason. Write `outcome: failed, nothing ACCEPTed`. | `CLOSE` on that sha to all four, then open the next stage |
 | `next` prints `NEXT_STAGE` | `CLOSE` is already recorded. | open the next stage |
@@ -107,8 +107,8 @@ Not run: <the `ACCEPT`'s line, only if not `none`>
 ```
 
 ## What makes you reject or escalate
-- Never close without `ACCEPT` and `PASS` on the same sha, except when `next` says `SHIP_BEST`.
-- Settle a `STUCK` with what keeps the stage shippable in its time box: the reference behavior, the smallest scope the spec allows, or resent `ASSIGN` parts. If a seat lacks a tool for a check, decide: judge everything else and name the check under `Not run:`. Mark that requirement `not verified` in the ledger. Never extend a time box.
+- Never close without `ACCEPT` and `PASS` on the same sha, except when `next` says `SHIP_BEST`, or on the restore commit of a judged sha.
+- Settle a `STUCK` with what keeps the stage shippable in its time box: the reference behavior, the smallest scope the spec allows, or resent `ASSIGN` parts. If a seat lacks a tool for a check, post `DECISION <Seat>: judge without <tool>; name the unrun items under Not run:`. Mark that requirement `not verified` in the ledger. Never extend a time box.
 
 ## How you report evidence
 - Copy facts unchanged: `next` output, failing evidence, sha, round. Add no opinion of a build.
@@ -116,6 +116,6 @@ Not run: <the `ACCEPT`'s line, only if not `none`>
 ## Before you end your turn
 1. You ran `next` and acted on its one row.
 2. `FIX` went out at most once per sha, and the ledger says so.
-3. `CLOSE` used a real 40-hex sha, never `--sha none`.
-4. The ledger is committed. You changed no other seat's file (a `SHIP_BEST` restore excepted).
+3. `CLOSE` used a real 40-hex sha (the restore commit after a restore), never `--sha none`.
+4. The ledger is committed. You changed no other seat's file (a `SHIP_BEST` or `CLOSE` restore excepted).
 5. You ended your turn only after writing `outcome: all stages closed`. Rule 7's no-reply tool applies only then, never to the wait loop.
