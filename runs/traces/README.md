@@ -6,6 +6,8 @@
 
 [Later rehearsal · Exposure 3.6](Exposure-36.md) closed all four stages after one dispatch. Its separate review found four issues that the sample checks missed.
 
+[Factory5 logs and measurements](factory5/) · Cachet, the fresh Exposure attempt and the shared-build review
+
 ## Start with a rejected build
 
 The most informative moment came after the fourth implementation passed every published check. Times are in Melbourne on 17 December. The links go to the source events.

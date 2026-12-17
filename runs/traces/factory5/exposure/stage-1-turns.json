@@ -1,0 +1,166 @@
+{
+  "four": [
+    {
+      "finished_utc": "2026-12-17T10:36:04.296595+00:00",
+      "role": "assignment-Flow",
+      "seconds": 13.86,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "8ad78b3e7e70cba90409f6df612674e5e18df09e78532353d09890847872356e",
+      "receipt_sha256": "f645e785aca3c9a8ec24a619b9131331ea7d3244ab80fa54b867096c875a371c",
+      "output": {
+        "core": "Integrate prebuilt deployment, advisory, event, and legal-patch components unchanged; keep planner and deferral locked.",
+        "tune": "Validate seam contracts and ordering across the 90-day replay; tune integration only.",
+        "proof": "Operator-run audit shows complete 90 days, sub-second requests, minimized total loss.",
+        "stop": "Stop if an immutable component needs change or a seam breaches latency or audit completeness."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:38:14.176291+00:00",
+      "role": "build-Core",
+      "seconds": 7.99,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "d2b84377717cc5aaec9d0e600f2c0cd58a2cef30def404033cc540dcde4d479a",
+      "receipt_sha256": "b77c581fb363e4a4616c33ace6310c86e3e2e97a3d435ab5c848f268506ed80f",
+      "output": {
+        "scope": "Core: integrate the prebuilt deployment, advisory, event, and legal-patch components unchanged, keeping the shared-slot planner and deferral function locked; complete 90 days, audit, meet one second per request, minimize total loss.",
+        "limit": "No new feature requirements; only the operator runs the simulator, and no tests or results are accessible."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:38:14.504720+00:00",
+      "role": "measure-Tune",
+      "seconds": 8.32,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "c7640781b8815477d9be22e967790744588c2bf72e01e2106528cec8d4e641f9",
+      "receipt_sha256": "0afbdf1f21a8c631e4f569afa2b233e439788e07b2ca343dd2c6a8c20fe9902b",
+      "output": {
+        "outcome": "90-day replay completed with audit true; loss 45,200,857 matched the reference exactly; maximum request time was 30.1 ms, under 1,000 ms.",
+        "limitation": "Tune scope covered unchanged-service integration replay and loss parity only; no new features or broader claims."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:38:21.245988+00:00",
+      "role": "review-Proof",
+      "seconds": 6.73,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "ff4c692cd5a251eaba771e91db5708808966f72c92fe291dbeacda192caea0d6",
+      "receipt_sha256": "c91af05c1b8cded554aed4f49c460fe412105e3a8c431d703370c0fec74d7b4d",
+      "output": {
+        "verdict": "ACCEPT",
+        "reason": "Required sample coverage, source identity, and earlier-stage immutability are verified. Audit is complete, 90 days finished, loss matches reference, and latency meets the one-second limit within the stated replay scope."
+      }
+    }
+  ],
+  "five": [
+    {
+      "finished_utc": "2026-12-17T10:36:03.275518+00:00",
+      "role": "assignment-Conductor",
+      "seconds": 12.84,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "0bef6fc4f547a69d24c5a202b8d710f85b6534c414d3793d6f2ac552b199708e",
+      "receipt_sha256": "e5e68224ee2a95670bd43c534cfeca84c23ec4b8d3bda37f0a047123a35b17fe",
+      "output": {
+        "Builder": "Implement scoped changes on immutable components; submit sha and aggregate evidence.",
+        "Optimizer": "Tune shared-slot planner and deferral within constraints; report aggregate loss.",
+        "Verifier": "Check correctness, audit, latency, and feature scope.",
+        "Evaluator": "Run five-seat review against frozen predecessor; recommend ACCEPT/PASS or best sha."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:37:10.099658+00:00",
+      "role": "contract-Optimizer",
+      "seconds": 8.25,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "9e86e2d9a3d8bbd5c9b7631077141e5ec0726ee765f175dd1401ab621b8b1a79",
+      "receipt_sha256": "9028261307f2ce84e00f114448f48816d01c0d538c0065e89764fc1979a75e37",
+      "output": {
+        "risk": "Tuning the shared-slot planner or deferral could violate constraints or regress the frozen predecessor; unverified aggregate claims are unsupported.",
+        "check": "Independent runner compares five-seat aggregate loss over 90 days, audit, one-second requests, feature scope, and immutable restores."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:37:12.308731+00:00",
+      "role": "contract-Builder",
+      "seconds": 10.46,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "489a0878c676a4527ae26b23cbd50c77c77a6e7495ef2a8d2e319ae4630ecf76",
+      "receipt_sha256": "b319485f9e4c790bf417747da701b29f3356c1198767329bebd6a59b1c5666dd",
+      "output": {
+        "risk": "Immutable-component drift or unsafe shared-slot planner/deferral tuning could break runnability, legal fallback, feature scope, audit, or latency.",
+        "check": "Builder restores immutable artifacts, makes only scoped changes, posts a committed BUILD sha, and ensures a clean runnable build with legal fallback; independent runner evaluates."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:37:17.767683+00:00",
+      "role": "contract-Verifier",
+      "seconds": 7.67,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "62c16a4ceeed6f811ebb1d8d39454ff765d698b2d40d302fec2944841b1b5271",
+      "receipt_sha256": "3ac168d001aa0eaf2ed48bd9257749cd4f702e23dbb42736b09a4769678c74da",
+      "output": {
+        "risk": "Self-reported aggregates, mutated immutable artifacts, scope creep, or changed planner/deferral constraints could mask regressions or exceed one second per request.",
+        "check": "Independently run the seeded 90-day simulation, audit, request latency, and loss against the frozen predecessor; verify artifact digests and feature scope; issue a verdict for every BUILD sha."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:37:20.189136+00:00",
+      "role": "contract-Evaluator",
+      "seconds": 7.88,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "da667f8eb4aeb1d2a28f6de23103aa9adef055139e47f67ccec387f6679b79cb",
+      "receipt_sha256": "4b0bc098048450c9e9e81e080562be06d7ce846de64e32864cc9c886d856fd87",
+      "output": {
+        "risk": "Self-reported, non-independent, or cross-seat evidence; restored immutable artifacts drifting from predecessor; loss or latency traded against audit and scope constraints.",
+        "check": "Independent runner restores immutable components, runs held-out 90-day evaluation versus frozen predecessor, verifies audit, feature scope, <=1s per request, minimizes loss; records PASS/FAIL and numbers per BUILD sha, then recommends ACCEPT/PASS or best sha."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:38:13.251716+00:00",
+      "role": "build-Builder",
+      "seconds": 7.07,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "dd3240bd5c44554d57705051dca2a5db9476272e4ed1c6932448756c99bf6799",
+      "receipt_sha256": "c6ea08462ca596a9483b4d0795c2afb79004a014901bdb21cc5e09c9ccb99246",
+      "output": {
+        "scope": "Stage 1 of 90-day seeded rehearsal: prebuilt immutable components for first three stages, shared-slot planner and locked deferral for final stage; no new features; operator runs simulator; meet 1s/request and minimize loss.",
+        "limit": "Builder restores immutable artifacts, makes only scoped changes, posts committed BUILD sha, and guarantees a clean runnable build with legal fallback; independent runner evaluates."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:38:20.689403+00:00",
+      "role": "review-Verifier",
+      "seconds": 6.17,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "7ccaf5678ac7e2eaec0608e2a6bf0d7ae489ba996ec38ee787d1b377d538f84c",
+      "receipt_sha256": "b877227a0f20545805a68999f43a19b330fdeacf8e73f356df5a4e90928227df",
+      "output": {
+        "verdict": "ACCEPT",
+        "reason": "Aggregate evidence confirms all eight required checks passed, source identity was verified, and prior stages remain immutable. Sample coverage satisfies stage 1 requirements, with no extrapolation beyond the signed-off local integration evidence."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:38:21.104357+00:00",
+      "role": "measure-Evaluator",
+      "seconds": 6.59,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "5dc2c9ff6e7e44c19b4f33b8b5b74137fe2e1814acafb15baaf2b01294265289",
+      "receipt_sha256": "d22be17babb11c29a081b9ca0e5ed952f050782d85c8016fc2eaf7ef831bf56a",
+      "output": {
+        "verdict": "PASS",
+        "reason": "Single parity replay: loss 45200857 equals reference 45200857, audit complete, max_ms 30.1 <= 1000 over 90 days. Loss parity holds."
+      }
+    }
+  ]
+}

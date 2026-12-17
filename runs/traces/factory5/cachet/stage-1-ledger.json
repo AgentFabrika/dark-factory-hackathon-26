@@ -1,0 +1,136 @@
+[
+  {
+    "at": "2026-12-17T08:27:22.389143+00:00",
+    "stage": 1,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "Builder": "Own app.py, Dockerfile, RUN.md. Implement all §4–§9 endpoints with exact validation order (422 before 409), tick ordering, all-or-nothing batches, idempotent re-registration, crash-safe SQLite in writable cwd, PORT env. Bar: clean build, restart preserves admitted ticks, passes contract checks.",
+      "Optimizer": "Own policy.py exposing pure choose(objects, history, capacity)->ids. Start with reference policy; improve cost using requests of current tick only where safe. Bar: valid keep sets (registered, unique, ascending, size<=capacity), reproducible, beats reference on held-out episodes.",
+      "Verifier": "Audit request validation, error codes, tick semantics, persistence, atomicity, and policy purity/validity against spec. Bar: report defects with concrete reproduction, no opinions.",
+      "Evaluator": "Run held-out episodes end-to-end. Check HTTP contract, restart durability, last_cost matches recomputed cost, keep-set validity, and objective cost vs reference. Bar: pass on contract, report cost ratios."
+    }
+  },
+  {
+    "at": "2026-12-17T08:27:22.389669+00:00",
+    "stage": 1,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Own app.py, Dockerfile, RUN.md: implement §4–§9 endpoints, PORT env, crash-safe SQLite in cwd, reference policy behind a switch constant; commit clean build.",
+      "risk": "Validation order (422 before 409), all-or-nothing batches, idempotent re-registration, tick/keep-set durability across crash restarts.",
+      "check": "Run shipped checks and own HTTP tests in isolated mode with a fresh output directory and fresh DB, including restart preserving admitted ticks and last_cost parity."
+    }
+  },
+  {
+    "at": "2026-12-17T08:27:22.389952+00:00",
+    "stage": 1,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Own policy.py with pure choose(objects, history, capacity)->ids; start from the reference policy and improve cost using current-tick requests where safe.",
+      "risk": "An added heuristic may regress held-out cost or emit an invalid keep set (unregistered, duplicate, unsorted, over capacity, non-reproducible).",
+      "check": "Generate own instances across spec variation; assert registered, unique, ascending, size<=capacity, pure/reproducible; compare cost to reference; hand off only equal-or-better."
+    }
+  },
+  {
+    "at": "2026-12-17T08:27:22.390384+00:00",
+    "stage": 1,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Independently verify exact HTTP validation order, tick semantics, atomic batches, crash-safe persistence, and pure valid policy.",
+      "risk": "Missed 422-before-409 ordering, partial writes, lost admitted ticks after restart, or policy branching on test literals/examples.",
+      "check": "Fresh clone per sha and new output dir: run shipped checks isolated, spec-derived acceptance tests, source audit for copied literals and private paths, and narrow-width UI check if applicable."
+    }
+  },
+  {
+    "at": "2026-12-17T08:27:22.390824+00:00",
+    "stage": 1,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Build held-out Cachet episodes against your reference policy and measure each BUILD sha: HTTP contract, crash-restart durability, last_cost recomputation, keep-set validity, and objective cost ratio vs reference.",
+      "risk": "Builder/Optimizer bugs in validation order, persistence, or greedy policy invalidate comparisons; held-out seeds leaking would corrupt evaluation.",
+      "check": "Clone exact sha, run paired held-out ticks at max volume (2,000 objects, 500 ticks), verify restart-consistent replies, audit clean, latency under 1s, no differential gap."
+    }
+  },
+  {
+    "at": "2026-12-17T08:32:05.730109+00:00",
+    "stage": 1,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "5791e5f62eb15746d786383800ce10bc341aaf71",
+    "evidence": "Integrated app and policy"
+  },
+  {
+    "at": "2026-12-17T08:33:03.998806+00:00",
+    "stage": 1,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "5791e5f62eb15746d786383800ce10bc341aaf71",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "evidence": "Aggregate checks pass: smoke 4/4, crash recovery true. Total cost 2,131,600 vs reference baseline 2,305,782 (-7.554%), better across bursty, steady, and drift profiles. Code audit found validation ordering, reset, SQLite durability, capacity enforcement, and sorted unique keep sets consistent with the spec; choose() is pure. No concrete contract violations identified.",
+      "fix": "None."
+    }
+  },
+  {
+    "at": "2026-12-17T08:34:39.112012+00:00",
+    "stage": 1,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "5791e5f62eb15746d786383800ce10bc341aaf71",
+    "evidence": {
+      "verdict": "PASS",
+      "evidence": "Aggregate check reports ok=true, smoke=4, crash=true. Service cost 2,131,600 vs baseline 2,305,782 (-7.554%), lower on every variant: bursty 666,375<731,158; steady 735,713<782,845; drift 729,512<791,779. Code inspection found no contract violations: 422 validation precedes 409, tick/unknown-id/idempotent-object handling, stats and reset are correct, and SQLite WAL/FULL commits before responses for crash safety.",
+      "fix": "none"
+    }
+  },
+  {
+    "at": "2026-12-17T08:34:45.320023+00:00",
+    "stage": 1,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "5791e5f62eb15746d786383800ce10bc341aaf71",
+    "evidence": {
+      "stage": 1,
+      "service": "Cachet",
+      "status": "released",
+      "verdicts": {
+        "Verifier": "ACCEPT",
+        "Evaluator": "PASS"
+      },
+      "objective": {
+        "service_cost": 2131600,
+        "reference_cost": 2305782,
+        "improvement_pct": -7.554
+      },
+      "profiles": {
+        "bursty": {
+          "service": 666375,
+          "reference": 731158
+        },
+        "steady": {
+          "service": 735713,
+          "reference": 782845
+        },
+        "drift": {
+          "service": 729512,
+          "reference": 791779
+        }
+      },
+      "checks": {
+        "smoke": "4/4",
+        "crash_recovery": true,
+        "contract_violations": 0
+      },
+      "fixes": "none"
+    }
+  }
+]

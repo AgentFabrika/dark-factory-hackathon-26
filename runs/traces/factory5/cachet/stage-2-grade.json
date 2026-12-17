@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "smoke": 4,
+  "crash": true,
+  "expiry": true,
+  "dashboard": true,
+  "profiles": {
+    "bursty": [
+      704102,
+      704102
+    ],
+    "steady": [
+      744570,
+      744570
+    ],
+    "drift": [
+      768478,
+      768478
+    ]
+  },
+  "cost": 2217150,
+  "baseline": 2217150,
+  "delta_pct": 0.0
+}

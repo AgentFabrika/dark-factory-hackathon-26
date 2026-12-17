@@ -1,0 +1,123 @@
+[
+  {
+    "at": "2026-12-17T10:52:11.927119+00:00",
+    "stage": 1,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "schema": {
+        "call": "planner.choose(day:int, slots:int, state:dict, reference:bool=False) -> list[dict]",
+        "upgrade": {
+          "deployment_id": "str",
+          "package": "str",
+          "version": "str"
+        },
+        "state": {
+          "deployments": [
+            {
+              "deployment_id": "str",
+              "criticality": "int 1..5",
+              "windows": "[int 0..6]",
+              "packages": [
+                {
+                  "package": "str",
+                  "version": "str"
+                }
+              ]
+            }
+          ],
+          "advisories": [
+            {
+              "advisory_id": "str",
+              "package": "str",
+              "ranges": [
+                {
+                  "introduced": "str|null",
+                  "fixed": "str|null"
+                }
+              ],
+              "severity": "int",
+              "exploited_day": "int|null"
+            }
+          ],
+          "releases": [
+            {
+              "package": "str",
+              "version": "str"
+            }
+          ],
+          "exposures": [
+            {
+              "deployment_id": "str",
+              "advisory_id": "str",
+              "package": "str",
+              "version": "str",
+              "opened_day": "int",
+              "fix_by": "int"
+            }
+          ]
+        },
+        "semantics": "state is immutable, JSON-safe, effective for day. Exposures are open on day; fix_by is frozen. Deployments carry last-scan packages and day-effective criticality/windows. reference=True returns the section 14 policy; False returns any legal plan. Deterministic; no I/O, clock, storage, or mutation."
+      },
+      "duties": {
+        "Builder (app.py)": "Own persistence, HTTP/API/validation/auth, idempotency, exposures, state snapshots, legal-plan checking, and choosing invocation.",
+        "Optimizer (planner.py)": "Own pure choose, legality, and section 14 reference parity; never mutate state or depend on app internals.",
+        "Conductor": "Own stage gates, observed evidence, and accepting only compliant interface and integration."
+      },
+      "checks": [
+        "Builder validates output shape, known ids, slot limit, one upgrade per deployment/package, newer released versions, eligible windows, and no omitted closing upgrade when slots remain.",
+        "Optimizer tests determinism, purity, reference parity, and legality on empty, full, zero-slot, and tie states.",
+        "Integration checks plans do not alter scans; retries, persistence, and restart preserve results; stdlib only, no runtime network."
+      ]
+    }
+  },
+  {
+    "at": "2026-12-17T10:52:11.927588+00:00",
+    "stage": 1,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Commit app.py to planner.choose(day, slots, state, reference=False) with snapshot state, reference parity, and strict legal-plan validation.",
+      "risk": "Concurrent/stale writes or planner/store mismatch could accept illegal upgrades or lose idempotent responses.",
+      "check": "Validate output shape, ids, slots, uniqueness, newer releases, windows, and no omitted closing upgrade while slots remain."
+    }
+  },
+  {
+    "at": "2026-12-17T10:52:11.927968+00:00",
+    "stage": 1,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Commit to pure deterministic planner.choose(day, slots, state, reference=False) honoring the schema, legality, and section 14 policy exactly when reference=True.",
+      "risk": "Incorrect ranking, tie-breaking, or stopping early while a legal exposure-closing upgrade remains.",
+      "check": "Test determinism, purity, empty/zero-slot/full/tie states, legality, and section 14 parity."
+    }
+  },
+  {
+    "at": "2026-12-17T10:52:11.928338+00:00",
+    "stage": 1,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Verify each BUILD SHA against the specification using spec-derived checks I run independently.",
+      "risk": "Planner and app disagree on exposure freshness, legality, windows, or slots, allowing invalid or incomplete plans.",
+      "check": "Independently test deterministic reference parity and legality on empty, full, zero-slot, tie, stale, retry, restart, and persistence states."
+    }
+  },
+  {
+    "at": "2026-12-17T10:52:11.928700+00:00",
+    "stage": 1,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Measure each build sha PASS/FAIL with numbers on held-out instances against the spec.",
+      "risk": "Plans silently exceeding slots or missing closing upgrades when slots remain, under-specified ties, or stale_time regressions on retries.",
+      "check": "Replay held-out resets and plans; verify legality, slot use, exposure closure, idempotent retries, restart persistence, and loss versus section 14 reference."
+    }
+  }
+]

@@ -1,0 +1,166 @@
+{
+  "four": [
+    {
+      "finished_utc": "2026-12-17T10:40:17.528294+00:00",
+      "role": "assignment-Flow",
+      "seconds": 8.71,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "5c497a2ae9c49c8768b463d1d6463e232dff132a6aa0f7af6c33450d8c90dec5",
+      "receipt_sha256": "eaaef1349b092750b980a9f950cec9a4859921085be411e25a9ae05726525a35",
+      "output": {
+        "core": "Integrate corrections, accepted risks, withdrawals and late scans into the existing shared-slot planner and locked deferral; group scarce resources, rank benefit per slot, cost deferral to next opportunity; missed plans imply no execution failure.",
+        "tune": "None.",
+        "proof": "90-day audit, reconciliation, latency at most one second per request.",
+        "stop": "Halt on immutable-component change, audit mismatch, or latency breach."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:58.047158+00:00",
+      "role": "measure-Tune",
+      "seconds": 9.2,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "cf955d491b35ca19e061614229d50dd412e1d2f04a4e42a96290ed8c954f743c",
+      "receipt_sha256": "e7927b0379647640945755c78a36fcd1f44134fa66812d86991c397c873eafb8",
+      "output": {
+        "outcome": "90 days completed, audit passed, max 236.3 ms. Total loss 606721132 vs reference 619476664 (-2.06%). Profile change: standard -7.08944%, staggered +0.62744%, interrupted -0.80531%; positive means worse.",
+        "limitation": "Frozen-reference aggregate only; mixed profile effects, no execution-failure inference or detailed deferral-cost audit."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:41:00.249310+00:00",
+      "role": "build-Core",
+      "seconds": 11.4,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "9aa3eb727d15f7323ef4cfd493d6d2569b3f1d71013f035bfffb9a7f8d169c2d",
+      "receipt_sha256": "384d039bbe97c614aec4f10e765b775df33413581bb2c8bf06dc8adfb671a583",
+      "output": {
+        "scope": "Integrate corrections, accepted risks, withdrawals and late scans into the existing shared-slot planner and locked deferral; group scarce resources, rank benefit per slot, and cost deferral to the next opportunity; missed plans are not execution failures.",
+        "limit": "No new features; validation is limited to 32 relay checks and the operator-run 90-day simulation."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:41:07.509622+00:00",
+      "role": "review-Proof",
+      "seconds": 7.22,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "3a5bfec74e2df10aa895ade0373c215c428ebca652199ca3d5c091c41942171d",
+      "receipt_sha256": "f99a6fa469fbac81a564832423cc6e02a803bcfb690c0413bce2a702627c3096",
+      "output": {
+        "verdict": "ACCEPT",
+        "reason": "Signed-off local evidence covers all 32 required samples, with source identity verified and prior stages immutable. The 90-day run and audit are complete; max latency 236.3 ms meets the one-second limit. No novel or official behavior inferred."
+      }
+    }
+  ],
+  "five": [
+    {
+      "finished_utc": "2026-12-17T10:40:15.069686+00:00",
+      "role": "assignment-Conductor",
+      "seconds": 6.26,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "5789dcda488123a5c361722644ed1109244f27e01501d6c8247e8d92e8332106",
+      "receipt_sha256": "539e9cf1090f6ed8c486e4144c7e2032d0ff2494a28cef50246aa9b2af5ee3d3",
+      "output": {
+        "Builder": "Assemble final stage from immutable components; no new features.",
+        "Optimizer": "Group scarce resources by benefit per slot, adding integrated deferral cost.",
+        "Verifier": "Audit corrections, accepted risks, withdrawals, late scans, and execution evidence.",
+        "Evaluator": "Measure 90-day loss and one-second requests against frozen predecessor; report aggregates."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:24.396768+00:00",
+      "role": "contract-Optimizer",
+      "seconds": 6.87,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "ac9a6945eec9ff71d31eb2e6bbc248cc6dabfc067e3673d8610f0a4507ae8e92",
+      "receipt_sha256": "9c3389903c85662f1ecc6c70680e15927b4fbe49e0a30216206671f2bb315e91",
+      "output": {
+        "risk": "Policy may underperform the frozen predecessor or misprice integrated deferral cost through the day before the next feasible opportunity.",
+        "check": "On own instances only, verify the module honors CONTRACT, is never worse than reference, meets one second per request, and reports aggregates."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:30.120572+00:00",
+      "role": "contract-Verifier",
+      "seconds": 5.72,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "3eaa4cccf47fd5f55e49f6b9eddd2c03f5217ebb242480f91256ce467891e3a3",
+      "receipt_sha256": "0593f4e3fca14f87eadae86bc15ca362483d2980b036387f8a3b8331ced116a5",
+      "output": {
+        "risk": "Treating a missed plan as execution failure, or accepting unverified evidence, would produce a false BUILD verdict.",
+        "check": "Independently audit corrections, accepted risks, withdrawals, late scans, execution evidence, scarce-resource grouping, deferral cost, 90-day aggregate loss, and one-second requests against the frozen predecessor."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:34.310820+00:00",
+      "role": "contract-Builder",
+      "seconds": 16.78,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "87136487887e69a6579580637d53375263361fb6dfa283adeff34be4d01986d4",
+      "receipt_sha256": "38a87662f5126a0531587694ab7b2271268b174d74144221c6da86f8ae560df2",
+      "output": {
+        "risk": "Integration risk: deferral cost, corrections, withdrawals, and late scans may be hidden; missed plans are not execution-failure evidence; no new features.",
+        "check": "Every posted sha has a clean runnable build and legal fallback; group scarce resources by benefit/slot, adding integrated deferral cost; the independent runner alone audits 90 days and one-second requests against the frozen predecessor."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:41.575478+00:00",
+      "role": "contract-Evaluator",
+      "seconds": 11.45,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "de1f4f1486c201a76ec584800aa2de7b309929df9bdd9833ec235da7302cf59e",
+      "receipt_sha256": "47ea14bbad977f8ca3fe697c0ba1d563ebb129f15c0aa5c9b6f520f5c5305bff",
+      "output": {
+        "risk": "Treating missed plans as execution failure; trust only an independent runner measuring held-out instances against frozen predecessor.",
+        "check": "Measure each BUILD sha over 90 days: aggregate total loss and tail request latency, require <=1s per request, audit corrections, accepted risks, withdrawals, late scans, then report PASS or FAIL with numbers."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:55.558652+00:00",
+      "role": "build-Builder",
+      "seconds": 6.71,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "858b87d3ef0ffaf0817359f1b78c202fc3673c94be9d982ff45a8971e691619c",
+      "receipt_sha256": "b4f07116099a039107a85e1697a00aaea51032eb9db176eb091a3747d1ecd149",
+      "output": {
+        "scope": "Stage 4 seeded rehearsal: group scarce resources by benefit per slot, add integrated deferral cost, handle corrections, accepted risks, withdrawals and late scans, then audit 90 days and one-second requests against the frozen predecessor.",
+        "limit": "No new features; planner and deferral are locked, missed plans are not execution-failure evidence, the operator alone runs the simulator, and only aggregate verified results are reported."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:41:06.526754+00:00",
+      "role": "review-Verifier",
+      "seconds": 6.24,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "503fa04ddd5cba23d3a87315ef3cf2052ee22b416eeb381444ec95b8502c5214",
+      "receipt_sha256": "1b0cfa48417b069f228a4c713c587624068ea8e805e4eb1fa8c11beb54b28616",
+      "output": {
+        "verdict": "ACCEPT",
+        "reason": "Aggregate evidence confirms all 32 required samples passed, source identity was checked, and prior-stage components remain immutable. No execution-failure inference was drawn from missed plans. Verdict is limited to this signed-off local integration evidence."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:41:08.595250+00:00",
+      "role": "measure-Evaluator",
+      "seconds": 8.3,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "29bf3ac1d13556f8dc727720c06dab57afb4cac888865e6dc960bb5b7389d8ed",
+      "receipt_sha256": "3ca8175b9f8ee7d39b1bfb08d965b08b88238739b9aff6e39fbf2b3f8d3116fa",
+      "output": {
+        "verdict": "FAIL",
+        "reason": "Audit complete and max_ms 236.3 <= 1000, but summed loss is worse than reference on the staggered profile (+0.62744%; positive means worse). The rule requires no degradation on every profile, so the lower aggregate loss does not qualify."
+      }
+    }
+  ]
+}

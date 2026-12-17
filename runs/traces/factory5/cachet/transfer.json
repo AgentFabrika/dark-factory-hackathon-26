@@ -1,0 +1,55 @@
+{
+  "original": {
+    "steady": [
+      1114024,
+      1114024
+    ],
+    "bursty": [
+      1064074,
+      1064074
+    ],
+    "drift": [
+      1169360,
+      1169360
+    ]
+  },
+  "carry": {
+    "steady": [
+      1045266,
+      1114024
+    ],
+    "bursty": [
+      963032,
+      1064074
+    ],
+    "drift": [
+      1066066,
+      1169360
+    ]
+  },
+  "policy_sha": "58942ca5216c7b703d942a0ddb92f797c79a0194ddf5d27b888a91d601e8e2d5",
+  "gates": {
+    "ok": true,
+    "smoke": 4,
+    "crash": true,
+    "expiry": true,
+    "dashboard": true,
+    "profiles": {
+      "bursty": [
+        641299,
+        704102
+      ],
+      "steady": [
+        702181,
+        744570
+      ],
+      "drift": [
+        716044,
+        768478
+      ]
+    },
+    "cost": 2059524,
+    "baseline": 2217150,
+    "delta_pct": -7.109
+  }
+}

@@ -1,0 +1,9 @@
+21:40:37 roles/1 assign-Conductor 33.22
+21:40:42 roles/1 contract-Builder 5.39
+21:40:43 roles/1 contract-Optimizer 6.09
+21:40:49 roles/1 contract-Evaluator 5.43
+21:40:52 roles/1 contract-Verifier 9.46
+source0-Builder RuntimeError provider failure 0
+21:48:32 roles/1 source0-Optimizer 459.86
+source0-Builder RuntimeError provider failure 1
+RuntimeError: provider failure 1

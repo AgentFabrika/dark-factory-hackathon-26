@@ -1,0 +1,47 @@
+[
+  {
+    "finished_utc": "2026-12-17T10:39:19.849884+00:00",
+    "role": "proposal",
+    "seconds": 20.76,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "3eef8a1fdc70f6a2fd6b3514a674b6fb32f105c39ad6ed3809884cdfeb3e8313",
+    "receipt_sha256": "32f9b74f618b4cebb44e7b0f1c44b3e6a798ceaa6815be3e45cf0c31131da2fe",
+    "output": {
+      "hypothesis": "Late-appended stale BUILD evidence can become latest, misrouting closure or repair.",
+      "decision_rule": "Select latest SHA by authored build time, append-order tie-break; evaluate only trustworthy timestamps.",
+      "counterexample": "Equal/missing timestamps and delayed verdicts can still misorder evidence; this exposes, not eliminates, the risk.",
+      "cost": "Small implementation and validation effort; no test access limits confidence."
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T10:39:49.575416+00:00",
+    "role": "followup",
+    "seconds": 14.69,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "46184d11f1b8d696440820c41270cb9cc5dcc90da8f01ba6af7e340f4d81efd0",
+    "receipt_sha256": "454088b1790f3484a54ad1d6e90b590e16a8e8a9e78235fa421b134c2c666a76",
+    "output": {
+      "critique": "No gain: reader lacks authored build time and sorts inserted_at; role/stage filters plus append order still let approved late/premature records misorder evidence.",
+      "hypothesis": "Bind verdicts to current-stage latest BUILD SHA; ignore stale evidence.",
+      "decision_rule": "Only matching-stage/SHA verdicts count; otherwise apply valid fallback, preserving nudge/fix.",
+      "counterexample": "Delayed old-SHA REJECT after newer BUILD is ignored; fallback still recovers.",
+      "cost": "Low; no test access."
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T10:47:41.311454+00:00",
+    "role": "budget",
+    "seconds": 12.56,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "dbee0b137e1639820cfd0185690cdb3c27679c23399d822d5d301c150370a5ac",
+    "receipt_sha256": "1120cec6ef05bb83fc0007950b5d8d874e90af6f04980888c2138b1da21c2c4e",
+    "output": {
+      "concern": "Fallback may mask undetected failure by shipping an older build, making improved history scores reflect recovery rather than correct rejection.",
+      "next_check": "Run tests with fallback disabled, injecting independently verified current-build failures across histories; check whether rollback is justified by evidence available when sent.",
+      "do_not_claim": "No incident observed; improved outcomes prove safety; filtering is sufficient beyond tested histories."
+    }
+  }
+]

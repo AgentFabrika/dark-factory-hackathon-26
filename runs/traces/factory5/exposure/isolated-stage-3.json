@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "track": "exposure",
+  "revision": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+  "claimed_stage": "3",
+  "implementation_stage": "3",
+  "state": "completed",
+  "mode": "isolated",
+  "share": 1.0,
+  "overshoot": null,
+  "checks": {
+    "1": {
+      "collected": 8,
+      "passed": 8,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "leaks": 0,
+      "fabrications": 0
+    },
+    "2": {
+      "collected": 12,
+      "passed": 12,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "leaks": 0,
+      "fabrications": 0
+    },
+    "3": {
+      "collected": 6,
+      "passed": 6,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "leaks": 0,
+      "fabrications": 0
+    }
+  },
+  "stages": {
+    "1": "pass",
+    "2": "pass",
+    "3": "pass"
+  },
+  "ready": true
+}

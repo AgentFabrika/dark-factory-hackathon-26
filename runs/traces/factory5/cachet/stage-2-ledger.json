@@ -1,0 +1,132 @@
+[
+  {
+    "at": "2026-12-17T08:37:47.299499+00:00",
+    "stage": 2,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "Builder": "Stage 2 successor; keep stage 1 frozen. Own app.py: implement expiry/pinning, dashboard GET /, reload/data endpoint, enforce capacity and pinned_exceeds_capacity before choose(), crash-safe SQLite. Acceptance: all stage-1 endpoints unchanged; stage-2 statuses; durable restarts; dashboard testids, 360x640 readable, reload matches fresh load.",
+      "Optimizer": "Stage 2 successor; keep stage 1 frozen. Own pure policy.py choose(objects,history,capacity). Exclude expired, include pinned at t+1, then reference walk on eligible requested ids. Acceptance: valid keep sets, pinned capacity honored, pure/no I/O, lower episode cost than reference.",
+      "Verifier": "Stage 2 successor; keep stage 1 frozen. Audit independent of tests. Acceptance: spec conformance, validation order, persistence, dashboard behavior and mobile layout; no copied test literals; report exact failures.",
+      "Evaluator": "Stage 2 successor; keep stage 1 frozen. Acceptance: held-out episodes, objective cost and last_cost match, dashboard data correctness, pinned/expiry behavior, no outbound dependencies."
+    }
+  },
+  {
+    "at": "2026-12-17T08:37:53.850591+00:00",
+    "stage": 2,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Stage 2 successor: implement expiry, pinning, and mobile-friendly GET / dashboard with reload endpoint, enforcing pinned_exceeds_capacity before choose(), crash-safe SQLite, and unchanged stage-1 endpoints.",
+      "risk": "Validation-order mistakes between 409 and 422, stale dashboard data or reload divergence, and unreadable 360px layout.",
+      "check": "Run shipped checks and isolated clean-tree tests: expiry/pinning, persistent admits, capacity precedence, dashboard testids, reload parity, and 360x640 no-overflow layout."
+    }
+  },
+  {
+    "at": "2026-12-17T08:38:03.010529+00:00",
+    "stage": 2,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Pure policy.py choose(objects,history,capacity): tick t=len(history)-1; exclude objects expired at t+1; include unexpired pinned first; then reference walk on eligible requested ids using remaining capacity; return ascending unique registered ids.",
+      "risk": "Mishandling expiry at t+1, pinned capacity enforcement, duplicate counts, ties, or non-purity.",
+      "check": "Generate episodes; assert valid keep sets, pinned included and capacity honored; compare episode cost against reference; confirm no I/O or mutation."
+    }
+  },
+  {
+    "at": "2026-12-17T08:38:08.039676+00:00",
+    "stage": 2,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Verify Stage 2 successor against the spec: stage-1 endpoints unchanged, expiry and pinning rules, status precedence, crash-safe persistence, dashboard testids and mobile layout.",
+      "risk": "Validation-order precedence, pinned_exceeds_capacity leaving tick open, stale dashboard data after reload, and 360x640 clipping or horizontal scroll.",
+      "check": "Fresh clone of the exact sha, run shipped checks and my acceptance list A1..An, audit for copied test literals and private paths, render each dashboard state at 360x640."
+    }
+  },
+  {
+    "at": "2026-12-17T08:38:12.776923+00:00",
+    "stage": 2,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Verify stage-2 Cachet: unchanged stage-1 API, expiry and pinning (rule 1-5, last_cost), crash-safe SQLite persistence, and a mobile 360x640 dashboard whose reload matches a fresh load.",
+      "risk": "Keep sets missing pinned items, expired items kept, capacity errors raised before choose(), dashboard rows disagreeing with last_cost or clipped at 360px, and state lost on restart.",
+      "check": "Re-clone the sha; compare service keep sets, episode cost and last_cost against the spec's reference on fresh held-out episodes; restart mid-episode; audit dashboard testids and layout.",
+      "...": ""
+    }
+  },
+  {
+    "at": "2026-12-17T08:40:31.895227+00:00",
+    "stage": 2,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "49f965df498e1069bae1b3a0248feae7905a5dd7",
+    "evidence": "Integrated app and policy"
+  },
+  {
+    "at": "2026-12-17T08:41:48.499412+00:00",
+    "stage": 2,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "49f965df498e1069bae1b3a0248feae7905a5dd7",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "evidence": "Shipped checks: smoke 4/4, crash/expiry/dashboard true; cost 2217150 = baseline, delta 0.0%. Reviewed app.py/policy.py line by line: validation order 422 body then 409 tick then state; pinned_exceeds_capacity checked after already_admitted/tick_out_of_order; expiry rule 1 (exp<=t costs 0, excluded from misses) and rule 2/3 (keep excludes exp<=t+1, all pinned included); all-or-nothing object batch with exact-match idempotence; reset clears state; commits durable (WAL+FULL) before responses; dashboard testids, empty/none hidden states, 44px reload, /dashboard-data refresh, mobile CSS; choose() pure with correct pinned/expiry walk. No copied literals, no example branches, no private paths.",
+      "fix": "none"
+    }
+  },
+  {
+    "at": "2026-12-17T08:42:50.711777+00:00",
+    "stage": 2,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "49f965df498e1069bae1b3a0248feae7905a5dd7",
+    "evidence": {
+      "verdict": "PASS",
+      "evidence": "No contract violations found. Aggregate checks are ok: smoke=4, crash=true, expiry=true, dashboard=true. Objective matches reference on every variant: bursty 704102=704102, steady 744570=744570, drift 768478=768478; cost 2217150 equals baseline 2217150, delta_pct 0.0. Policy correctly excludes expired items and pins unexpired pinned items; app enforces pinned capacity before choose and persists state via SQLite WAL/FULL.",
+      "fix": "None"
+    }
+  },
+  {
+    "at": "2026-12-17T08:42:59.847940+00:00",
+    "stage": 2,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "49f965df498e1069bae1b3a0248feae7905a5dd7",
+    "evidence": {
+      "release": "Cachet",
+      "stages": [
+        {
+          "stage": 1,
+          "outcome": "closed"
+        },
+        {
+          "stage": 2,
+          "outcome": "closed"
+        }
+      ],
+      "verdicts": {
+        "Verifier": "ACCEPT",
+        "Evaluator": "PASS"
+      },
+      "objective": {
+        "cost": 2217150,
+        "baseline": 2217150,
+        "delta_pct": 0.0
+      },
+      "checks": {
+        "smoke": "4/4",
+        "crash": true,
+        "expiry": true,
+        "dashboard": true
+      },
+      "status": "released"
+    }
+  }
+]

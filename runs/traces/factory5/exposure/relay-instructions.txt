@@ -1,0 +1,5 @@
+verify_task=' This is limited to verifying the signed-off local integration evidence. Check required sample coverage, source identity and earlier-stage immutability. No extrapolation to official or novel behavior. Return JSON keys verdict (ACCEPT or REJECT), reason. '+text
+gate_task=' Local evaluation rule: PASS only if audit complete, max_ms <=1000, and summed loss no worse than reference on every profile. For a single parity replay, require equality. No source review. Return JSON keys verdict (PASS or FAIL), reason. '+score_text
+proof=pool.submit(h4,'Proof',i,'review',verify_task+' The measure receipt exists. Audit must also be complete. Workflow closure is independent of comparative promotion. '+score_text)
+ver=pool.submit(f5,'Verifier',i,'review',verify_task)
+ev=pool.submit(f5,'Evaluator',i,'measure',gate_task)

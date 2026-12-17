@@ -1,0 +1,445 @@
+[
+  {
+    "at": "2026-12-17T10:38:06.168168+00:00",
+    "stage": 1,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "Builder": "Implement scoped changes on immutable components; submit sha and aggregate evidence.",
+      "Optimizer": "Tune shared-slot planner and deferral within constraints; report aggregate loss.",
+      "Verifier": "Check correctness, audit, latency, and feature scope.",
+      "Evaluator": "Run five-seat review against frozen predecessor; recommend ACCEPT/PASS or best sha."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:06.168209+00:00",
+    "stage": 1,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Immutable-component drift or unsafe shared-slot planner/deferral tuning could break runnability, legal fallback, feature scope, audit, or latency.",
+      "check": "Builder restores immutable artifacts, makes only scoped changes, posts a committed BUILD sha, and ensures a clean runnable build with legal fallback; independent runner evaluates."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:06.168232+00:00",
+    "stage": 1,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Tuning the shared-slot planner or deferral could violate constraints or regress the frozen predecessor; unverified aggregate claims are unsupported.",
+      "check": "Independent runner compares five-seat aggregate loss over 90 days, audit, one-second requests, feature scope, and immutable restores."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:06.168249+00:00",
+    "stage": 1,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Self-reported aggregates, mutated immutable artifacts, scope creep, or changed planner/deferral constraints could mask regressions or exceed one second per request.",
+      "check": "Independently run the seeded 90-day simulation, audit, request latency, and loss against the frozen predecessor; verify artifact digests and feature scope; issue a verdict for every BUILD sha."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:06.168264+00:00",
+    "stage": 1,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Self-reported, non-independent, or cross-seat evidence; restored immutable artifacts drifting from predecessor; loss or latency traded against audit and scope constraints.",
+      "check": "Independent runner restores immutable components, runs held-out 90-day evaluation versus frozen predecessor, verifies audit, feature scope, <=1s per request, minimizes loss; records PASS/FAIL and numbers per BUILD sha, then recommends ACCEPT/PASS or best sha."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:14.515253+00:00",
+    "stage": 1,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+    "evidence": {
+      "scope": "Stage 1 of 90-day seeded rehearsal: prebuilt immutable components for first three stages, shared-slot planner and locked deferral for final stage; no new features; operator runs simulator; meet 1s/request and minimize loss.",
+      "limit": "Builder restores immutable artifacts, makes only scoped changes, posts committed BUILD sha, and guarantees a clean runnable build with legal fallback; independent runner evaluates."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:21.266770+00:00",
+    "stage": 1,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "Aggregate evidence confirms all eight required checks passed, source identity was verified, and prior stages remain immutable. Sample coverage satisfies stage 1 requirements, with no extrapolation beyond the signed-off local integration evidence."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:21.266833+00:00",
+    "stage": 1,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+    "evidence": {
+      "vote": {
+        "verdict": "PASS",
+        "reason": "Single parity replay: loss 45200857 equals reference 45200857, audit complete, max_ms 30.1 <= 1000 over 90 days. Loss parity holds."
+      },
+      "metrics": {
+        "quarters": 1,
+        "completed": true,
+        "loss": 45200857,
+        "reference": 45200857,
+        "max_ms": 30.1,
+        "days": 90,
+        "audit": true,
+        "scope": "Unchanged service replay. Check loss parity only."
+      }
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:21.266860+00:00",
+    "stage": 1,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+    "evidence": {
+      "result": "CLOSE:76c44eb85ded5e3b020300ade2cdb3866a4d4e9c"
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:47.466939+00:00",
+    "stage": 2,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "Builder": "Integrate ecosystem versions, shared capacity, yanks, freezes, and dashboard from immutable components.",
+      "Optimizer": "Tune shared-slot planner and locked deferral to minimize loss at one-second latency.",
+      "Verifier": "Audit 90-day completion, one-second latency, and loss minimization.",
+      "Evaluator": "Aggregate relay evidence and select the ACCEPT/PASS sha."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:47.466982+00:00",
+    "stage": 2,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Integrating frozen components may introduce version, capacity, yank, freeze, or dashboard regressions; immutable artifacts must match and evaluation must remain runner-only.",
+      "check": "Post a committed BUILD with runnable fallback; independent runner verifies 90-day completion, audit, one-second latency, and minimal loss."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:47.467006+00:00",
+    "stage": 2,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "A tuned planner or deferral policy regresses aggregate loss versus the frozen reference despite meeting latency limits.",
+      "check": "An independent runner compares 90-day total loss and per-request latency against the frozen reference using locked artifacts; require non-regression and at most one second latency."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:47.467029+00:00",
+    "stage": 2,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Aggregate evidence may hide regressions from the locked deferral or shared-slot planner, letting a sha pass integration while missing 90-day completion, one-second latency, or loss minimization versus the frozen predecessor.",
+      "check": "Independent runner executes spec-only 90-day audit: completion, every request at or below one second, total loss no worse than frozen predecessor; I verify its aggregate artifacts and verdict myself."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:47.467050+00:00",
+    "stage": 2,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Aggregating relay evidence could select a builder-tuned sha, or trust self-reported results; no execution or held-out instances are available here.",
+      "check": "Independent runner executes each BUILD sha on unseen instances. Relayed per-sha evidence must show 90-day audit completion, <=1s requests, and total loss versus frozen predecessor; conductor ACCEPTs only on PASS."
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:06.077447+00:00",
+    "stage": 2,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "6774994a2f3104863a34362a9842a13d18e886f2",
+    "evidence": {
+      "scope": "Stage 2 handoff verified: committed BUILD, 20 checks passed, immutable prior stages, source identity checked; runnable fallback retained. Final stage reuses existing shared-slot planner and locked deferral.",
+      "limit": "Text-only relay; no tools, network, tests, seeds, fixtures, workload IDs, or raw messages. Aggregate evidence only; independent runner verifies 90-day completion, audit, one-second latency, and minimal loss."
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:15.534337+00:00",
+    "stage": 2,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "6774994a2f3104863a34362a9842a13d18e886f2",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "Stage 2 required checks passed: all 20 required samples covered, prior-stage immutability verified, and source identity confirmed by the verifier. Verdict is limited to signed-off local integration evidence, with no extrapolation to official or novel behavior."
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:15.534402+00:00",
+    "stage": 2,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "6774994a2f3104863a34362a9842a13d18e886f2",
+    "evidence": {
+      "vote": {
+        "verdict": "PASS",
+        "reason": "Unchanged-service parity replay: summed loss 23686858 equals reference 23686858, satisfying required exact equality. Audit complete, 90 days completed, max_ms 37.6 <= 1000. No source review required."
+      },
+      "metrics": {
+        "quarters": 1,
+        "completed": true,
+        "loss": 23686858,
+        "reference": 23686858,
+        "max_ms": 37.6,
+        "days": 90,
+        "audit": true,
+        "scope": "Unchanged service replay. Check loss parity only."
+      }
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:15.534433+00:00",
+    "stage": 2,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "6774994a2f3104863a34362a9842a13d18e886f2",
+    "evidence": {
+      "result": "CLOSE:6774994a2f3104863a34362a9842a13d18e886f2"
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:52.055582+00:00",
+    "stage": 3,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "Builder": "Integrate frozen stage outputs without new features; produce candidate sha.",
+      "Optimizer": "Tune existing shared-slot planner and locked deferral only; minimize loss within one second.",
+      "Verifier": "Check transitive requirements, root attribution, historical reads, audit; report PASS/ACCEPT.",
+      "Evaluator": "Assess aggregate evidence against frozen predecessor; recommend CLOSE or best sha."
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:52.055625+00:00",
+    "stage": 3,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Immutable restores may conceal stale roots or transitive gaps; final stage reuses only the existing shared-slot planner and locked deferral. Keep a legal fallback; invent no measurements.",
+      "check": "Post committed BUILD sha only when clean and runnable; verify transitive requirements, root attribution, historical reads and audit; report independent-run 90-day, one-second-per-request and loss evidence."
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:52.055653+00:00",
+    "stage": 3,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Tuning the shared-slot planner or locked deferral may regress against the frozen predecessor or breach the one-second budget; I cannot execute evaluation locally.",
+      "check": "Builder commits the module honoring CONTRACT; its interface tests pass, and the independent runner confirms audit, root attribution, historical reads, and aggregate non-regression."
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:52.055678+00:00",
+    "stage": 3,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Stages 1-3 immutable components plus stage 4 shared-slot planner and locked deferral may silently miss transitive requirements, root attribution, historical reads, audit, one-second latency, or loss; aggregate-only evidence may hide regressions.",
+      "check": "I independently run spec-derived checks on every BUILD sha: transitive requirements, root attribution, historical reads, 90-day audit, one second per request, loss versus frozen predecessor; report PASS/ACCEPT or reject."
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:52.055702+00:00",
+    "stage": 3,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Aggregate-only evidence may hide held-out regressions; immutable artifacts and independent execution are required before trusting any BUILD sha.",
+      "check": "Compare each sha against the frozen predecessor over all held-out 90-day instances: audit, transitive requirements, root attribution, historical reads, <=1s/request, and minimum loss; report PASS/FAIL numbers, then CLOSE or best sha."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:00.734744+00:00",
+    "stage": 3,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+    "evidence": {
+      "scope": "Stage 3 handoff: verified package digest and clean revision; prior stages immutable; complete 90 days, audit, meet one-second-per-request, minimize loss, keep legal fallback; final stage reuses existing planner and locked deferral.",
+      "limit": "No new features, tools, tests, seeds, workload IDs, network or invented measurements; only aggregate relay evidence."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:08.746159+00:00",
+    "stage": 3,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "All 26 required samples passed. Source identity checked; prior stages immutable. Local integration evidence meets stage 3 scope and requirements. No extrapolation beyond aggregate evidence."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:08.746231+00:00",
+    "stage": 3,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+    "evidence": {
+      "vote": {
+        "verdict": "PASS",
+        "reason": "Audit complete, max_ms 128.6 <= 1000, summed loss 59981289 equals frozen reference 59981289, satisfying single parity replay equality across 90 days. No new feature requirements."
+      },
+      "metrics": {
+        "quarters": 1,
+        "completed": true,
+        "loss": 59981289,
+        "reference": 59981289,
+        "max_ms": 128.6,
+        "days": 90,
+        "audit": true,
+        "scope": "Unchanged service replay. Check loss parity only."
+      }
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:08.746268+00:00",
+    "stage": 3,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+    "evidence": {
+      "result": "CLOSE:0b32dc9390f520c968b92af4b2b86a96803fbc23"
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:48.813651+00:00",
+    "stage": 4,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "Builder": "Assemble final stage from immutable components; no new features.",
+      "Optimizer": "Group scarce resources by benefit per slot, adding integrated deferral cost.",
+      "Verifier": "Audit corrections, accepted risks, withdrawals, late scans, and execution evidence.",
+      "Evaluator": "Measure 90-day loss and one-second requests against frozen predecessor; report aggregates."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:48.813685+00:00",
+    "stage": 4,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Integration risk: deferral cost, corrections, withdrawals, and late scans may be hidden; missed plans are not execution-failure evidence; no new features.",
+      "check": "Every posted sha has a clean runnable build and legal fallback; group scarce resources by benefit/slot, adding integrated deferral cost; the independent runner alone audits 90 days and one-second requests against the frozen predecessor."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:48.813704+00:00",
+    "stage": 4,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Policy may underperform the frozen predecessor or misprice integrated deferral cost through the day before the next feasible opportunity.",
+      "check": "On own instances only, verify the module honors CONTRACT, is never worse than reference, meets one second per request, and reports aggregates."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:48.813719+00:00",
+    "stage": 4,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Treating a missed plan as execution failure, or accepting unverified evidence, would produce a false BUILD verdict.",
+      "check": "Independently audit corrections, accepted risks, withdrawals, late scans, execution evidence, scarce-resource grouping, deferral cost, 90-day aggregate loss, and one-second requests against the frozen predecessor."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:48.813739+00:00",
+    "stage": 4,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "risk": "Treating missed plans as execution failure; trust only an independent runner measuring held-out instances against frozen predecessor.",
+      "check": "Measure each BUILD sha over 90 days: aggregate total loss and tail request latency, require <=1s per request, audit corrections, accepted risks, withdrawals, late scans, then report PASS or FAIL with numbers."
+    }
+  },
+  {
+    "at": "2026-12-17T10:41:00.288673+00:00",
+    "stage": 4,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "73454289102ed3ddb1061e3ba1fd4c2a6514e8cc",
+    "evidence": {
+      "scope": "Stage 4 seeded rehearsal: group scarce resources by benefit per slot, add integrated deferral cost, handle corrections, accepted risks, withdrawals and late scans, then audit 90 days and one-second requests against the frozen predecessor.",
+      "limit": "No new features; planner and deferral are locked, missed plans are not execution-failure evidence, the operator alone runs the simulator, and only aggregate verified results are reported."
+    }
+  },
+  {
+    "at": "2026-12-17T10:41:08.595692+00:00",
+    "stage": 4,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "73454289102ed3ddb1061e3ba1fd4c2a6514e8cc",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "Aggregate evidence confirms all 32 required samples passed, source identity was checked, and prior-stage components remain immutable. No execution-failure inference was drawn from missed plans. Verdict is limited to this signed-off local integration evidence."
+    }
+  },
+  {
+    "at": "2026-12-17T10:41:08.595761+00:00",
+    "stage": 4,
+    "role": "Evaluator",
+    "verb": "FAIL",
+    "sha": "73454289102ed3ddb1061e3ba1fd4c2a6514e8cc",
+    "evidence": {
+      "vote": {
+        "verdict": "FAIL",
+        "reason": "Audit complete and max_ms 236.3 <= 1000, but summed loss is worse than reference on the staggered profile (+0.62744%; positive means worse). The rule requires no degradation on every profile, so the lower aggregate loss does not qualify."
+      },
+      "metrics": {
+        "quarters": 6,
+        "completed": true,
+        "loss": 606721132,
+        "reference": 619476664,
+        "per_profile_change_percent": {
+          "standard": -7.08944,
+          "staggered": 0.62744,
+          "interrupted": -0.80531
+        },
+        "max_ms": 236.3,
+        "days": 90,
+        "audit": true,
+        "scope": "Frozen reference comparison. Positive percent means worse."
+      }
+    }
+  }
+]

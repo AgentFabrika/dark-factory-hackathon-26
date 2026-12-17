@@ -1,0 +1,32 @@
+{
+  "reference": {
+    "ok": true,
+    "loss": 45200857,
+    "days": 90,
+    "audit": true,
+    "calls": 5092,
+    "peak": 0.020428645017091185,
+    "arm": "s1reference",
+    "index": 0,
+    "split": "held",
+    "profile": "standard",
+    "sha": "d77e3461dfc04b5ddc416c72fa16cf1b435a9779fb154eb4511fced4fcd61855",
+    "commitment": "03a856fc4c570a0a6c8447fa7829e24e47cda05de22ee2afffedce85b5eb10f1",
+    "seconds": 15.08
+  },
+  "replay": {
+    "ok": true,
+    "loss": 45200857,
+    "days": 90,
+    "audit": true,
+    "calls": 5092,
+    "peak": 0.03014206199441105,
+    "arm": "s1replay",
+    "index": 0,
+    "split": "held",
+    "profile": "standard",
+    "sha": "d77e3461dfc04b5ddc416c72fa16cf1b435a9779fb154eb4511fced4fcd61855",
+    "commitment": "03a856fc4c570a0a6c8447fa7829e24e47cda05de22ee2afffedce85b5eb10f1",
+    "seconds": 11.84
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "track": "exposure",
+  "revision": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+  "claimed_stage": "1",
+  "implementation_stage": "1",
+  "state": "completed",
+  "mode": "isolated",
+  "share": 1.0,
+  "overshoot": null,
+  "checks": {
+    "1": {
+      "collected": 8,
+      "passed": 8,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "leaks": 0,
+      "fabrications": 0
+    }
+  },
+  "stages": {
+    "1": "pass"
+  },
+  "ready": true
+}

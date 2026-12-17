@@ -1,0 +1,18 @@
+{
+  "planner-3.7": {
+    "app.py": "5d2baff811ff7930f4a2d3172f90accc18c6fc59709da6db3dc792695d7f8783",
+    "dashboard.html": "a5782fd579b50d412b2934f057340fddeda0f9d7268a60bc3fa122fa5ccba524",
+    "history.py": "127e2a4f855dbef89070eb3d64f1558817e75266ac16d48305d64e39d2685ea0",
+    "planner.py": "2d673fc392a1fa04419a5bd473de4f85de3e21720bf51ee0c8f92c8e2891999d",
+    "rules.py": "9156d2b4172f913b044bfc2d9f84a34712773c0e337cad40c3584d34683699b3",
+    "store.py": "eca438264dd9c53f6806dad571ef6febfe5e5f85187c9f3e80193fb0ac6ff031"
+  },
+  "assembled-3.9": {
+    "app.py": "5d2baff811ff7930f4a2d3172f90accc18c6fc59709da6db3dc792695d7f8783",
+    "dashboard.html": "a5782fd579b50d412b2934f057340fddeda0f9d7268a60bc3fa122fa5ccba524",
+    "history.py": "127e2a4f855dbef89070eb3d64f1558817e75266ac16d48305d64e39d2685ea0",
+    "planner.py": "2d673fc392a1fa04419a5bd473de4f85de3e21720bf51ee0c8f92c8e2891999d",
+    "rules.py": "9156d2b4172f913b044bfc2d9f84a34712773c0e337cad40c3584d34683699b3",
+    "store.py": "eca438264dd9c53f6806dad571ef6febfe5e5f85187c9f3e80193fb0ac6ff031"
+  }
+}

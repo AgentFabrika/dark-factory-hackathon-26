@@ -1,0 +1,57 @@
+2026-12-17T10:38:06.162226+00:00 open 1
+21:38:13 roles/five/1 build-Builder 7.07
+21:38:14 roles/four/1 build-Core 7.99
+21:38:14 roles/four/1 measure-Tune 8.32
+21:38:20 roles/five/1 review-Verifier 6.17
+21:38:21 roles/five/1 measure-Evaluator 6.59
+21:38:21 roles/four/1 review-Proof 6.73
+{'stage': 1, 'sha': '76c44eb85ded5e3b020300ade2cdb3866a4d4e9c', 'samples': 8, 'four': 'CLOSE', 'five': 'CLOSE', 'closed_at': '2026-12-17T10:38:21.267003+00:00'}
+2026-12-17T10:38:21.267552+00:00 open 2
+2026-12-17T10:38:21.314132+00:00 2 assembled 6774994a
+21:38:30 roles/four/2 assignment-Flow 8.85
+21:38:31 roles/five/2 assignment-Conductor 10.32
+21:38:39 roles/five/2 contract-Builder 7.98
+21:38:39 roles/five/2 contract-Optimizer 8.22
+21:38:47 roles/five/2 contract-Evaluator 7.37
+21:38:47 roles/five/2 contract-Verifier 7.78
+2026-12-17T10:38:47.464588+00:00 2 assembled and checked {'samples': 20, 'coverage': ['pass', 'pass']}
+21:38:55 roles/four/2 build-Core 7.73
+21:38:55 roles/four/2 measure-Tune 7.93
+21:39:06 roles/five/2 build-Builder 18.59
+21:39:14 roles/five/2 review-Verifier 8.34
+21:39:14 roles/five/2 measure-Evaluator 8.61
+21:39:15 roles/four/2 review-Proof 9.42
+{'stage': 2, 'sha': '6774994a2f3104863a34362a9842a13d18e886f2', 'samples': 20, 'four': 'CLOSE', 'five': 'CLOSE', 'closed_at': '2026-12-17T10:39:15.534583+00:00'}
+2026-12-17T10:39:15.535700+00:00 open 3
+2026-12-17T10:39:15.588639+00:00 3 assembled 0b32dc93
+21:39:26 roles/four/3 assignment-Flow 11.29
+21:39:27 roles/five/3 assignment-Conductor 11.8
+21:39:34 roles/five/3 contract-Optimizer 7.3
+21:39:40 roles/five/3 contract-Verifier 6.25
+21:39:41 roles/five/3 contract-Builder 13.76
+21:39:52 roles/five/3 contract-Evaluator 11.11
+2026-12-17T10:39:52.053358+00:00 3 assembled and checked {'samples': 26, 'coverage': ['pass', 'pass', 'pass']}
+21:39:59 roles/four/3 measure-Tune 7.07
+21:40:00 roles/four/3 build-Core 8.45
+21:40:00 roles/five/3 build-Builder 8.65
+21:40:07 roles/five/3 measure-Evaluator 7.07
+21:40:08 roles/five/3 review-Verifier 7.63
+21:40:08 roles/four/3 review-Proof 7.97
+{'stage': 3, 'sha': '0b32dc9390f520c968b92af4b2b86a96803fbc23', 'samples': 26, 'four': 'CLOSE', 'five': 'CLOSE', 'closed_at': '2026-12-17T10:40:08.746451+00:00'}
+2026-12-17T10:40:08.747808+00:00 open 4
+2026-12-17T10:40:08.812867+00:00 4 assembled 73454289
+21:40:15 roles/five/4 assignment-Conductor 6.26
+21:40:17 roles/four/4 assignment-Flow 8.71
+21:40:24 roles/five/4 contract-Optimizer 6.87
+21:40:30 roles/five/4 contract-Verifier 5.72
+21:40:34 roles/five/4 contract-Builder 16.78
+21:40:41 roles/five/4 contract-Evaluator 11.45
+2026-12-17T10:40:48.811897+00:00 4 assembled and checked {'samples': 32, 'coverage': ['pass', 'pass', 'pass', 'pass']}
+21:40:55 roles/five/4 build-Builder 6.71
+21:40:58 roles/four/4 measure-Tune 9.2
+21:41:00 roles/four/4 build-Core 11.4
+21:41:06 roles/five/4 review-Verifier 6.24
+21:41:07 roles/four/4 review-Proof 7.22
+21:41:08 roles/five/4 measure-Evaluator 8.3
+{'stage': 4, 'sha': '73454289102ed3ddb1061e3ba1fd4c2a6514e8cc', 'samples': 32, 'four': 'CLOSE', 'five': 'FIX', 'closed_at': '2026-12-17T10:41:08.595930+00:00'}
+FINAL DONE

@@ -1,0 +1,203 @@
+[
+  {
+    "at": "2026-12-17T10:38:14.185185+00:00",
+    "verb": "BUILD",
+    "stage": 1,
+    "sha": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+    "evidence": {
+      "scope": "Core: integrate the prebuilt deployment, advisory, event, and legal-patch components unchanged, keeping the shared-slot planner and deferral function locked; complete 90 days, audit, meet one second per request, minimize total loss.",
+      "limit": "No new feature requirements; only the operator runs the simulator, and no tests or results are accessible."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:14.515201+00:00",
+    "verb": "MEASURE",
+    "stage": 1,
+    "sha": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+    "evidence": {
+      "summary": {
+        "outcome": "90-day replay completed with audit true; loss 45,200,857 matched the reference exactly; maximum request time was 30.1 ms, under 1,000 ms.",
+        "limitation": "Tune scope covered unchanged-service integration replay and loss parity only; no new features or broader claims."
+      },
+      "metrics": {
+        "quarters": 1,
+        "completed": true,
+        "loss": 45200857,
+        "reference": 45200857,
+        "max_ms": 30.1,
+        "days": 90,
+        "audit": true,
+        "scope": "Unchanged service replay. Check loss parity only."
+      }
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:21.254968+00:00",
+    "verb": "ACCEPT",
+    "stage": 1,
+    "sha": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "Required sample coverage, source identity, and earlier-stage immutability are verified. Audit is complete, 90 days finished, loss matches reference, and latency meets the one-second limit within the stated replay scope."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:21.266725+00:00",
+    "verb": "CLOSE",
+    "stage": 1,
+    "sha": "76c44eb85ded5e3b020300ade2cdb3866a4d4e9c",
+    "evidence": "Independent acceptance and measurement received. Isolated suites passed. See the matching receipts for limits and risks."
+  },
+  {
+    "at": "2026-12-17T10:38:55.230990+00:00",
+    "verb": "BUILD",
+    "stage": 2,
+    "sha": "6774994a2f3104863a34362a9842a13d18e886f2",
+    "evidence": {
+      "scope": "Integrate prebuilt services with the existing shared-slot planner and locked deferral, preserving yank, freeze, and shared non-plain upgrade capacity; verify capacity, dashboard, audit, latency, and loss over 90 days.",
+      "limit": "Prior-stage components remain immutable; no new features or changes to the locked deferral; only the operator runs the simulator."
+    }
+  },
+  {
+    "at": "2026-12-17T10:38:55.431307+00:00",
+    "verb": "MEASURE",
+    "stage": 2,
+    "sha": "6774994a2f3104863a34362a9842a13d18e886f2",
+    "evidence": {
+      "summary": {
+        "outcome": "Operator-run simulator flow and parameters were tuned; 90-day replay completed with audit passing, loss 23,686,858 equal to reference, and max latency 37.6 ms under one second. No decision made.",
+        "limitation": "Tuning was limited to operator-run simulator flow and parameters; service code, planner, and deferral function were unchanged and not independently inspected."
+      },
+      "metrics": {
+        "quarters": 1,
+        "completed": true,
+        "loss": 23686858,
+        "reference": 23686858,
+        "max_ms": 37.6,
+        "days": 90,
+        "audit": true,
+        "scope": "Unchanged service replay. Check loss parity only."
+      }
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:15.512586+00:00",
+    "verb": "ACCEPT",
+    "stage": 2,
+    "sha": "6774994a2f3104863a34362a9842a13d18e886f2",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "Signed-off local integration evidence shows required sample coverage (count 20), source identity checked, prior stages immutable, 90 days complete with audit complete and loss parity (23686858 = reference), max 37.6ms under one second. No extrapolation beyond scope."
+    }
+  },
+  {
+    "at": "2026-12-17T10:39:15.534274+00:00",
+    "verb": "CLOSE",
+    "stage": 2,
+    "sha": "6774994a2f3104863a34362a9842a13d18e886f2",
+    "evidence": "Independent acceptance and measurement received. Isolated suites passed. See the matching receipts for limits and risks."
+  },
+  {
+    "at": "2026-12-17T10:40:00.553682+00:00",
+    "verb": "BUILD",
+    "stage": 3,
+    "sha": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+    "evidence": {
+      "scope": "Integrate prebuilt immutable Stage 1-3 components with the shared-slot planner and locked deferral function; add no features; preserve historical reads and root attribution.",
+      "limit": "No changes to the locked deferral or planner, and simulator execution remains operator-only."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:00.571594+00:00",
+    "verb": "MEASURE",
+    "stage": 3,
+    "sha": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+    "evidence": {
+      "summary": {
+        "outcome": "Unchanged service replay: loss 59,981,289 equals reference 59,981,289 (parity); 90 days, audit true, max 128.6 ms.",
+        "limitation": "Compared loss parity only; no tuning decision or broader objective assessment is supported."
+      },
+      "metrics": {
+        "quarters": 1,
+        "completed": true,
+        "loss": 59981289,
+        "reference": 59981289,
+        "max_ms": 128.6,
+        "days": 90,
+        "audit": true,
+        "scope": "Unchanged service replay. Check loss parity only."
+      }
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:08.723506+00:00",
+    "verb": "ACCEPT",
+    "stage": 3,
+    "sha": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "Stage 3 evidence shows all 26 required samples passed, source identity checked, and prior stages immutable. Audit complete, 90 days, max 128.6 ms under 1 s, loss parity at 59981289; no extrapolation beyond local replay."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:08.746101+00:00",
+    "verb": "CLOSE",
+    "stage": 3,
+    "sha": "0b32dc9390f520c968b92af4b2b86a96803fbc23",
+    "evidence": "Independent acceptance and measurement received. Isolated suites passed. See the matching receipts for limits and risks."
+  },
+  {
+    "at": "2026-12-17T10:41:00.269312+00:00",
+    "verb": "BUILD",
+    "stage": 4,
+    "sha": "73454289102ed3ddb1061e3ba1fd4c2a6514e8cc",
+    "evidence": {
+      "scope": "Integrate corrections, accepted risks, withdrawals and late scans into the existing shared-slot planner and locked deferral; group scarce resources, rank benefit per slot, and cost deferral to the next opportunity; missed plans are not execution failures.",
+      "limit": "No new features; validation is limited to 32 relay checks and the operator-run 90-day simulation."
+    }
+  },
+  {
+    "at": "2026-12-17T10:41:00.288638+00:00",
+    "verb": "MEASURE",
+    "stage": 4,
+    "sha": "73454289102ed3ddb1061e3ba1fd4c2a6514e8cc",
+    "evidence": {
+      "summary": {
+        "outcome": "90 days completed, audit passed, max 236.3 ms. Total loss 606721132 vs reference 619476664 (-2.06%). Profile change: standard -7.08944%, staggered +0.62744%, interrupted -0.80531%; positive means worse.",
+        "limitation": "Frozen-reference aggregate only; mixed profile effects, no execution-failure inference or detailed deferral-cost audit."
+      },
+      "metrics": {
+        "quarters": 6,
+        "completed": true,
+        "loss": 606721132,
+        "reference": 619476664,
+        "per_profile_change_percent": {
+          "standard": -7.08944,
+          "staggered": 0.62744,
+          "interrupted": -0.80531
+        },
+        "max_ms": 236.3,
+        "days": 90,
+        "audit": true,
+        "scope": "Frozen reference comparison. Positive percent means worse."
+      }
+    }
+  },
+  {
+    "at": "2026-12-17T10:41:07.529262+00:00",
+    "verb": "ACCEPT",
+    "stage": 4,
+    "sha": "73454289102ed3ddb1061e3ba1fd4c2a6514e8cc",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "Signed-off local evidence covers all 32 required samples, with source identity verified and prior stages immutable. The 90-day run and audit are complete; max latency 236.3 ms meets the one-second limit. No novel or official behavior inferred."
+    }
+  },
+  {
+    "at": "2026-12-17T10:41:07.555883+00:00",
+    "verb": "CLOSE",
+    "stage": 4,
+    "sha": "73454289102ed3ddb1061e3ba1fd4c2a6514e8cc",
+    "evidence": "Independent acceptance and measurement received. Isolated suites passed. See the matching receipts for limits and risks."
+  }
+]

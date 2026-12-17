@@ -1,0 +1,166 @@
+{
+  "four": [
+    {
+      "finished_utc": "2026-12-17T10:39:26.875417+00:00",
+      "role": "assignment-Flow",
+      "seconds": 11.29,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "5c73d8120a4f5556e9ce0418c785411f488d83b34ca10ee9faaaea386e6a6bf0",
+      "receipt_sha256": "80155a40270b746e28ee36f8feeb750e3a09faf6fdcc172073ef8345725fa41d",
+      "output": {
+        "core": "Integrate prebuilt immutable Stage 1-3 components with the shared-slot planner and locked deferral function; add no features.",
+        "tune": "Use existing exposure configuration only, without date or example special-casing.",
+        "proof": "Operator runs the 90-day simulation; audit transitive requirements, root attribution, historical reads, p95 <=1s, and total loss.",
+        "stop": "Stop if planner changes or deferral edits are required."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:39:59.152247+00:00",
+      "role": "measure-Tune",
+      "seconds": 7.07,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "56f8d6cce2ba4463818bc9a82b8e2da121ec6f72c806c5e0f4d3ad114641574b",
+      "receipt_sha256": "8fa50a23d14072bba5101effcbee45b60313ad827f444d745c4a56137c3bae1f",
+      "output": {
+        "outcome": "Unchanged service replay: loss 59,981,289 equals reference 59,981,289 (parity); 90 days, audit true, max 128.6 ms.",
+        "limitation": "Compared loss parity only; no tuning decision or broader objective assessment is supported."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:00.530424+00:00",
+      "role": "build-Core",
+      "seconds": 8.45,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "d7e90cb42fdeae86ad4632a2f3fb6ed935c11dbbbc43c275a845c54025a03723",
+      "receipt_sha256": "caea0a28f5731f9f691fb73ead4c092cf4499ee94dab20f0055d8d28b0883622",
+      "output": {
+        "scope": "Integrate prebuilt immutable Stage 1-3 components with the shared-slot planner and locked deferral function; add no features; preserve historical reads and root attribution.",
+        "limit": "No changes to the locked deferral or planner, and simulator execution remains operator-only."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:08.706146+00:00",
+      "role": "review-Proof",
+      "seconds": 7.97,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "c873fd36ebcd3413c93367a1212925bf6267df6157b7629fcf216b1de430f843",
+      "receipt_sha256": "4ddb42bb9f50fd692be4bf1907a0b0835c9dfeebc38849e746d27b9a8f5a77ec",
+      "output": {
+        "verdict": "ACCEPT",
+        "reason": "Stage 3 evidence shows all 26 required samples passed, source identity checked, and prior stages immutable. Audit complete, 90 days, max 128.6 ms under 1 s, loss parity at 59981289; no extrapolation beyond local replay."
+      }
+    }
+  ],
+  "five": [
+    {
+      "finished_utc": "2026-12-17T10:39:27.387150+00:00",
+      "role": "assignment-Conductor",
+      "seconds": 11.8,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "9e76ad5ef909dd790bf26fd8344f1851a756f64ea5b13d694392ebaf195ff17f",
+      "receipt_sha256": "46f8f2d4c17a3dc730e5768235f90c78cf83a291f62acdf7231ba5fb21fb0b97",
+      "output": {
+        "Builder": "Integrate frozen stage outputs without new features; produce candidate sha.",
+        "Optimizer": "Tune existing shared-slot planner and locked deferral only; minimize loss within one second.",
+        "Verifier": "Check transitive requirements, root attribution, historical reads, audit; report PASS/ACCEPT.",
+        "Evaluator": "Assess aggregate evidence against frozen predecessor; recommend CLOSE or best sha."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:39:34.684416+00:00",
+      "role": "contract-Optimizer",
+      "seconds": 7.3,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "4929f76fb8604fad87beab42aa437cd46e47a2e7e20b642c992b9a8745132938",
+      "receipt_sha256": "17b28e0571e328e1cbbc319f1901fc57018a00485cba6d928438bddb3d05f8b3",
+      "output": {
+        "risk": "Tuning the shared-slot planner or locked deferral may regress against the frozen predecessor or breach the one-second budget; I cannot execute evaluation locally.",
+        "check": "Builder commits the module honoring CONTRACT; its interface tests pass, and the independent runner confirms audit, root attribution, historical reads, and aggregate non-regression."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:39:40.937436+00:00",
+      "role": "contract-Verifier",
+      "seconds": 6.25,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "cade37381a7df5eca7073b833ee336f88b049bf7ee23dc4efce3f1f6d29e078b",
+      "receipt_sha256": "f8854cceae4d9c3dc1382d88db32f308d7f426314d3d94422b209a6f628c537e",
+      "output": {
+        "risk": "Stages 1-3 immutable components plus stage 4 shared-slot planner and locked deferral may silently miss transitive requirements, root attribution, historical reads, audit, one-second latency, or loss; aggregate-only evidence may hide regressions.",
+        "check": "I independently run spec-derived checks on every BUILD sha: transitive requirements, root attribution, historical reads, 90-day audit, one second per request, loss versus frozen predecessor; report PASS/ACCEPT or reject."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:39:41.144443+00:00",
+      "role": "contract-Builder",
+      "seconds": 13.76,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "957fb944e8c944048ad81a178d73ef11aa1b719b1a69588c8ff7a3c859fdfce0",
+      "receipt_sha256": "28ef16fb52c15e8cd41b2efcfd1fe9ebd52d7f5615c86d303e71499b0aa9c8a6",
+      "output": {
+        "risk": "Immutable restores may conceal stale roots or transitive gaps; final stage reuses only the existing shared-slot planner and locked deferral. Keep a legal fallback; invent no measurements.",
+        "check": "Post committed BUILD sha only when clean and runnable; verify transitive requirements, root attribution, historical reads and audit; report independent-run 90-day, one-second-per-request and loss evidence."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:39:52.052556+00:00",
+      "role": "contract-Evaluator",
+      "seconds": 11.11,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "0a4007f43753be879e35b9fe4ab5a7b2c1ca658c0cfb4b00a603748bc32f0150",
+      "receipt_sha256": "7f0e038771db92e93bd05fe1d717dc6d352359938e2518b80417851e03c48177",
+      "output": {
+        "risk": "Aggregate-only evidence may hide held-out regressions; immutable artifacts and independent execution are required before trusting any BUILD sha.",
+        "check": "Compare each sha against the frozen predecessor over all held-out 90-day instances: audit, transitive requirements, root attribution, historical reads, <=1s/request, and minimum loss; report PASS/FAIL numbers, then CLOSE or best sha."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:00.734344+00:00",
+      "role": "build-Builder",
+      "seconds": 8.65,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "98b6f31018a33db8e9d2425613f26a612097f208a1efe03bc4b39e85fe326144",
+      "receipt_sha256": "c9ea89844830d49a55b0e7cf957a455ad8fe79ca6b1947bf856ab09acf52b729",
+      "output": {
+        "scope": "Stage 3 handoff: verified package digest and clean revision; prior stages immutable; complete 90 days, audit, meet one-second-per-request, minimize loss, keep legal fallback; final stage reuses existing planner and locked deferral.",
+        "limit": "No new features, tools, tests, seeds, workload IDs, network or invented measurements; only aggregate relay evidence."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:07.812920+00:00",
+      "role": "measure-Evaluator",
+      "seconds": 7.07,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "863efa5048d0fd2aecb6d9e409ea4f92057487ff575229596a6af57bcd1ef753",
+      "receipt_sha256": "863513d7753fd591da97876c146629bedd4c02a53c344b69ddadd6ce30302f59",
+      "output": {
+        "verdict": "PASS",
+        "reason": "Audit complete, max_ms 128.6 <= 1000, summed loss 59981289 equals frozen reference 59981289, satisfying single parity replay equality across 90 days. No new feature requirements."
+      }
+    },
+    {
+      "finished_utc": "2026-12-17T10:40:08.373453+00:00",
+      "role": "review-Verifier",
+      "seconds": 7.63,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "attempt": 1,
+      "input_sha256": "16d24e6ca63c7c8856327631cf9d4da498f7d221a31e9c8e58be6394f3623270",
+      "receipt_sha256": "6b94c497949f80c393acb3c797f82fde182e3ed7497ee97a36e9b483618ab98c",
+      "output": {
+        "verdict": "ACCEPT",
+        "reason": "All 26 required samples passed. Source identity checked; prior stages immutable. Local integration evidence meets stage 3 scope and requirements. No extrapolation beyond aggregate evidence."
+      }
+    }
+  ]
+}

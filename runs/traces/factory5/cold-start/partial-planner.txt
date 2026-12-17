@@ -1,0 +1,15 @@
+from bisect import bisect_left, bisect_right
+
+def _v(s): return tuple(int(x) for x in s.split('.'))
+
+def _prep(state):
+    deps = {d['deployment_id']: (d, {p['package']: _v(p['version']) for p in d['packages']}) for d in state['deployments']}
+    advs = {a['advisory_id']: a for a in state['advisories']}
+    rng = {}
+    for a in state['advisories']:
+        rs = []
+        for r in a['ranges']:
+            lo, hi = r['introduced'], r['fixed']
+            rs.append((None if lo is None else _v(lo), None if hi is None else _v(hi)))
+        rng[a['advisory_id']] = rs
+    raw = {}

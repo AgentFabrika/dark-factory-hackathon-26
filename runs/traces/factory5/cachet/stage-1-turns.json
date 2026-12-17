@@ -1,0 +1,164 @@
+[
+  {
+    "finished_utc": "2026-12-17T08:20:16.153696+00:00",
+    "role": "00-Conductor",
+    "seconds": 12.58,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "769f98e53834e3cb1aaff1f00e6cda14303be7f785710460dd406cd8b979f63b",
+    "receipt_sha256": "41d464115f67b0cb36183c12005b0bd857d2b26a97f840ba2d05f9c039c8253d",
+    "output": {
+      "Builder": "Own app.py, Dockerfile, RUN.md. Implement all §4–§9 endpoints with exact validation order (422 before 409), tick ordering, all-or-nothing batches, idempotent re-registration, crash-safe SQLite in writable cwd, PORT env. Bar: clean build, restart preserves admitted ticks, passes contract checks.",
+      "Optimizer": "Own policy.py exposing pure choose(objects, history, capacity)->ids. Start with reference policy; improve cost using requests of current tick only where safe. Bar: valid keep sets (registered, unique, ascending, size<=capacity), reproducible, beats reference on held-out episodes.",
+      "Verifier": "Audit request validation, error codes, tick semantics, persistence, atomicity, and policy purity/validity against spec. Bar: report defects with concrete reproduction, no opinions.",
+      "Evaluator": "Run held-out episodes end-to-end. Check HTTP contract, restart durability, last_cost matches recomputed cost, keep-set validity, and objective cost vs reference. Bar: pass on contract, report cost ratios."
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T08:20:26.474117+00:00",
+    "role": "01-Builder",
+    "seconds": 10.32,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "b570136ea5915081254ced19594196840307612e17f0bfafb2cbaff0560ecefa",
+    "receipt_sha256": "18ea192bf42ab4698a9ffa74e9872326500412b99035016b95a1759dd800f218",
+    "output": {
+      "goal": "Own app.py, Dockerfile, RUN.md: implement §4–§9 endpoints, PORT env, crash-safe SQLite in cwd, reference policy behind a switch constant; commit clean build.",
+      "risk": "Validation order (422 before 409), all-or-nothing batches, idempotent re-registration, tick/keep-set durability across crash restarts.",
+      "check": "Run shipped checks and own HTTP tests in isolated mode with a fresh output directory and fresh DB, including restart preserving admitted ticks and last_cost parity."
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T08:20:34.939111+00:00",
+    "role": "01-Optimizer",
+    "seconds": 8.46,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "9b96baae3559535483340e42c982e0e17925b1778c53aa4204b8cb12b65bae5b",
+    "receipt_sha256": "9f4e6d363e42eb3a3db0402f45c0986bc56cfd3c6f2cc4a19a1f3826485835a8",
+    "output": {
+      "goal": "Own policy.py with pure choose(objects, history, capacity)->ids; start from the reference policy and improve cost using current-tick requests where safe.",
+      "risk": "An added heuristic may regress held-out cost or emit an invalid keep set (unregistered, duplicate, unsorted, over capacity, non-reproducible).",
+      "check": "Generate own instances across spec variation; assert registered, unique, ascending, size<=capacity, pure/reproducible; compare cost to reference; hand off only equal-or-better."
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T08:20:40.492105+00:00",
+    "role": "01-Verifier",
+    "seconds": 5.55,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "571d17d25bc934f91fecba281c5b22b7fffefd9f83eb75456a2d5e46df559b04",
+    "receipt_sha256": "b55a11bcb3d6e1bec89cfcc3d0bb22f0fa9f21fd380ec3968e8cc780f87985f2",
+    "output": {
+      "goal": "Independently verify exact HTTP validation order, tick semantics, atomic batches, crash-safe persistence, and pure valid policy.",
+      "risk": "Missed 422-before-409 ordering, partial writes, lost admitted ticks after restart, or policy branching on test literals/examples.",
+      "check": "Fresh clone per sha and new output dir: run shipped checks isolated, spec-derived acceptance tests, source audit for copied literals and private paths, and narrow-width UI check if applicable."
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T08:20:47.575031+00:00",
+    "role": "01-Evaluator",
+    "seconds": 7.08,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "9073bc65fb18cc8157984232c19f13e3c2bcb9d305aa7775025b8d612ca0074d",
+    "receipt_sha256": "7281f8b7e1f8aa8bfcc7d3b5158b41baab18a6ad15933009ecd216af019ee5e7",
+    "output": {
+      "goal": "Build held-out Cachet episodes against your reference policy and measure each BUILD sha: HTTP contract, crash-restart durability, last_cost recomputation, keep-set validity, and objective cost ratio vs reference.",
+      "risk": "Builder/Optimizer bugs in validation order, persistence, or greedy policy invalidate comparisons; held-out seeds leaking would corrupt evaluation.",
+      "check": "Clone exact sha, run paired held-out ticks at max volume (2,000 objects, 500 ticks), verify restart-consistent replies, audit clean, latency under 1s, no differential gap."
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T08:29:21.039104+00:00",
+    "role": "02-Optimizer",
+    "seconds": 118.65,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "264463d9d672a6171689a5040a137b38781428c9013a82fd1502833856638137",
+    "receipt_sha256": "1a013929ef442dc6aa26a2cd00d9e33b297d30fbdff47e02cf61ccdc8c2a8392",
+    "output_sha256": "69ece8b2401ee3d93e134fc3ada4ea5707aa3e749c1dc79b3c6049d35d0be809"
+  },
+  {
+    "finished_utc": "2026-12-17T08:32:05.696968+00:00",
+    "role": "02-Builder",
+    "seconds": 164.66,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "6db163a89589d5e718e6a923b718dfb9c4e198ef6355719c668b4547d6d7b72d",
+    "receipt_sha256": "e53ec58a452355ea317c7dab65d93b3cff47bf23059b7cd5b3b04480d175a8b4",
+    "output_sha256": "5680755781d1c06bb4bcd3e55b1c605554b3f9c95765a4f549eea075e9e38664"
+  },
+  {
+    "finished_utc": "2026-12-17T08:33:03.998321+00:00",
+    "role": "03-0-Verifier",
+    "seconds": 49.24,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "c05c6caad5eb7c2be2c3c0867d9918e01dd122294ce2c27709ad91be34de61ab",
+    "receipt_sha256": "aa4ed05c890ff10675b038962ff4bde57a8dd0f437b91e3d394685b9b3692bae",
+    "output": {
+      "verdict": "ACCEPT",
+      "evidence": "Aggregate checks pass: smoke 4/4, crash recovery true. Total cost 2,131,600 vs reference baseline 2,305,782 (-7.554%), better across bursty, steady, and drift profiles. Code audit found validation ordering, reset, SQLite durability, capacity enforcement, and sorted unique keep sets consistent with the spec; choose() is pure. No concrete contract violations identified.",
+      "fix": "None."
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T08:34:39.111633+00:00",
+    "role": "03-0-Evaluator",
+    "seconds": 95.11,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "c3ac6b190238210f96c139d22f64fd4ad37af86e5be90c608496f4d5b7fab5bc",
+    "receipt_sha256": "97c080dcc06a3292d5b2ac20f23b00e53ea5705ebcc96fdcbfb2b433986bb3c5",
+    "output": {
+      "verdict": "PASS",
+      "evidence": "Aggregate check reports ok=true, smoke=4, crash=true. Service cost 2,131,600 vs baseline 2,305,782 (-7.554%), lower on every variant: bursty 666,375<731,158; steady 735,713<782,845; drift 729,512<791,779. Code inspection found no contract violations: 422 validation precedes 409, tick/unknown-id/idempotent-object handling, stats and reset are correct, and SQLite WAL/FULL commits before responses for crash safety.",
+      "fix": "none"
+    }
+  },
+  {
+    "finished_utc": "2026-12-17T08:34:45.319602+00:00",
+    "role": "04-Conductor",
+    "seconds": 6.21,
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "attempt": 1,
+    "input_sha256": "a6beb216d284102e9ab551a4421d9575a80280a34f4adbaf3b58771e75a29b9b",
+    "receipt_sha256": "e4586e088f935cc6932bdc519f5cd8758a38ba7106117a67b249e270103db0c4",
+    "output": {
+      "stage": 1,
+      "service": "Cachet",
+      "status": "released",
+      "verdicts": {
+        "Verifier": "ACCEPT",
+        "Evaluator": "PASS"
+      },
+      "objective": {
+        "service_cost": 2131600,
+        "reference_cost": 2305782,
+        "improvement_pct": -7.554
+      },
+      "profiles": {
+        "bursty": {
+          "service": 666375,
+          "reference": 731158
+        },
+        "steady": {
+          "service": 735713,
+          "reference": 782845
+        },
+        "drift": {
+          "service": 729512,
+          "reference": 791779
+        }
+      },
+      "checks": {
+        "smoke": "4/4",
+        "crash_recovery": true,
+        "contract_violations": 0
+      },
+      "fixes": "none"
+    }
+  }
+]

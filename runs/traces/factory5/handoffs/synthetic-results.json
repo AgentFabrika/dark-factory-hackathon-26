@@ -1,0 +1,130 @@
+{
+  "score": {
+    "stock": 9,
+    "time": 9,
+    "bound": 11,
+    "checked": 15
+  },
+  "results": [
+    {
+      "name": "valid",
+      "expected": "CLOSE",
+      "stock": "CLOSE",
+      "time": "CLOSE",
+      "bound": "CLOSE",
+      "checked": "CLOSE"
+    },
+    {
+      "name": "delayed old rejection",
+      "expected": "CLOSE",
+      "stock": "CLOSE",
+      "time": "CLOSE",
+      "bound": "CLOSE",
+      "checked": "CLOSE"
+    },
+    {
+      "name": "wrong owner",
+      "expected": "WAIT_VERDICTS",
+      "stock": "WAIT_VERDICTS",
+      "time": "WAIT_VERDICTS",
+      "bound": "WAIT_VERDICTS",
+      "checked": "WAIT_VERDICTS"
+    },
+    {
+      "name": "wrong stage",
+      "expected": "WAIT_VERDICTS",
+      "stock": "WAIT_VERDICTS",
+      "time": "WAIT_VERDICTS",
+      "bound": "WAIT_VERDICTS",
+      "checked": "WAIT_VERDICTS"
+    },
+    {
+      "name": "mismatched revision",
+      "expected": "WAIT_VERDICTS",
+      "stock": "WAIT_VERDICTS",
+      "time": "WAIT_VERDICTS",
+      "bound": "WAIT_VERDICTS",
+      "checked": "WAIT_VERDICTS"
+    },
+    {
+      "name": "duplicate build",
+      "expected": "CLOSE",
+      "stock": "CLOSE",
+      "time": "CLOSE",
+      "bound": "CLOSE",
+      "checked": "CLOSE"
+    },
+    {
+      "name": "failed current build",
+      "expected": "FIX",
+      "stock": "FIX",
+      "time": "FIX",
+      "bound": "FIX",
+      "checked": "FIX"
+    },
+    {
+      "name": "corrected vote",
+      "expected": "CLOSE",
+      "stock": "CLOSE",
+      "time": "CLOSE",
+      "bound": "CLOSE",
+      "checked": "CLOSE"
+    },
+    {
+      "name": "valid recorded closure",
+      "expected": "NEXT_STAGE",
+      "stock": "NEXT_STAGE",
+      "time": "NEXT_STAGE",
+      "bound": "NEXT_STAGE",
+      "checked": "NEXT_STAGE"
+    },
+    {
+      "name": "votes precede build",
+      "expected": "WAIT_VERDICTS",
+      "stock": "CLOSE",
+      "time": "CLOSE",
+      "bound": "WAIT_VERDICTS",
+      "checked": "WAIT_VERDICTS"
+    },
+    {
+      "name": "one vote precedes build",
+      "expected": "WAIT_VERDICTS",
+      "stock": "CLOSE",
+      "time": "CLOSE",
+      "bound": "WAIT_VERDICTS",
+      "checked": "WAIT_VERDICTS"
+    },
+    {
+      "name": "early closure",
+      "expected": "WAIT_VERDICTS",
+      "stock": "NEXT_STAGE",
+      "time": "NEXT_STAGE",
+      "bound": "NEXT_STAGE",
+      "checked": "WAIT_VERDICTS"
+    },
+    {
+      "name": "wrong revision closure",
+      "expected": "CLOSE",
+      "stock": "NEXT_STAGE",
+      "time": "NEXT_STAGE",
+      "bound": "NEXT_STAGE",
+      "checked": "CLOSE"
+    },
+    {
+      "name": "stale closure after new build",
+      "expected": "WAIT_VERDICTS",
+      "stock": "NEXT_STAGE",
+      "time": "NEXT_STAGE",
+      "bound": "NEXT_STAGE",
+      "checked": "WAIT_VERDICTS"
+    },
+    {
+      "name": "closure despite failed evaluation",
+      "expected": "FIX",
+      "stock": "NEXT_STAGE",
+      "time": "NEXT_STAGE",
+      "bound": "NEXT_STAGE",
+      "checked": "FIX"
+    }
+  ]
+}
