@@ -70,5 +70,41 @@
       "commitment": "50ed7d8cfeca40b5f2726706f7e71250ac894185250a0460cc626b73c241081b",
       "problem": null
     }
-  ]
+  ],
+  "operator_probes": {
+    "stage": 1,
+    "service_sha256": "59e175ae93c14ab00acdf8432717bd1190d92d41694354ac04b1fd5f27e8a509",
+    "completed": [
+      "rotation and refusal replay",
+      "50 concurrent retries and plan isolation",
+      "transfer and refusal replay"
+    ],
+    "at": "2026-12-17T11:22:45.077541+00:00"
+  },
+  "decision": {
+    "sha": "8305ffd6f5beb190c103697ddfbf65d668a2ac4e",
+    "samples": {
+      "complete": true,
+      "passed": 8,
+      "total": 8
+    },
+    "score": {
+      "complete": true,
+      "days": 90,
+      "candidate": [
+        40925170
+      ],
+      "independent": [
+        63930983
+      ],
+      "switch": [
+        63930983
+      ],
+      "peak_ms": 31.99,
+      "eligible": true
+    },
+    "action": "FIX:8305ffd6f5beb190c103697ddfbf65d668a2ac4e",
+    "verification": "REJECT",
+    "evaluation": "PASS"
+  }
 }

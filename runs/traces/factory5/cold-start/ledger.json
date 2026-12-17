@@ -141,5 +141,73 @@
       "revision": 2,
       "integration": "operator assisted"
     }
+  },
+  {
+    "at": "2026-12-17T11:22:38.438492+00:00",
+    "stage": 1,
+    "role": "Verifier",
+    "verb": "REJECT",
+    "sha": "8305ffd6f5beb190c103697ddfbf65d668a2ac4e",
+    "evidence": {
+      "verdict": "REJECT",
+      "reason": "`dispatch` never calls `_auth_check_id`, so path ids are not validated against the §3 id regex. A malformed id such as `POST /advisories/bad!/exploited` reaches the existence check and returns `404 not_found` instead of `422 validation_failed`; the same applies to scan, change, and GET routes. This violates §3/§4 path-id validation before body and state checks.",
+      "repair": "Call `_auth_check_id(key)` after `_auth_allowed(op, role)` and before the existence checks and body validation, or validate each route key against `ident` at that stage."
+    }
+  },
+  {
+    "at": "2026-12-17T11:22:38.439083+00:00",
+    "stage": 1,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "8305ffd6f5beb190c103697ddfbf65d668a2ac4e",
+    "evidence": {
+      "verdict": "PASS",
+      "reason": "Complete 90-day evidence, eligible, all audits met, peak 31.99 ms under 1000 ms, exact independent/switch parity (63930983), and candidate loss 40925170 <= reference 63930983 on every workload."
+    }
+  },
+  {
+    "at": "2026-12-17T11:22:56.507949+00:00",
+    "stage": 1,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "3aa0f85da4c57786cd872357045aa140ed0dff05",
+    "evidence": {
+      "revision": 3,
+      "integration": "operator assisted"
+    }
+  },
+  {
+    "at": "2026-12-17T11:24:11.020497+00:00",
+    "stage": 1,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "3aa0f85da4c57786cd872357045aa140ed0dff05",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "All 8/8 isolated checks are reported complete and passed, with no failed check. The excerpt matches the stated order, memoizes original success/refusal across replay, checks stale_time before apply, and stores refusals without advancing state. No concrete spec violation is evident. Review is limited to the supplied summary and excerpt; omitted helpers, restore/persistence internals, concurrency, and the full suite could not be verified.",
+      "repair": "None."
+    }
+  },
+  {
+    "at": "2026-12-17T11:24:11.021116+00:00",
+    "stage": 1,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "3aa0f85da4c57786cd872357045aa140ed0dff05",
+    "evidence": {
+      "verdict": "PASS",
+      "reason": "Candidate loss 40925170 is below independent/reference 63930983 on the sole workload, with exact external/switch parity, peak 29.62 ms under 1000 ms, 90 complete days, eligible true, and all required audits satisfied."
+    }
+  },
+  {
+    "at": "2026-12-17T11:24:11.021799+00:00",
+    "stage": 1,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "3aa0f85da4c57786cd872357045aa140ed0dff05",
+    "evidence": {
+      "outcome": "passed",
+      "integration": "operator assisted"
+    }
   }
 ]

@@ -230,5 +230,46 @@
       "verdict": "PASS",
       "reason": "Complete 90-day evidence, eligible, all audits met, peak 31.99 ms under 1000 ms, exact independent/switch parity (63930983), and candidate loss 40925170 <= reference 63930983 on every workload."
     }
+  },
+  {
+    "at": "2026-12-17T11:22:38.437877+00:00",
+    "task": "verdict1-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 244.4,
+    "attempt": 2,
+    "input_sha256": "2a45b7d72818359b9ca351983562f32dc614e8ceb914e73f5ca464dd031b5784",
+    "receipt_sha256": "3be54e8e1c9c2d3116e91fc9fc504718c63530ec15a9e2883ff4c5b2dda79296",
+    "response": {
+      "verdict": "REJECT",
+      "reason": "`dispatch` never calls `_auth_check_id`, so path ids are not validated against the §3 id regex. A malformed id such as `POST /advisories/bad!/exploited` reaches the existence check and returns `404 not_found` instead of `422 validation_failed`; the same applies to scan, change, and GET routes. This violates §3/§4 path-id validation before body and state checks.",
+      "repair": "Call `_auth_check_id(key)` after `_auth_allowed(op, role)` and before the existence checks and body validation, or validate each route key against `ident` at that stage."
+    }
+  },
+  {
+    "at": "2026-12-17T11:23:19.808681+00:00",
+    "task": "verdict2-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 4.49,
+    "attempt": 1,
+    "input_sha256": "8ec55b71775f88c314544807912e755fb6c0a357a298eb93d81c525f77475e86",
+    "receipt_sha256": "9ef48033da198db3a09a5d6393893da669e5e436975a45faf0879522583144a0",
+    "response": {
+      "verdict": "PASS",
+      "reason": "Candidate loss 40925170 is below independent/reference 63930983 on the sole workload, with exact external/switch parity, peak 29.62 ms under 1000 ms, 90 complete days, eligible true, and all required audits satisfied."
+    }
+  },
+  {
+    "at": "2026-12-17T11:24:11.019978+00:00",
+    "task": "verdict2-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 64.5,
+    "attempt": 1,
+    "input_sha256": "80278ccbebf1548c82cba9660de06bfdb7cf650646c1c35be33a49ed577337d7",
+    "receipt_sha256": "b124ffb4ea67c6e7759b98f58944719fcdc6b6f5872bd216d5c5e415f37f4c2a",
+    "response": {
+      "verdict": "ACCEPT",
+      "reason": "All 8/8 isolated checks are reported complete and passed, with no failed check. The excerpt matches the stated order, memoizes original success/refusal across replay, checks stale_time before apply, and stores refusals without advancing state. No concrete spec violation is evident. Review is limited to the supplied summary and excerpt; omitted helpers, restore/persistence internals, concurrency, and the full suite could not be verified.",
+      "repair": "None."
+    }
   }
 ]

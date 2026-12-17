@@ -787,6 +787,7 @@ def dispatch(method, path, q, headers, b):
     role, team = _auth_identity(headers)
     kind, op, key = _auth_route(m, path)
     _auth_allowed(op, role)
+    _auth_check_id(key)
     if op in ('scans','changes','deployment') and key not in s['deps']:
         fail(404,'not_found')
     if op in ('exploited','advisory') and key not in s['adv']:
