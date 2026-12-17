@@ -24,8 +24,12 @@ Run from the repository root. `<WORKSPACE>` is the folder that will hold `band-w
 2. **Never run `git` inside `<RESULT>` while seats run, or before inspecting it.** A seat can plant `core.fsmonitor` or hooks that would run unconfined as you. Inspect a `git clone` of it instead, and run the harness on a clone in isolated mode only.
 3. **A fresh `<WORKSPACE>` per run.** No reuse; `setup.sh` refuses a workspace that already holds seat state.
 4. **Pull Docker images before the run,** outside the sandbox (Docker's credential store needs the keychain, which seats cannot reach).
-5. **Docker is off for seats by default.** A run on a spec whose checks build an image needs `FACTORY5_DOCKER=1`; otherwise no seat checks the image build, as happened in the Cachet run. For an Exposure rehearsal that needs the harness's isolated mode, run setup as `FACTORY5_DOCKER=1 sh factory5/setup.sh ...` **and** restrict Docker Desktop → Settings → Resources → File sharing to `<KICKOFF>/challenges/<track>` only (the corpus the harness mounts read-only; `docker build` needs no sharing), then Apply & restart. Never share `band-work` or the whole kickoff folder: a seat's container could read every seat's private folder and write `<KICKOFF>/.venv`, which you later run unconfined. Canary: `mkdir ~/f5-canary && docker run --rm -v ~/f5-canary:/c alpine true` must fail. Never test by mounting your home folder.
-   **Adjust before Exposure:** file sharing is currently set to `band-work` and `starfield-buildathon-2026`. Replace both with `<KICKOFF>/challenges/<track>` before any run with `FACTORY5_DOCKER=1`.
+5. **Docker is off for seats by default.** A run on a spec whose checks build an image needs `FACTORY5_DOCKER=1` at setup; otherwise no seat checks the image build, as happened in the Cachet run. The harness's isolated mode mounts two folders: the whole kickoff checkout (read-only) and the output folder of the check. A seat's own container could mount a shared folder writable, so give each run its own copy:
+   - Before setup: `mkdir -p <WORKSPACE>/band-work/checks && cp -Rc <KICKOFF> <WORKSPACE>/starfield-buildathon-2026`. `setup.sh <WORKSPACE>` uses that copy by default. Point `{SPEC_DIR}` and `{CHECKS}` at it.
+   - Docker Desktop → Settings → Resources → File sharing: only `<WORKSPACE>/starfield-buildathon-2026` and `<WORKSPACE>/band-work/checks`, then Apply & restart. Never share `band-work` itself: a container could read every seat's private folder.
+   - After setup, mounting `<WORKSPACE>/band-work/private` with `docker run -v` must fail.
+   - Run the final check yourself with the original `<KICKOFF>`, never with the copy: a seat could have changed it.
+   - Build the runner image once before the run: `docker build -t df-harness-runner -f <KICKOFF>/harness/Dockerfile <KICKOFF>/harness`.
 
 ## Seats run in a sandbox
 
@@ -55,7 +59,7 @@ Record each fact as seen or not seen (issues: #7 live smoke test, #10 read acces
 - [ ] Does Band's spawn environment work with the clean-env launcher? The seat finds `band` (fixed `PATH`, `HOME`) and Band's `JAM_*` variables reach it. (#7)
 - [ ] Is the question tool denied? No seat shows a question to the human. (#7)
 - [ ] Did any seat hit a Band permission prompt (for example files outside the workspace)? Grant that one only if so. (#7)
-- [ ] Does the harness run from a seat with `<KICKOFF>` read-only (no writes into the checkout), and does its isolated mode work with `FACTORY5_DOCKER=1` and file sharing limited to `<KICKOFF>/challenges/<track>`? (#7)
+- [ ] Does the harness run from a seat with `<KICKOFF>` read-only (no writes into the checkout), and does its isolated mode work with `FACTORY5_DOCKER=1` and file sharing limited as in hygiene item 5? (#7)
 - [ ] Forced stall (rehearsal only; never in the submitted run): after the Optimizer's `CONTRACT`, kill the Optimizer. Does the stage still close without a human (`NUDGED` then `CLOSE` in the room)? (#12)
 - [ ] Do mentions work in both directions? Download the room as `room.json` into a copy of the result repo and run `<KICKOFF>/.venv/bin/python -m harness check <RESULT-COPY> --track exposure`; it reports whether two seats exchanged `@handle` messages both ways. (#7)
 - [ ] Does the Conductor's long turn survive, or is it compacted? Check whether it still reads the ledger and resumes after a compaction notice in its log. (#12)
