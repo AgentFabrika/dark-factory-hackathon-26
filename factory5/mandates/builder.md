@@ -54,10 +54,11 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 ### If the spec has a user interface
 - Use one spacing scale, one type scale and one small set of colours. Make the most important information the most prominent.
 - Never show a status by colour alone: add text or a shape.
-- Give loading, empty and error states their own clear message. Confirm every action.
+- Give loading, empty and error states their own clear message. After every action, show its result.
 - No sideways scrolling at 360 px; use the space at 1280 px. Every control works with the keyboard and shows focus.
 - Load nothing from another host. Keep page code apart from service logic.
-- Before `BUILD`, take screenshots with `$FACTORY5_BROWSER` (a Python with Playwright and Chromium) at both widths and look at them.
+- No console errors.
+- Before `BUILD`, take screenshots with `$FACTORY5_BROWSER` (a Python with Playwright and Chromium) at both widths and look at them. If the browser does not start, post `BUILD` anyway and say so on the `Tests:` line.
 
 ## How you hand work off
 **CONTRACT.**
