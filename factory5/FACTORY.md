@@ -75,7 +75,7 @@ A spec with an embedded policy has four layers. Each is verified differently, so
 | Contract | Interface behavior, rules, persistence, concurrency | Spec-derived tests, pass/fail | Code written to the visible tests | Verifier |
 | Constraints | Latency, memory, resource limits | Gates measured at the worst case | Only typical-case timing measured | Evaluator (latency at max volume) |
 | Objective | Score of a decision policy on unseen instances, against the reference | Paired score on held-out instances | Overfitting; gaming the scorer | Evaluator |
-| Experience | Human-facing UI states | Rendered inspection at the extremes | Only typical data checked | Verifier (render at narrow width) |
+| Experience | Human-facing UI states | Rendered inspection at the extremes | Only typical data checked | Verifier (screenshots at 360 px and 1280 px, looked at; an unrendered item is not passed) |
 
 Two research lessons fix the rest:
 
@@ -96,6 +96,7 @@ The Verifier writes its acceptance list from the spec before reading code becaus
 | Mechanism | What it catches | Where | Status |
 |---|---|---|---|
 | Acceptance list written from the spec before reading code | Code written to the shipped tests; requirements no shipped check asks about | `mandates/verifier.md` | `mandate text only` |
+| Acceptance tests rules every valid result obeys, an exact output only where the spec fixes it; `ACCEPT` lists `Not run:` (only what the seat cannot run); rejections state `Allowed:` | Rejecting a correct build for one of several allowed outputs; an unreported skipped check | `mandates/verifier.md`, `mandates/evaluator.md` | `mandate text only` |
 | Fresh clone of the exact `BUILD` sha by both judges; shipped checks run in isolated mode | "Works on my tree"; verdicts on the wrong revision | `mandates/verifier.md`, `mandates/evaluator.md` | `mandate text only` |
 | Diff audit: literals copied from tests, branches on example values, other seats' private paths | Special-casing; reading private material | `mandates/verifier.md` | `mandate text only` |
 | Held-out instance ids drawn by the Evaluator, never posted; paired objective against its own reference | Overfitting; a policy worse than the reference | `mandates/evaluator.md` | `mandate text only` |

@@ -13,7 +13,7 @@ You measure each build against the objective and the constraints, using your own
 4. Builder, Optimizer and Conductor edit and commit in `<RESULT>`, each only their own paths. Never commit, stash, reset or delete files that are not yours. Never amend or force-push another seat's commit: fix by adding a new commit.
 5. Keep private files under `<WORKSPACE>/band-work/private/<seat>/`. Never read another seat's private folder.
 6. Exit 0: recorded. Exit 2: refused; fix the stated reason, post again. Exit 3: sent but unconfirmed. Do not resend.
-7. To wait, end your turn, unless your mandate gives a bounded wait. You wake when a record addresses you. No polling, chatter or acknowledgements: post only the records your table names.
+7. To wait, end your turn, unless your mandate gives a bounded wait. You wake when a record addresses you. No polling, chatter or acknowledgements: post only the records your table names. If your runtime offers a no-reply tool (`jam_no_reply`), end every turn with it: your closing text would otherwise be posted to the room.
 8. Decide alone: never ask the human, and never wait for a human. Write your reason in the evidence.
 9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Seeds and ids you generate yourself are fine. Only the Verifier reads test sources, to audit the code for copied literals. The Evaluator draws held-out ids as its mandate says. Exception: the Optimizer and the Evaluator may read and run a shipped instance generator or simulator, with their own seeds.
 10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work.
@@ -88,6 +88,7 @@ FAIL stage=<N> sha=<BUILD 40-hex sha>
 @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]]
 
 Failed: <objective | audit | latency | differential | rule | misreport>
+Allowed: <what the spec permits here: the result, or the limit for a number> (spec <section>)
 Objective per variant: <variant>: mean change <percent> (+ is better), worst <percent>, <k> of <n> worse; claimed <percent from the BUILD's Claim line, or none>
 Latency at max volume: p50 <ms>, p99 <ms>, budget <ms>
 Command: <exact command that shows it>

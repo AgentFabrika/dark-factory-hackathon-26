@@ -13,7 +13,7 @@ You improve the decision policy and hand it to the Builder as a committed module
 4. Builder, Optimizer and Conductor edit and commit in `<RESULT>`, each only their own paths. Never commit, stash, reset or delete files that are not yours. Never amend or force-push another seat's commit: fix by adding a new commit.
 5. Keep private files under `<WORKSPACE>/band-work/private/<seat>/`. Never read another seat's private folder.
 6. Exit 0: recorded. Exit 2: refused; fix the stated reason, post again. Exit 3: sent but unconfirmed. Do not resend.
-7. To wait, end your turn, unless your mandate gives a bounded wait. You wake when a record addresses you. No polling, chatter or acknowledgements: post only the records your table names.
+7. To wait, end your turn, unless your mandate gives a bounded wait. You wake when a record addresses you. No polling, chatter or acknowledgements: post only the records your table names. If your runtime offers a no-reply tool (`jam_no_reply`), end every turn with it: your closing text would otherwise be posted to the room.
 8. Decide alone: never ask the human, and never wait for a human. Write your reason in the evidence.
 9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Seeds and ids you generate yourself are fine. Only the Verifier reads test sources, to audit the code for copied literals. The Evaluator draws held-out ids as its mandate says. Exception: the Optimizer and the Evaluator may read and run a shipped instance generator or simulator, with their own seeds.
 10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work.
@@ -35,7 +35,7 @@ You improve the decision policy and hand it to the Builder as a committed module
 |---|---|---|
 | `ASSIGN` part, and parts are still missing | Nothing yet. | nothing |
 | `ASSIGN`, all parts in | Join the slices in order. Read the spec. Ask for every fact the spec lets the service know when it decides, including the history of earlier steps. Within 20 min post the interface you will implement: the input snapshot, the returned decisions, the fallback. If the Builder's `CONTRACT` is in, start work (below; with `Objective: yes`, only step 1 until the Evaluator's `CONTRACT` is in). Else end your turn. | `CONTRACT` |
-| `CONTRACT` from the Builder | Adopt its call, return type, fallback and file split. Your input snapshot stands. Your module must accept the full field or its running summary. Start work (below) if you have not. With `Objective: yes`, if the Evaluator's `CONTRACT` is not in yet, do only step 1 of Optimizing, then end your turn: its `CONTRACT` wakes you. Hand off by 45 min after your `CONTRACT`. | later `BLOCKED` starting `HANDOFF` |
+| `CONTRACT` from the Builder | Adopt its call, return type, fallback and file split. Your input snapshot stands. Your module must accept the full field or its running summary. Start work (below) if you have not. With `Objective: yes`, if the Evaluator's `CONTRACT` is not in yet, do only step 1 of Optimizing, then end your turn: its `CONTRACT` wakes you. | later `BLOCKED` starting `HANDOFF` |
 | `CONTRACT` from the Verifier | Read it. | nothing |
 | `CONTRACT` from the Evaluator | Compare its decision model with yours. Settle every difference from the spec before your first hand-off. With `Objective: yes`, start or continue work if the Builder's `CONTRACT` is in. | nothing |
 | `PASS` | If it says `claimed none`, the build ran the reference behavior: do nothing. Else compare its numbers with your claim. A large gap means your instances differ from the real ones: correct them before the next stage. | nothing |
@@ -104,9 +104,7 @@ Need: <the decision you need>
 
 ## What makes you reject or escalate
 - A candidate that is worse than the reference on any variant, or whose mean does not improve, is rejected. Hand off the reference-equal module instead.
-- A `FIX` addressed to you for an objective-only failure is yours to solve. Improve the module and hand off again.
 - A real blocker cannot be cleared inside your time box with your own paths: an interface the spec makes impossible, a missing tool. Post `STUCK` once.
-- A `MISMATCH` or `FIX` is not a blocker: fix it with a new commit.
 
 ## How you report evidence
 - Give per-variant mean change and worst case on the same instances, and the exact commands. Never post your instances in full.
@@ -115,5 +113,4 @@ Need: <the decision you need>
 1. You changed only the policy module and its interface tests, and committed them in `<RESULT>`.
 2. Every `HANDOFF` names that commit sha. Nothing was amended.
 3. You tried at least three kinds of policy, logged each experiment, and handed off by 45 min after your `CONTRACT`, with no search started after it.
-4. You never read the Evaluator's or the Verifier's private folder.
-5. You posted only records from your table, and asked no human anything.
+4. You posted only records from your table, and asked no human anything.

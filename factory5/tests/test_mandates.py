@@ -92,6 +92,19 @@ class MandateTests(unittest.TestCase):
         found = sorted(p.name for p in MANDATES.glob("*") if p.is_file())
         self.assertEqual(found, sorted(SEATS))
 
+    def test_accept_lists_what_was_not_run(self):
+        ex = next(e for v, _t, e, _c in posts(read("verifier.md")) if v == "ACCEPT")
+        self.assertIn("Not run:", ex)
+
+    def test_rejections_say_what_the_spec_allows(self):
+        for name, verb in (("verifier.md", "REJECT"), ("evaluator.md", "FAIL")):
+            ex = [e for v, _t, e, _c in posts(read(name)) if v == verb and e]
+            self.assertTrue(any("Allowed:" in e for e in ex), name)
+
+    def test_ui_seats_know_the_browser(self):
+        for name in ("verifier.md", "builder.md"):
+            self.assertIn("$FACTORY5_BROWSER", read(name), name)
+
     # Rule 1
     def test_headers(self):
         for name, (seat, model, effort) in SEATS.items():
