@@ -149,7 +149,7 @@
 
 - **Evidence** rates the reason, not the idea. *Strong:* measured or reproduced in our run. *Medium:* seen in our run, but the fix rests on outside work or judgement. *Weak:* not seen in our run.
 - **Backup** gives the fallback and the sign that we need it.
-- Irem approved the plan on 17 December 2026. *Deferred* decisions are not built.
+- The owner approved the plan on 17 December 2026. *Deferred* decisions are not built.
 
 Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and ADR-017.
 
@@ -349,7 +349,7 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
 - **Evidence:** Weak
 - **Seen:** The Verifier already reran the stage 1 checks in stage 2 without being told.
 - **Cause:** None: there is no fault to fix.
-- **Reference:** The repair loop in Irem's Freya project kept a change only if nothing that passed then failed [F15].
+- **Reference:** The repair loop in an earlier project kept a change only if nothing that passed then failed [F15].
 - **Decision:** No change now.
 - **Backup:** If a later stage breaks an earlier requirement, or the same fault returns elsewhere, make it a rule.
 
@@ -367,7 +367,7 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
 
 - **Status:** Accepted
 - **Evidence:** Medium
-- **Context:** Irem's Freya project tagged each failure with one of 15 causes [F15]. Failures here already go to the seat that owns the fix, and Cachet had no rejections. In the Freya logs, a rule repaired in the prompt kept failing, and a similar one repaired in code passed, so the layer of the fix seemed to matter more than the tag. Freya has no run without tags to compare with.
+- **Context:** An earlier project tagged each failure with one of 15 causes [F15]. Failures here already go to the seat that owns the fix, and Cachet had no rejections. In that project's logs, a rule repaired in the prompt kept failing, and a similar one repaired in code passed, so the layer of the fix seemed to matter more than the tag. That project has no run without tags to compare with.
 - **Decision:** Do not tag failures. Group lost value by cause inside the optimization loop instead (ADR-015).
 - **Backup:** If a rehearsal sends two or more failures to the wrong seat, add one tag for that case.
 

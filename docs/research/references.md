@@ -143,4 +143,4 @@ Used by `docs/superpowers/specs/2026-12-17-mandate-format.md`. Searched 2026-12-
 | F12 | WCAG 2.2, criteria 1.4.1 and 1.4.10 | https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html · https://www.w3.org/WAI/WCAG22/Understanding/reflow.html · V | Colour is not the only signal. Content reflows at 320 CSS pixels, with an exception for data tables. |
 | F13 | Context Rot, Chroma, 2025 | https://www.trychroma.com/research/context-rot · S | Models do worse on full prompts than on focused ones. |
 | F14 | Structured Feedback Improves Repair, Ray and Goyal, arXiv 2607.14167, 2026 | https://arxiv.org/abs/2607.14167 · V (abstract) | Valid alternatives in the feedback: +42 and +44 points on 50 TextWorld games, small models. |
-| F15 | Irem's Freya repository, `agent-that-builds-agents` | `builder/skills/test-and-repair/SKILL.md`, `submission/*/repairs.md` · V | 15 cause tags. Keep a change only if nothing that passed now fails. |
+| F15 | An earlier project's repository | `builder/skills/test-and-repair/SKILL.md`, `submission/*/repairs.md` · V | 15 cause tags. Keep a change only if nothing that passed now fails. |
