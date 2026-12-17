@@ -4,7 +4,7 @@ Four coding agents work together in BAND to build and test a service in four sta
 
 [Hackathon](https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon) · [Participant guide](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md) · [Stage 1 specification](experiments/lab/stage-1.md)
 
-[Factory5 logs and measurements](runs/traces/factory5/) · Cachet, the fresh Exposure attempt and the shared-build review
+[Factory5 logs and measurements](runs/traces/factory5/) · [Assisted Exposure through stage 4](runs/traces/factory5/cold-start/) · [Cachet evidence](runs/traces/factory5/cachet/)
 
 ## Follow a real build
 

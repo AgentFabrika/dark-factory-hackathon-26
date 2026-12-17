@@ -2,7 +2,7 @@
 
 This local Factory5 attempt started without another Exposure implementation. The operator is the coordinating assistant outside the five model roles. The project owner asked for the fresh run, continuation through stage 4 and publication of the failures. After the original builder failed, the operator changed the work split and contributed application code. Treat subsequent builds as **assisted**. The [shared-code review](../exposure/decisions.json) belongs to another experiment.
 
-[Stage ledger](ledger.json) · [Initial role outputs](initial-turns.json) · [Original contracts](initial-ledger.json)
+[Final comparison](../../../../experiments/bench/reports/Factory5-Exposure.md) · [Stage ledger](ledger.json) · [Initial role outputs](initial-turns.json) · [Original contracts](initial-ledger.json)
 
 ## Run record
 
@@ -16,7 +16,7 @@ Each row records one submission. Loss sums the 90-day runs listed in its receipt
 | 2 | [73770dda](stage-2/73770dda.json) | 20/20 | 30,701,617 | 54,759,041 | 54,759,041 | ACCEPT / PASS | passed |
 | 3 | [2c651b53](stage-3/2c651b53.json) | 26/26 | — | — | — | ACCEPT / FAIL | FIX |
 | 3 | [9724c9f9](stage-3/9724c9f9.json) | 26/26 | 556,032,460 | 734,956,942 | 734,956,942 | ACCEPT / PASS | passed |
-| 4 | [ee72b84c](stage-4/ee72b84c.json) | 32/32 | — | — | — | — | pending |
+| 4 | [ee72b84c](stage-4/ee72b84c.json) | 32/32 | 777,996,979 | 983,107,752 | 983,107,752 | ACCEPT / PASS | passed |
 
 - Stage 1 · [model turns](stage-1/turns.json) · [relay events](stage-1/relay.json) · [latest submission](stage-1/source/) · [external reference](stage-1/reference.py)
 - Stage 2 · [model turns](stage-2/turns.json) · [relay events](stage-2/relay.json) · [latest submission](stage-2/source/) · [external reference](stage-2/reference.py)
@@ -36,7 +36,7 @@ Each row records one submission. Loss sums the 90-day runs listed in its receipt
 
 The full-source reviewer exhausted its output budget once, then returned a rejection on retry. For the repair, the verifier saw isolated counts and an excerpt of dispatch and storage. Later reviews also use stage-specific excerpts. Reviews are limited to the supplied evidence. The operator executed checks and recorded the correction directly. There was no separate BAND repair message.
 
-The operator supplied the stage 1 external reference. The optimizer supplied the switch and candidate logic. Both references use the same service. Timings and hashes belong to the individual builds. The score is a single workload. Read the ledger for the actual verdicts.
+The [rejected source](https://github.com/atacolak/dark-factory/tree/da6811d/runs/traces/factory5/cold-start/stage-1/source) is preserved in the archive history. The operator supplied the stage 1 external reference. The optimizer supplied the switch and candidate logic. Both references use the same service. Timings and hashes belong to the individual builds. The score is a single workload. Read the ledger for the actual verdicts.
 
 [Latest stage 1 source](stage-1/source/) · [First five contracts and assignments](initial-ledger.json)
 
@@ -52,7 +52,7 @@ The [conductor](stage-2/turns.json) proposed passing the whole fleet to the plan
 
 The operator supplied the shared selector, dependency checks, slot accounting, history replay, migration floor and the rule for breaking ties between feasible bundles. The builder supplied graph traversal for the top-level packages. The evaluator implemented the [reference walk](stage-3/reference.py). Both planning paths rely on the selector for legality. The [role outputs](stage-3/turns.json) give the scope of review.
 
-The first [candidate](stage-3/2c651b53.json) passed 26 checks. Its optimizer counted equal version text across unrelated packages when estimating reuse. It multiplied the exposure's weight by a factor based on those matches, other exposures on the same deployment and urgency. The selector still charged slots by the actual package. This discrepancy affects ranking. It does not prove the cause of any particular loss difference.
+The first [candidate](stage-3/2c651b53.json) ([original source](https://github.com/atacolak/dark-factory/tree/c4c7042/runs/traces/factory5/cold-start/stage-3/source)) passed 26 checks. Its optimizer counted equal version text across unrelated packages when estimating reuse. It multiplied the exposure's weight by a factor based on those matches, other exposures on the same deployment and urgency. The selector still charged slots by the actual package. This discrepancy affects ranking. It does not prove the cause of any particular loss difference.
 
 The separate dense plan took 1.023 seconds. The operator stopped the first measurement launch before a complete quarter or evaluation and restarted the same revision with this maximum included in the decision. The repeated BUILD line in the relay extract is a resume. The ledger contains one submission. From stage 3 onward the evaluation packet includes this additional latency check.
 
@@ -70,6 +70,8 @@ The [first stage 4 receipt](stage-4/ee72b84c.json) includes the transfer between
 
 ## Reading later records
 
+The four turn files contain 17 task excerpts under `operator_instruction_lines`. Each contains the exact selected lines from the initial task input. The full request digests cover additional context such as the specification, interface and generation preamble. Repeated specification text and source attachments are omitted.
+
 The log retains the revision that each role evaluated. A BUILD entry in the assisted portion means the relay submitted an integrated revision on the builder’s channel. For these passed stages the relay requires matching approvals and complete measurements. Message timestamps can differ from model completion times. A request digest identifies the original input without exposing it. Checks, test cases and simulator inputs stay outside author prompts.
 
 ## What the files prove
@@ -83,4 +85,4 @@ Run `python3 -B verify.py` at the repository root. It checks the archived model 
 
 ## Additional operator checks
 
-The receipts label these separately. One probe rotates the feed token and retries a success and a refusal. Another sends 50 simultaneous requests for the same plan. A third exports, resets and imports before replaying the saved responses. The volume exercise uses two CPUs and 3 GiB, 20 teams, 300 deployments with 30 packages each, 100 packages, 3,000 releases, 600 advisories, and days 0–179. It creates 54,000 open exposures and requests 1,000 upgrades. Its 3,903 requests are sequential. This covers one dense configuration and excludes simultaneous peak traffic. The recorded p50, p99 and maximum are seconds. The model votes were based on their own review packets.
+The receipts label these separately. One probe rotates the feed token and retries a success and a refusal. Another sends 50 simultaneous requests for the same plan. A third exports, resets and imports before replaying the saved responses. The volume exercise uses two CPUs and 3 GiB, 20 teams, 300 deployments with 30 packages each, 100 packages, 3,000 releases, 600 advisories, and days 0–179. It creates 54,000 open exposures and requests 1,000 upgrades. Its 3,903 requests are sequential. This covers one dense configuration and excludes simultaneous peak traffic. The recorded p50, p99 and maximum are seconds. The separate volume probe first entered the evaluator packet at stage 3. The other probes entered the verifier packet at stage 4.

@@ -475,36 +475,48 @@ def factory5():
         evidence = read(f"cold-start/stage-{n}/{rev[:8]}.json")
         need(evidence["revision"] == rev and n == len(closed) + 1, "Cold start order")
         votes = [(r["role"], r["verb"]) for r in ledger[:pos] if r["sha"] == rev and r["stage"] == n]
-        if event["evidence"].get("outcome") == "passed":
-            need(votes == [("Builder", "BUILD"), ("Verifier", "ACCEPT"), ("Evaluator", "PASS")],
-                 f"Cold start {n} approvals")
-            check_report(evidence["isolated"], n, rev, "exposure")
-            trials = evidence["quarters"]
-            profiles = ({"standard"} if n < 3 else
-                        {"standard", "shared" if n == 3 else "interrupted", "staggered"})
-            need(len(trials) == 3 * len(profiles) and len({r["commitment"] for r in trials}) == 1
-                 and {(r["profile"], r["arm"]) for r in trials} ==
-                 {(p, arm) for p in profiles for arm in ("service", "external", "switch")},
-                 f"Cold start {n} pairing")
-            need(all(r["ok"] and r["audit"] and r["days"] == 90 and r["peak"] <= 1
-                                for r in trials), f"Cold start {n} audits")
-            service = next(x["sha"] for x in trials if x["arm"] == "service")
-            need(evidence["operator_probes"]["service_sha256"] == service, "Probe runtime")
-            volume = evidence["volume"]
-            need(volume["service_sha256"] == service and volume["within_limit"] and volume["peak_s"] < 1
-                 and volume["exposures"] == 54000 and volume["upgrades"] == 1000, "Volume probe")
-            if n >= 2:
-                transfer = evidence["transfer"]
-                prior = read(f"cold-start/stage-{n-1}/{closed[-1][:8]}.json")
-                previous = next(x["sha"] for x in prior["quarters"] if x["arm"] == "service")
-                need(transfer["passed"] and transfer["from_sha256"] == previous
-                     and transfer["to_sha256"] == service, f"Stage {n-1} to {n} transfer")
-            for name in (["dependencies"] if n == 3 else ["dependencies", "revisions"] if n == 4 else []):
-                need(evidence[name]["passed"] and evidence[name]["service_sha256"] == service, name)
-            for profile in profiles:
-                costs = {r["arm"]: r["loss"] for r in trials if r["profile"] == profile}
-                need(costs["service"] <= costs["external"] == costs["switch"], f"Cold start {n} {profile}")
+        need(event["evidence"].get("outcome") == "passed", f"Stage {n} closure")
+        decision = evidence["decision"]
+        need(decision["sha"] == rev and decision["action"] == "CLOSE:" + rev
+             and decision["score"]["eligible"] and decision["score"]["complete"]
+             and decision["verification"] == "ACCEPT" and decision["evaluation"] == "PASS",
+             f"Stage {n} decision")
+        need(votes == [("Builder", "BUILD"), ("Verifier", "ACCEPT"), ("Evaluator", "PASS")],
+             f"Cold start {n} approvals")
+        check_report(evidence["isolated"], n, rev, "exposure")
+        trials = evidence["quarters"]
+        profiles = ({"standard"} if n < 3 else
+                    {"standard", "shared" if n == 3 else "interrupted", "staggered"})
+        need(len(trials) == 3 * len(profiles) and len({r["commitment"] for r in trials}) == 1
+             and {(r["profile"], r["arm"]) for r in trials} ==
+             {(p, arm) for p in profiles for arm in ("service", "external", "switch")},
+             f"Cold start {n} pairing")
+        need(all(r["ok"] and r["audit"] and r["days"] == 90 and r["peak"] <= 1
+                            for r in trials), f"Cold start {n} audits")
+        service = next(x["sha"] for x in trials if x["arm"] == "service")
+        need(evidence["operator_probes"]["service_sha256"] == service, "Probe runtime")
+        volume = evidence["volume"]
+        need(volume["service_sha256"] == service and volume["within_limit"] and volume["peak_s"] < 1
+             and volume["exposures"] == 54000 and volume["upgrades"] == 1000, "Volume probe")
+        if n >= 2:
+            transfer = evidence["transfer"]
+            prior = read(f"cold-start/stage-{n-1}/{closed[-1][:8]}.json")
+            previous = next(x["sha"] for x in prior["quarters"] if x["arm"] == "service")
+            need(transfer["passed"] and transfer["from_sha256"] == previous
+                 and transfer["to_sha256"] == service, f"Stage {n-1} to {n} transfer")
+        for name in (["dependencies"] if n == 3 else ["dependencies", "revisions"] if n == 4 else []):
+            need(evidence[name]["passed"] and evidence[name]["service_sha256"] == service, name)
+        for arm, label in (("service", "candidate"), ("external", "independent"), ("switch", "switch")):
+            need([r["loss"] for r in trials if r["arm"] == arm] == decision["score"][label],
+                 f"Stage {n} reported {arm} loss")
+        for profile in profiles:
+            costs = {r["arm"]: r["loss"] for r in trials if r["profile"] == profile}
+            need(costs["service"] <= costs["external"] == costs["switch"], f"Cold start {n} {profile}")
         closed.append(rev)
+    need(len(closed) == 4 and len(latest) == 4 and all(
+        latest[n] == closed[n-1] for n in range(1, 5)), "Four terminal revisions")
+    need((base / "cold-start/stage-3/source/planner.py").read_bytes() ==
+         (base / "cold-start/stage-4/source/planner.py").read_bytes(), "Stage 4 reuse")
     print(f"Factory5: {len(episodes)} Cachet episodes, {len(pairs)} Exposure replays, "
           f"{len(closed)} assisted stage closures")
 

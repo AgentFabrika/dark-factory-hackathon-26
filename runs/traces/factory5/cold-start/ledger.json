@@ -579,5 +579,40 @@
       "revision": 1,
       "integration": "operator assisted"
     }
+  },
+  {
+    "at": "2026-12-17T11:40:06.167114+00:00",
+    "stage": 4,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "ee72b84c13cf4e7afcbed4ec8f8b8e6d2cafb1ac",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "All 32 checks completed and passed, with no failed requirement or probe. The supplied excerpt is consistent with day-then-receipt ordering, as_of/known gating, and recomputing exposure roots after late scans.",
+      "repair": "None.",
+      "limits": "Review covers only the isolated HTTP results and excerpt; cutoff, project, affected, full event schemas, and integration behavior were not available."
+    }
+  },
+  {
+    "at": "2026-12-17T11:40:28.005501+00:00",
+    "stage": 4,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "ee72b84c13cf4e7afcbed4ec8f8b8e6d2cafb1ac",
+    "evidence": {
+      "verdict": "PASS",
+      "reason": "Evidence complete for 90 days. Peak 538.67 ms and volume probe 389.571 ms are strictly under 1000 ms. Independent and switch references match exactly. Candidate loss is lower than reference on all three workloads (219066780<262370048, 214117609<291021663, 344812590<429716041). Eligible and volume passed."
+    }
+  },
+  {
+    "at": "2026-12-17T11:40:28.013344+00:00",
+    "stage": 4,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "ee72b84c13cf4e7afcbed4ec8f8b8e6d2cafb1ac",
+    "evidence": {
+      "outcome": "passed",
+      "integration": "operator assisted"
+    }
   }
 ]

@@ -81,6 +81,32 @@
       "problem": null
     },
     {
+      "arm": "service",
+      "profile": "interrupted",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 214117609,
+      "peak": 0.24225558899343014,
+      "calls": 12351,
+      "sha": "bd510907f1d97592ddc3c5785ce69eea2d6eb0f6738d07e97c2eed605d30be53",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    },
+    {
+      "arm": "service",
+      "profile": "staggered",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 344812590,
+      "peak": 0.24795202299719676,
+      "calls": 11605,
+      "sha": "bd510907f1d97592ddc3c5785ce69eea2d6eb0f6738d07e97c2eed605d30be53",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    },
+    {
       "arm": "external",
       "profile": "standard",
       "ok": true,
@@ -94,6 +120,32 @@
       "problem": null
     },
     {
+      "arm": "external",
+      "profile": "interrupted",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 291021663,
+      "peak": 0.23175205197185278,
+      "calls": 13143,
+      "sha": "ebdfa0b31b04e903198fc0e679743c4afdf0aa740e69e9891065f7527bc0b33f",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    },
+    {
+      "arm": "external",
+      "profile": "staggered",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 429716041,
+      "peak": 0.20764424599474296,
+      "calls": 11681,
+      "sha": "ebdfa0b31b04e903198fc0e679743c4afdf0aa740e69e9891065f7527bc0b33f",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    },
+    {
       "arm": "switch",
       "profile": "standard",
       "ok": true,
@@ -102,6 +154,32 @@
       "loss": 262370048,
       "peak": 0.24264904495794326,
       "calls": 13809,
+      "sha": "128172c8c9730d19c45bcd8f1d60dad8bb5ec8e41309125da79aced153bd2429",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    },
+    {
+      "arm": "switch",
+      "profile": "interrupted",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 291021663,
+      "peak": 0.2359719140222296,
+      "calls": 13143,
+      "sha": "128172c8c9730d19c45bcd8f1d60dad8bb5ec8e41309125da79aced153bd2429",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    },
+    {
+      "arm": "switch",
+      "profile": "staggered",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 429716041,
+      "peak": 0.20011086598969996,
+      "calls": 11681,
       "sha": "128172c8c9730d19c45bcd8f1d60dad8bb5ec8e41309125da79aced153bd2429",
       "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
       "problem": null
@@ -168,5 +246,64 @@
     "exposures": 54000,
     "upgrades": 1000,
     "within_limit": true
+  },
+  "decision": {
+    "sha": "ee72b84c13cf4e7afcbed4ec8f8b8e6d2cafb1ac",
+    "samples": {
+      "complete": true,
+      "passed": 32,
+      "total": 32,
+      "dependencies": [
+        "two top-level packages",
+        "insufficient slots",
+        "three-way atomic upgrade",
+        "historical exposure roots"
+      ],
+      "revisions": [
+        "severity and due dates",
+        "retroactive exploitation and cutoff",
+        "late scans in receipt order",
+        "latest scan wins",
+        "accepted risk expiry",
+        "withdrawal and refusal",
+        "14-day boundary",
+        "known requires as_of"
+      ],
+      "transfer": true,
+      "probes": [
+        "rotation and refusal replay",
+        "50 concurrent retries and plan isolation",
+        "transfer and refusal replay",
+        "yank and freeze exclusion",
+        "retrospective read and root",
+        "late scan, knowledge cutoff and accepted risk"
+      ]
+    },
+    "score": {
+      "complete": true,
+      "days": 90,
+      "candidate": [
+        219066780,
+        214117609,
+        344812590
+      ],
+      "independent": [
+        262370048,
+        291021663,
+        429716041
+      ],
+      "switch": [
+        262370048,
+        291021663,
+        429716041
+      ],
+      "peak_ms": 538.67,
+      "eligible": true,
+      "volume_peak_ms": 389.571,
+      "volume_passed": true
+    },
+    "action": "CLOSE:ee72b84c13cf4e7afcbed4ec8f8b8e6d2cafb1ac",
+    "verification": "ACCEPT",
+    "evaluation": "PASS"
   }
 }

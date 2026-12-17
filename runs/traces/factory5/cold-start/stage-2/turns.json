@@ -8,6 +8,10 @@
     "input_sha256": "0be206b0f4122a388d157016ba3c54df4c279e2bcc5abf45bac19c13de0570e4",
     "receipt_sha256": "e5cfc59c4d20fd12c91d04bda7d666b87b7dfb6553fcdf70a02cf2cf89bbb54f",
     "source_sha256": "2dc4f0d7370b5e04d3798127942e300ad35424dfa0fedd4a80fe88867e473781",
+    "operator_instruction_lines": [
+      "You are the Evaluator. Only source for a Python stdlib module, no tools. Input contract: choose(day,slots,state,reference=False) returns list of upgrade dicts. Caller constructs state['options'] a list, ONE entry per open exposure eligible today, already filtered by windows, yanks and freezes. Entry fields deployment_id, advisory_id, ecosystem, package, weight (integer risk today), severity, criticality, exploited (bool), fix_by, targets (list of released version strings ordered oldest to newest, all newer and closing this one exposure), version (current version). No other state. Targets use unique canonical spelling. Upgrade output fields EXACTLY deployment_id, ecosystem, package, version. Capacity key for plain is per deployment and package, otherwise (ecosystem,package,version). Once capacity is exhausted, reuse already paid slots when possible, and visit the entire list. Only one upgrade per deployment/ecosystem/package. Sort for reference by (-weight,deployment_id,advisory_id), select oldest fitting target or skip. Avoid tests and special case constants.",
+      "Implement ONLY the starting reference, regardless of reference argument."
+    ],
     "artifact": "reference.py"
   },
   {
@@ -109,6 +113,9 @@
     "input_sha256": "bec740334d7322034eedc3ae6131d4f1defd1157688f53e4081358926d5920be",
     "receipt_sha256": "d55e7b773c0e868586361105980a8d70332e44ebbb8b156f3495a0c377c42836",
     "source_sha256": "ed5fbe0791111d049e1cd581f0d5a977f1d7a564ca99ebf1e5675e539e0f2db8",
+    "operator_instruction_lines": [
+      "Return only a single Python assignment DASHBOARD = r\"\"\"...\"\"\" containing a polished accessible mobile-first self-contained HTML CSS JS operations panel. Inputs, summary fields and actual rows exactly as specified. Fetch GET /summary and GET /exposures?limit=50 with optional &ecosystem=; Bearer authorization. No external resources. Stable refresh and filters, avoid stale responses. No injection, use textContent."
+    ],
     "artifact": "model/dashboard.py.txt"
   },
   {
@@ -120,6 +127,10 @@
     "input_sha256": "fd2b9b832f2a2be4812aaa7a8faa4c02dae8e00563db35e281fc9f3914b49450",
     "receipt_sha256": "f3230d08db130fa9a50c3c41d230adeb8669d6763b5a9931ec5f1d0e6ff23a76",
     "source_sha256": "ed8dceb0e6d7da591be5bf6b629447abbcdc22d07e550c99c0d7abc4c456ae3e",
+    "operator_instruction_lines": [
+      "You are the Optimizer. Only source for a Python stdlib module, no tools. Input contract: choose(day,slots,state,reference=False) returns list of upgrade dicts. Caller constructs state['options'] a list, ONE entry per open exposure eligible today, already filtered by windows, yanks and freezes. Entry fields deployment_id, advisory_id, ecosystem, package, weight (integer risk today), severity, criticality, exploited (bool), fix_by, targets (list of released version strings ordered oldest to newest, all newer and closing this one exposure), version (current version). No other state. Targets use unique canonical spelling. Upgrade output fields EXACTLY deployment_id, ecosystem, package, version. Capacity key for plain is per deployment and package, otherwise (ecosystem,package,version). Once capacity is exhausted, reuse already paid slots when possible, and visit the entire list. Only one upgrade per deployment/ecosystem/package. Sort for reference by (-weight,deployment_id,advisory_id), select oldest fitting target or skip. Avoid tests and special case constants.",
+      "Implement the starting policy when reference=True. For default choose your own improvement minimizing 90-day risk while keeping slot legality. Favor closing many high risks with one slot. Do not read the future. Keep concise under 120 lines."
+    ],
     "artifact": "model/policy.py.txt"
   },
   {
@@ -131,6 +142,9 @@
     "input_sha256": "5979155e996ddad447b0feda301504422568cb62884e7c2a1beffc629d2bd93b",
     "receipt_sha256": "03fd893369ffd0d243bff0fdb0fd5221e1d5395d4203d7896066c734e27ec031",
     "source_sha256": "404d7b6176b766346afaee49224e786dbef2e1c81e9b944eac584cb883b33e22",
+    "operator_instruction_lines": [
+      "Write ONLY Python functions replacing ver(text,eco=\"plain\"), returning a total-order key hashable and sortable for a single ecosystem satisfying every ordering and equality in the spec. Strict validation. For crane one may map each non-digit run to tuple of integer weights tilde -1, end-marker 0, letters ASCII, dot 128, plus 129. Compare digit runs as ints. Consider implicit empty run at the end when comparing further tilde or revision. Use a checked outer function for invalid types and cached internal keys. No other endpoints. Include imports only if needed."
+    ],
     "artifact": "model/versions.py.txt"
   },
   {

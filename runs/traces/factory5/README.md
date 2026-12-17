@@ -1,11 +1,11 @@
 # Factory5 run records · 17 December 2026
 
-These are local DeepSeek V4.1 Flash experiments with a text relay. The relay ran commands, transferred files and executed checks. Each row below answers a different question. The nine BAND rooms in the [parent archive](../README.md) are separate.
+The operator in these reports is the coordinating assistant. These are local DeepSeek V4.1 Flash experiments with a text relay. The relay ran commands, transferred files and executed checks. Each row below answers a different question. The nine BAND rooms in the [parent archive](../README.md) are separate.
 
 | Run | Start here | What happened |
 |---|---|---|
 | Cachet, two stages | [Runner log](cachet/run.log) · [Stage 1](cachet/stage-1-ledger.json) · [Stage 2](cachet/stage-2-ledger.json) · [Per-episode replay](cachet/replay.csv) | The optimizer improved the first stage. In stage 2 it implemented the reference walk. The evaluator accepted equal cost. |
-| Exposure from an empty project | [Progress and builds](cold-start/) · [Ledger](cold-start/ledger.json) · [First attempts](cold-start/first-attempt.log) · [Builder retry](cold-start/builder-retry.log) · [Planner output](cold-start/retried-planner.py) | The initial recovery stopped before a build. The assisted continuation passed stages 1–3. The first stage 3 build timed out. Check the ledger for later decisions. |
+| Exposure from an empty project | [Progress and builds](cold-start/) · [Ledger](cold-start/ledger.json) · [First attempts](cold-start/first-attempt.log) · [Builder retry](cold-start/builder-retry.log) · [Planner output](cold-start/retried-planner.py) | The initial recovery stopped before a build. The assisted continuation passed all four stages. The first stage 3 build timed out. [Read the final comparison](../../../experiments/bench/reports/Factory5-Exposure.md). |
 | Exposure on prebuilt code | [Stage decisions](exposure/decisions.json) · [Five roles](exposure/five-role-records.json) · [Four roles](exposure/four-role-records.json) · [Instructions](exposure/relay-instructions.txt) · [Paired replay](exposure/paired-replay.csv) | The relay supplied the same code and different decision criteria. The five-role review requested a repair at stage 4. |
 | Synthetic message order | [Proposals](handoffs/reviews.json) · [Outcomes](handoffs/synthetic-results.json) | Fifteen constructed histories test a stricter local expectation. They do not count incidents in a live room. |
 

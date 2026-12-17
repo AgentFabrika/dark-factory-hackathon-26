@@ -89,6 +89,9 @@
     "input_sha256": "0bbbfd1d9bbed0f1093088b4c4d4368863be46c63156f9d632bd889d431aee5c",
     "receipt_sha256": "c45bbdf6d9c0d88575c47ced579b80fc0978b3c1942574fe49e0d9e7ef9e4fac",
     "source_sha256": "4917358fab5213f29ffd82c0242f33afb06915dead485e97d36b07581cae3fa3",
+    "operator_instruction_lines": [
+      "Builder. Write def cutoff(history, as_of, known): return a list of tuples (op,key,b) selected from a list of successful operations in ingestion order. b is a dict with integer b['day']. op is a string. known is an int. Stop strictly before first event with day greater than known. Keep only day<=as_of except include later op='exploited' with b.get('since', b['day'])<=as_of if learned by cutoff. Stable order by day then receipt. No other filters. No side effects. Python stdlib, no tools, return ONLY source, <20 lines."
+    ],
     "artifact": "model/cutoff.py.txt"
   },
   {
@@ -100,6 +103,10 @@
     "input_sha256": "61f7e0281b350a94fd37621f83fd31aca1e3983b30d12dbc13075569c2586ea2",
     "receipt_sha256": "9dd291119779723e075dd6560f44e84a8dea5046f627e225cca8e8dfa06f4a9f",
     "source_sha256": "d4124567499ae0f49646b69d07c5fa384bd29aaef9287a90823feff687b3542c",
+    "operator_instruction_lines": [
+      "Use Python 3.12 stdlib only. No tools, tests or special cases. Output ONLY complete Python. Operator integration contract. Module defines choose(day,slots,state,reference=False) returning state['result'], a list. state['options'] is a list of all potentially actionable exposures. Each is a dict with deployment_id, advisory_id, ecosystem, package, targets (sorted oldest to newest legal releases fixing this advisory before dependency and slot constraints), criticality, severity, weight (current risk on this deployment), exploited (bool), overdue (bool), fix_by. Only eligible deployments are present. state['select'](row, bundle=False, newest=False) is a supplied mutating function. Calling it commits the oldest legal one-upgrade fix of this exposure to state['result'] and returns True, or makes no change and returns False. With bundle=True it adds a minimum-size legal set when necessary. With newest=True it prefers newer compatible targets. All slot counts, shared capacity, duplicates, availability and dependency closures are enforced by select. Call select with an original row. Never mutate row or result yourself. Stop only after a complete sweep adds no upgrades and no bundle can be added. A plan at capacity may reuse shared releases. Do not check len(result) against slots. Never use future information. Accepted risks are automatically excluded before planning. A failed rollout is reflected only in subsequent scans. Implement the reference walk by sorting (-weight,deployment_id,advisory_id). Sweep in that order attempting singles for every row, oldest first. Repeat the entire walk after any successful sweep. When no single fits, add a smallest bundle on the first possible row, then walk again. If no bundle fits, return. No arbitrary iteration caps.",
+      "Evaluator. Implement only the reference walk, for either value of reference."
+    ],
     "artifact": "reference.py"
   },
   {
@@ -115,6 +122,38 @@
       "reason": "Stage 3 already groups shared releases by ecosystem, package, and target version, uses target=version without treating version text alone as identity, relies only on scanned options, and preserves the reference branch; stage 4 service-side changes require no policy edit.",
       "old": "",
       "new": ""
+    },
+    "operator_instruction_lines": [
+      "You are the optimizer. Assisted stage 4. You inherit the closed stage 3 planner below. API unchanged. The service implements the new temporal logic and removes accepted risks before planning. The available deployments depend only on scans, including on failed upgrades. Operator integrated shared groups using the actual ecosystem, package and released version. Do not group by version text alone. The selector accepts optional target=version to require this exact target in the row. Decide whether the policy itself needs any further changes to handle the stage 4 spec. Preserve the reference branch. Reuse where possible. Return ONLY JSON keys decision (reuse or patch), reason (under 55 words), old and new (strings, a single exact source replacement if patch, empty if reuse). No tools, fixtures, or arbitrary constants.",
+      "Operator integration contract. Module defines choose(day,slots,state,reference=False) returning state['result'], a list. state['options'] is a list of all potentially actionable exposures. Each is a dict with deployment_id, advisory_id, ecosystem, package, targets (sorted oldest to newest legal releases fixing this advisory before dependency and slot constraints), criticality, severity, weight (current risk on this deployment), exploited (bool), overdue (bool), fix_by. Only eligible deployments are present. state['select'](row, bundle=False, newest=False) is a supplied mutating function. Calling it commits the oldest legal one-upgrade fix of this exposure to state['result'] and returns True, or makes no change and returns False. With bundle=True it adds a minimum-size legal set when necessary. With newest=True it prefers newer compatible targets. All slot counts, shared capacity, duplicates, availability and dependency closures are enforced by select. Call select with an original row. Never mutate row or result yourself. Stop only after a complete sweep adds no upgrades and no bundle can be added. A plan at capacity may reuse shared releases. Do not check len(result) against slots. Never use future information. Accepted risks are automatically excluded before planning. A failed rollout is reflected only in subsequent scans."
+    ]
+  },
+  {
+    "at": "2026-12-17T11:40:06.166389+00:00",
+    "task": "verdict0-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 109.39,
+    "attempt": 1,
+    "input_sha256": "1307730d515450bdde352759d35684d362a607a7091868aaad005c71573151de",
+    "receipt_sha256": "abee7ea8fd2edfed24c4e299016b6b0df7045a2456ac0bf8224516076e5dbdc8",
+    "response": {
+      "verdict": "ACCEPT",
+      "reason": "All 32 checks completed and passed, with no failed requirement or probe. The supplied excerpt is consistent with day-then-receipt ordering, as_of/known gating, and recomputing exposure roots after late scans.",
+      "repair": "None.",
+      "limits": "Review covers only the isolated HTTP results and excerpt; cutoff, project, affected, full event schemas, and integration behavior were not available."
+    }
+  },
+  {
+    "at": "2026-12-17T11:40:28.004884+00:00",
+    "task": "verdict0-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 5.9,
+    "attempt": 1,
+    "input_sha256": "4bd5146ac103d2562d062aa1a1ad84a83d132968d770900fc324989be35c528b",
+    "receipt_sha256": "75dd2f3e5fece937538a926968275cc4a33611c055f01e0e512cba442183877c",
+    "response": {
+      "verdict": "PASS",
+      "reason": "Evidence complete for 90 days. Peak 538.67 ms and volume probe 389.571 ms are strictly under 1000 ms. Independent and switch references match exactly. Candidate loss is lower than reference on all three workloads (219066780<262370048, 214117609<291021663, 344812590<429716041). Eligible and volume passed."
     }
   }
 ]

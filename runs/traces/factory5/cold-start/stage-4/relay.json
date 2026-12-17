@@ -1,6 +1,10 @@
 {
   "run-4-0": [
     "11:37:40 4 Builder BUILD WAIT_VERDICTS",
-    "checks {'complete': True, 'passed': 32, 'total': 32}"
+    "checks {'complete': True, 'passed': 32, 'total': 32}",
+    "11:40:06 4 Verifier ACCEPT WAIT_VERDICTS",
+    "score {'complete': True, 'days': 90, 'candidate': [219066780, 214117609, 344812590], 'independent': [262370048, 291021663, 429716041], 'switch': [262370048, 291021663, 429716041], 'peak_ms': 538.67, 'eligible': True, 'volume_peak_ms': 389.571, 'volume_passed': True}",
+    "11:40:28 4 Evaluator PASS CLOSE",
+    "11:40:28 4 Conductor CLOSE NEXT_STAGE"
   ]
 }

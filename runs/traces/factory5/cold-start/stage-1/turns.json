@@ -150,6 +150,9 @@
     "input_sha256": "a54920291b3c9a6c3c6b77cd2852b45467b5c9ebb6c9c32824a195e4b2eb1e48",
     "receipt_sha256": "fa11311b8d581f02fdbdd4e77bdd494a88629b61c022c6b7d61f4e3928d7bfef",
     "source_sha256": "85f1701cd0abad34685f9195ec2bf78ba6d74ee8a8067326d6d2a7f387c35c9a",
+    "operator_instruction_lines": [
+      "Write ONLY def reset(b) returning a fresh state s following exact shared structure defined above. Strictly validate entire reset body incl IDs tokens and windows and no additional properties. No endpoint code. Set initial deployment packages [] and last_scan_day None. Use provided fields, require, ident, token, integer."
+    ],
     "artifact": "model/reset.py.txt"
   },
   {
@@ -161,6 +164,9 @@
     "input_sha256": "7fa8e3c643a39326e99239a94c8323d82ee118eea89ab3e32d9f637480ed702e",
     "receipt_sha256": "eae1d9a5f43b0755cfddcc89df39dce117b1fd07871fbadd07f48705a216a4f3",
     "source_sha256": "1a080b16c7027487fec764969ba4469ed7eb2ec562623b249a26675492881ed7",
+    "operator_instruction_lines": [
+      "Write ONLY def apply(s,op,key,b): for already validated writes tokens, releases, advisories, exploited, scans, changes, plans. b is body dict. day is b[\"day\"]. Handle all state conflicts before any mutation, update only affected records and call refresh(s,day,dep=key) after scans or refresh(s,day,aid=...) after publishing. Caller sets s[\"day\"] after you return and serializes response immediately. Do not mutate b. keys in s as specified. Use dictionary indexing for release membership. Full valid executable code."
+    ],
     "artifact": "model/write.py.txt"
   },
   {
@@ -172,6 +178,9 @@
     "input_sha256": "70f7777cbb34472ade9fdafab56d6a2e8bd0c6017f92c6e1169bc555250334a5",
     "receipt_sha256": "387aec3f487703b97ea35b57eb2595aeb796a3970d254ed4c4a9e0632d7e2565",
     "source_sha256": "b414b2052cfb163b833885c36e1f18b7fa676dd82c06b6d0e55b75a4400f8191",
+    "operator_instruction_lines": [
+      "Write ONLY def validate(op,b): return None or raise through require/fields. Strictly validate JSON shape, no extra fields, types, bounds/lengths incl nested values for each mutation op (tokens, releases, advisories, exploited, scans, changes, plans). No reset, idempotency, auth, path or state checks. Keys are strings. windows distinct, no bool-as-int. Only this function and private helper functions prefixed _val."
+    ],
     "artifact": "model/validate.py.txt"
   },
   {
@@ -183,6 +192,9 @@
     "input_sha256": "e2c3f802314bb7f598913a957ae4a96f92e9f7512bae485220796d7fe39447a9",
     "receipt_sha256": "e3c0111cfe377a78a561741f3ffc68bd11f70a89ce5bc5e933a6f676a0d14dab",
     "source_sha256": "206e3707fea70f9dcdd66f28dbe9c776cebf35a6ca5f210587c227b0027e6080",
+    "operator_instruction_lines": [
+      "Implement ONLY all helpers from the shared interface above including class ApiError(Exception) storing .status, .code, and error(status,code) returning (status,dict(error=dict(code=code,message=code))). ver must be strict and use functools.lru_cache(maxsize=50000) on a separate inner parse so invalid list/dict raises ApiError outside the cache. affected(version_text,adv) receives a version string and an advisory dict with a ranges list. No IO. No other code."
+    ],
     "artifact": "model/helper.py.txt"
   },
   {
@@ -194,6 +206,9 @@
     "input_sha256": "ba326db82b55b1f4403376f79dec03d2e6ee6c4a2c7f0ee24628f372a1ed13a5",
     "receipt_sha256": "cd1b20cd0042cbab71dee2c7cbaad1f2aebc3069d14435a451b76b3676a7d2d8",
     "source_sha256": "2b5d3a9df9f5929592de630eae6c7cea1fd4edb1352336cda0e187483f57402b",
+    "operator_instruction_lines": [
+      "Write ONLY def refresh(s,day,dep=None,aid=None) called after one scan (dep provided, update that deployment vs all advisories) or publication (aid provided, update all deployments vs this advisory). Preserve opening days, close stale pairs. Plus def exposures(s,day) as specified, and def read_api(s,op,key,q,team): for summary, deployment, advisory, exposures. q dict[str,str] query. team None for ops otherwise owning team. Scope by team. Avoid unnecessary deep copies. Return (status,body)."
+    ],
     "artifact": "model/read.py.txt"
   },
   {
@@ -205,6 +220,9 @@
     "input_sha256": "1f935e23eb20922d397ebb021d98ec13f7a95e0eed2c9161006c32c5b437fba7",
     "receipt_sha256": "08304d30ad6d89fe3009ebfe8a4d913bb3fe92358bd0ff73dab4330133b6825b",
     "source_sha256": "443a962eafe6f278343b44f8347cc848b4dd0f2df14c9587012187fa230bcea8",
+    "operator_instruction_lines": [
+      "API fragments of app.py. Already defined: ApiError exception has .status int and .code str. fail(status,code) raises ApiError. error(status,code) returns (status, error dict). reset(b) returns s, validate(op,b) checks writes only, apply(s,op,key,b) returns status,dict for stateful writes or raises ApiError before mutation. read_api(s,op,key,q,team) for valid reads returns status,dict. team is team_id or None. Global variables s (initially None), memo {}, history [] and seed_state (initial reset JSON body or None). History ONLY of successful writes as tuples/lists [op, key_or_None, body]. SQLite journal functions provided separately: store(op,key,b,caller,idem,path,status,response) for a write including refusals, also updates memo, history and s['day']; restore(body,is_import) for reset/import validates, persists and sets variables; snapshot() returns export dict. API code does not need locks, caller holds global lock. sys handler invokes dispatch(method,path,q,headers,b) where path decoded, q dict of str to str, headers HTTPMessage, b is parsed JSON or None on parse failure. operator provides serve_forever(), imports and helpers.Write ONLY dispatch(method,path,q,headers,b) and helper functions prefixed _auth. No IO. Parse routes and check auth and authorization in correct priority. Validate path ids and team ownership. Header scheme Bearer; http headers case insensitive. Health returns (200,dict(status='ok')). Test endpoints use supplied helpers restore and snapshot; return (204,None) when appropriate. memo indexed by (caller,idem) where caller is 'team:'+team_id or role for other callers. Each value tuple (path,body,status,response). Validate Idempotency-Key and request body before checking memo, persist stateful refusals including stale_time. For non-duplicate validated POST call apply then store, or catch ApiError from state check or apply and store the refusal. Unknown paths and auth problems may raise via fail. Never store a duplicate, shape error, auth refusal or path failure. Route names as specified, including advisory (GET) vs advisories (POST)."
+    ],
     "artifact": "model/dispatch.py.txt"
   },
   {
@@ -216,6 +234,9 @@
     "input_sha256": "5b6110f296eba05173e5bb728e2d091a84306316e4294355afe66d2b4149310f",
     "receipt_sha256": "a6d32b6a212f3118d3bce908273baa882e43dfc63e8d2f8b379f7ee9734f79b7",
     "source_sha256": "0584d89ed9f562b22d61f1ff11c5c323ab9c5ab761d41b2e04ab2889ab9bde23",
+    "operator_instruction_lines": [
+      "API fragments of app.py. Already defined: ApiError exception has .status int and .code str. fail(status,code) raises ApiError. error(status,code) returns (status, error dict). reset(b) returns s, validate(op,b) checks writes only, apply(s,op,key,b) returns status,dict for stateful writes or raises ApiError before mutation. read_api(s,op,key,q,team) for valid reads returns status,dict. team is team_id or None. Global variables s (initially None), memo {}, history [] and seed_state (initial reset JSON body or None). History ONLY of successful writes as tuples/lists [op, key_or_None, body]. SQLite journal functions provided separately: store(op,key,b,caller,idem,path,status,response) for a write including refusals, also updates memo, history and s['day']; restore(body,is_import) for reset/import validates, persists and sets variables; snapshot() returns export dict. API code does not need locks, caller holds global lock. sys handler invokes dispatch(method,path,q,headers,b) where path decoded, q dict of str to str, headers HTTPMessage, b is parsed JSON or None on parse failure. operator provides serve_forever(), imports and helpers.Implement ONLY the SQLite persistence layer. Database path os.path.join(os.environ.get('EXPOSURE_DATA_DIR','.'),'state.sqlite3'). mkdir, sqlite3 check_same_thread=False, WAL, FULL, one append-only table of JSON journal rows. Implement store, snapshot, restore, load_db(), reconstruct(body,rows). Journal JSON rows exact list [op,key,b,caller,idem,path,status,response], write transaction before acknowledging. Keep list journal (all rows) in RAM, memo, history (successful only) and day. Reconstruct from validated reset body via reset + replay successful writes through apply(state,op,key,b) in order BUT for plans use stored response['plan'] to set state['plans'][day] directly, do not run planner again. Avoid mutating any stored responses. snapshot dict has stage=STAGE global int, reset body, journal, SHA256 of canonical JSON for validation. restore accepts snapshot from same or previous stage, validates in temporary variables, atomic durable DB replacement, rejects malformed data with fail(422,'validation_failed') without damaging state. Keep stored responses for exact retries across imports. Implement globals here, init sqlite automatically but operator calls load_db(). No transport or auth logic. Keep concise."
+    ],
     "artifact": "model/storage.py.txt"
   },
   {

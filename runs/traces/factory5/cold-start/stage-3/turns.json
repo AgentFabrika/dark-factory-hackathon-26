@@ -31,6 +31,9 @@
     "input_sha256": "00bb1dabc272848af4a475e6abbe912a7b015d58b0d5fef7728e663f0198e773",
     "receipt_sha256": "0a077661868931a1ec66651fa55554eeda82aa57182e207a70aabc003266112a",
     "source_sha256": "b3f6c88f8fb22557dc560e31bea45774e9ee2f44d3db64103973ff76cf073cb1",
+    "operator_instruction_lines": [
+      "Builder. Output only def via(installed, requirements): implements Specification below. installed is dict {(ecosystem, package):version_text} on one deployment. requirements maps each installed (ecosystem,package) to a list of required package names in that ecosystem. Return dict mapping every installed pair to a sorted list of top-level names reaching it. Handle cycles and ignore missing packages. Python 3.12 stdlib, no tools. Under 35 lines."
+    ],
     "artifact": "model/via.py.txt"
   },
   {
@@ -70,6 +73,10 @@
     "input_sha256": "89be08ddb4e4a5157e3987b86aaed14468b01818288a2da3bd5ee842de87fa1c",
     "receipt_sha256": "7a879a8e6125f4e1055fdb639cc87f0ed2aa6ede8ed6c88d06c2a3efaf2f5452",
     "source_sha256": "71fa20a5db58f0b379f19c50fd730194117bb4422e6f64e8405890fba7fd2747",
+    "operator_instruction_lines": [
+      "Use Python 3.12 stdlib only. No tools, tests or special cases. Output ONLY complete Python. Operator integration contract. Module defines choose(day,slots,state,reference=False) returning state['result'], a list. state['options'] is a list of all potentially actionable exposures. Each is a dict with deployment_id, advisory_id, ecosystem, package, targets (sorted oldest to newest legal releases fixing this advisory before dependency and slot constraints), criticality, severity, weight (current risk on this deployment), exploited (bool), overdue (bool), fix_by. Only eligible deployments are present. state['select'](row, bundle=False, newest=False) is a supplied mutating function. Calling it commits the oldest legal one-upgrade fix of this exposure to state['result'] and returns True, or makes no change and returns False. With bundle=True it adds a minimum-size legal set when necessary. With newest=True it prefers newer compatible targets. All slot counts, shared capacity, duplicates, availability and dependency closures are enforced by select. Call select with an original row. Never mutate row or result yourself. Stop only after a complete sweep adds no upgrades and no bundle can be added. A plan at capacity may reuse shared releases. Do not check len(result) against slots. Never use future information. Implement the reference walk by sorting (-weight,deployment_id,advisory_id). Sweep in that order attempting singles for every row, oldest first. Repeat the entire walk after any successful sweep. When no single fits, add a smallest bundle on the first possible row, then walk again. If no bundle fits, return. No arbitrary iteration caps.",
+      "Evaluator. Implement only the reference walk, for either value of reference."
+    ],
     "artifact": "reference.py"
   },
   {
@@ -109,6 +116,10 @@
     "input_sha256": "bb47567f338f97a3ed6aa5010e8d7c007edf6c0ff16faf7c0f09654985bb03d6",
     "receipt_sha256": "38a5c4e0c28cb0ce47cc4c14d6611f57cb81a43434499de3438848d2157560a6",
     "source_sha256": "ffd3d6f75c0f8a7bd936d61bfbb1169dd91c4ac971bfaeb5a3859bb0ee9debcc",
+    "operator_instruction_lines": [
+      "Use Python 3.12 stdlib only. No tools, tests or special cases. Output ONLY complete Python. Operator integration contract. Module defines choose(day,slots,state,reference=False) returning state['result'], a list. state['options'] is a list of all potentially actionable exposures. Each is a dict with deployment_id, advisory_id, ecosystem, package, targets (sorted oldest to newest legal releases fixing this advisory before dependency and slot constraints), criticality, severity, weight (current risk on this deployment), exploited (bool), overdue (bool), fix_by. Only eligible deployments are present. state['select'](row, bundle=False, newest=False) is a supplied mutating function. Calling it commits the oldest legal one-upgrade fix of this exposure to state['result'] and returns True, or makes no change and returns False. With bundle=True it adds a minimum-size legal set when necessary. With newest=True it prefers newer compatible targets. All slot counts, shared capacity, duplicates, availability and dependency closures are enforced by select. Call select with an original row. Never mutate row or result yourself. Stop only after a complete sweep adds no upgrades and no bundle can be added. A plan at capacity may reuse shared releases. Do not check len(result) against slots. Never use future information. Implement the reference walk by sorting (-weight,deployment_id,advisory_id). Sweep in that order attempting singles for every row, oldest first. Repeat the entire walk after any successful sweep. When no single fits, add a smallest bundle on the first possible row, then walk again. If no bundle fits, return. No arbitrary iteration caps.",
+      "Optimizer. With reference=True implement precisely the reference walk. With reference=False design a short, independent strategy for lower cumulative risk over 90 days. Make use of slot sharing and multiple advisories if valuable. Keep it fast. Target 55 lines."
+    ],
     "artifact": "model/policy.py.txt"
   },
   {
