@@ -1,0 +1,160 @@
+def _auth_header(headers, name):
+    try:
+        value = headers.get(name)
+        if value is not None:
+            return value
+    except Exception:
+        pass
+    try:
+        for key, value in headers.items():
+            if isinstance(key, str) and key.lower() == name.lower():
+                return value
+    except Exception:
+        pass
+    return None
+
+
+def _auth_identity(headers):
+    raw = _auth_header(headers, 'Authorization')
+    if not isinstance(raw, str) or not raw.startswith('Bearer '):
+        fail(401, 'unauthenticated')
+    tok = raw[7:]
+    if not tok:
+        fail(401, 'unauthenticated')
+    if not isinstance(s, dict):
+        fail(401, 'unauthenticated')
+    if tok == s.get('feed_token'):
+        return 'feed', None
+    if tok == s.get('scanner_token'):
+        return 'scanner', None
+    if tok == s.get('ops_token'):
+        return 'ops', None
+    for team_id, team_token in s.get('teams', {}).items():
+        if team_token == tok:
+            return 'team', team_id
+    fail(401, 'unauthenticated')
+
+
+def _auth_route(method, path):
+    seg = path.split('/') if isinstance(path, str) else []
+    if method == 'POST':
+        if path == '/tokens':
+            return 'write', 'tokens', None
+        if path == '/releases':
+            return 'write', 'releases', None
+        if path == '/advisories':
+            return 'write', 'advisories', None
+        if path == '/plans':
+            return 'write', 'plans', None
+        if len(seg) == 4 and seg[2]:
+            if seg[1] == 'advisories' and seg[3] == 'exploited':
+                return 'write', 'exploited', seg[2]
+            if seg[1] == 'deployments' and seg[3] == 'scans':
+                return 'write', 'scans', seg[2]
+            if seg[1] == 'deployments' and seg[3] == 'changes':
+                return 'write', 'changes', seg[2]
+    elif method == 'GET':
+        if path == '/exposures':
+            return 'read', 'exposures', None
+        if path == '/summary':
+            return 'read', 'summary', None
+        if len(seg) == 3 and seg[2]:
+            if seg[1] == 'advisories':
+                return 'read', 'advisory', seg[2]
+            if seg[1] == 'deployments':
+                return 'read', 'deployment', seg[2]
+    fail(404, 'not_found')
+
+
+def _auth_allowed(op, role):
+    if op in ('tokens', 'changes', 'plans', 'advisory', 'summary'):
+        allowed = role == 'ops'
+    elif op in ('releases', 'advisories', 'exploited'):
+        allowed = role == 'feed'
+    elif op == 'scans':
+        allowed = role == 'scanner'
+    elif op in ('deployment', 'exposures'):
+        allowed = role in ('ops', 'team')
+    else:
+        allowed = False
+    if not allowed:
+        fail(403, 'forbidden')
+
+
+def _auth_check_id(key):
+    if key is not None and not ident(key):
+        fail(422, 'validation_failed')
+
+
+def _auth_idem(headers):
+    value = _auth_header(headers, 'Idempotency-Key')
+    if not isinstance(value, str) or len(value) < 1 or len(value) > 200:
+        fail(422, 'validation_failed')
+    return value
+
+
+def _auth_caller(role, team):
+    if role == 'team':
+        return 'team:' + team
+    return role
+
+
+def _auth_read(s, op, key, q, team):
+    if op == 'deployment':
+        dep = s.get('deps', {}).get(key)
+        if dep is None:
+            fail(404, 'not_found')
+        if team is not None and dep.get('team_id') != team:
+            fail(404, 'not_found')
+    elif op == 'advisory':
+        if key not in s.get('adv', {}):
+            fail(404, 'not_found')
+    return read_api(s, op, key, q, team)
+
+
+def dispatch(method, path, q, headers, b):
+    m = method.upper() if isinstance(method, str) else method
+
+    if m == 'GET' and path == '/health':
+        return 200, {'status': 'ok'}
+
+    if m == 'POST' and path == '/_test/reset':
+        restore(b, False)
+        return 204, None
+
+    if m == 'GET' and path == '/_test/export':
+        return 200, snapshot()
+
+    if m == 'POST' and path == '/_test/import':
+        restore(b, True)
+        return 204, None
+
+    role, team = _auth_identity(headers)
+    kind, op, key = _auth_route(m, path)
+    _auth_allowed(op, role)
+    _auth_check_id(key)
+
+    if kind == 'read':
+        return _auth_read(s, op, key, q, team)
+
+    validate(op, b)
+    idem = _auth_idem(headers)
+    caller = _auth_caller(role, team)
+    memo_key = (caller, idem)
+
+    entry = memo.get(memo_key)
+    if entry is not None:
+        old_path, old_body, old_status, old_response = entry
+        if old_path != path or old_body != b:
+            fail(409, 'idempotency_key_reuse')
+        return old_status, old_response
+
+    try:
+        status, response = apply(s, op, key, b)
+    except ApiError as exc:
+        status, response = error(exc.status, exc.code)
+        store(op, key, b, caller, idem, path, status, response)
+        return status, response
+
+    store(op, key, b, caller, idem, path, status, response)
+    return status, response

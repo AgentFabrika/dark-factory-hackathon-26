@@ -1,0 +1,86 @@
+class ApiError(Exception):
+    def __init__(self, status, code):
+        super().__init__(code)
+        self.status = status
+        self.code = code
+
+
+def error(status, code):
+    return (status, {"error": {"code": code, "message": code}})
+
+
+def fail(status, code):
+    raise ApiError(status, code)
+
+
+def require(condition, status=422, code="validation_failed"):
+    if not condition:
+        raise ApiError(status, code)
+
+
+def integer(x, lo=0, hi=None):
+    if isinstance(x, bool) or not isinstance(x, int):
+        return False
+    if x < lo:
+        return False
+    if hi is not None and x > hi:
+        return False
+    return True
+
+
+def token(x):
+    return isinstance(x, str) and len(x) > 0
+
+
+def ident(x):
+    return isinstance(x, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", x) is not None
+
+
+def pkg(x):
+    return isinstance(x, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", x) is not None
+
+
+def fields(obj, required, optional=""):
+    require(isinstance(obj, dict))
+    req = set(required.split()) if required else set()
+    opt = set(optional.split()) if optional else set()
+    keys = set(obj.keys())
+    require(keys <= (req | opt))
+    require(req <= keys)
+
+
+def _parse_ver(text):
+    if not isinstance(text, str):
+        fail(422, "validation_failed")
+    m = re.fullmatch(
+        r"(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})",
+        text,
+    )
+    if m is None:
+        fail(422, "validation_failed")
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+_cached_ver = functools.lru_cache(maxsize=50000)(_parse_ver)
+
+
+def ver(text, eco="plain"):
+    if not isinstance(text, str):
+        fail(422, "validation_failed")
+    return _cached_ver(text)
+
+
+def affected(version_text, adv):
+    v = ver(version_text)
+    ranges = adv.get("ranges", []) if isinstance(adv, dict) else []
+    for r in ranges:
+        if not isinstance(r, dict):
+            continue
+        introduced = r.get("introduced")
+        fixed = r.get("fixed")
+        if introduced is not None and v < ver(introduced):
+            continue
+        if fixed is not None and not (v < ver(fixed)):
+            continue
+        return True
+    return False

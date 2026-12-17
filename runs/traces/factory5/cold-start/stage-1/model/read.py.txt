@@ -1,0 +1,208 @@
+def refresh(s, day, dep=None, aid=None):
+    exp = s['exp']
+    deps = s['deps']
+    advs = s['adv']
+    if dep is not None:
+        if isinstance(dep, str):
+            did = dep
+            d = deps.get(did)
+        else:
+            d = dep
+            if isinstance(d, dict) and isinstance(d.get('deployment'), dict):
+                d = d['deployment']
+            did = d.get('deployment_id') if isinstance(d, dict) else None
+        if isinstance(d, dict) and did is not None:
+            for a in advs.values():
+                if isinstance(a, dict) and isinstance(a.get('advisory'), dict):
+                    a = a['advisory']
+                if not isinstance(a, dict):
+                    continue
+                key = (did, a.get('advisory_id'))
+                holds = False
+                for p in d.get('packages', []):
+                    if p.get('package') == a.get('package') and affected(p.get('version'), a):
+                        holds = True
+                        break
+                if holds:
+                    if key not in exp:
+                        exp[key] = day
+                else:
+                    exp.pop(key, None)
+    if aid is not None:
+        if isinstance(aid, dict):
+            a = aid
+            if isinstance(a.get('advisory'), dict):
+                a = a['advisory']
+        else:
+            a = advs.get(aid)
+            if isinstance(a, dict) and isinstance(a.get('advisory'), dict):
+                a = a['advisory']
+        if isinstance(a, dict) and a.get('advisory_id') is not None:
+            for did, d in deps.items():
+                if isinstance(d, dict) and isinstance(d.get('deployment'), dict):
+                    d = d['deployment']
+                if not isinstance(d, dict):
+                    continue
+                key = (did, a.get('advisory_id'))
+                holds = False
+                for p in d.get('packages', []):
+                    if p.get('package') == a.get('package') and affected(p.get('version'), a):
+                        holds = True
+                        break
+                if holds:
+                    if key not in exp:
+                        exp[key] = day
+                else:
+                    exp.pop(key, None)
+
+def exposures(s, day):
+    exp = s.get('exp', {})
+    deps = s.get('deps', {})
+    advs = s.get('adv', {})
+    out = []
+    for did, aid in sorted(exp.keys()):
+        d = deps.get(did)
+        a = advs.get(aid)
+        if d is None or a is None:
+            continue
+        if isinstance(d, dict) and isinstance(d.get('deployment'), dict):
+            d = d['deployment']
+        if isinstance(a, dict) and isinstance(a.get('advisory'), dict):
+            a = a['advisory']
+        if not isinstance(d, dict) or not isinstance(a, dict):
+            continue
+        version = None
+        for p in d.get('packages', []):
+            if p.get('package') == a.get('package') and affected(p.get('version'), a):
+                version = p.get('version')
+                break
+        if version is None:
+            continue
+        opened = exp[(did, aid)]
+        sev = a.get('severity', 0)
+        if sev >= 90:
+            fix_by = opened + 7
+        elif sev >= 70:
+            fix_by = opened + 30
+        elif sev >= 40:
+            fix_by = opened + 90
+        else:
+            fix_by = opened + 180
+        out.append({
+            "deployment_id": did,
+            "advisory_id": aid,
+            "package": a.get('package'),
+            "version": version,
+            "opened_day": opened,
+            "fix_by": fix_by,
+            "exploited": a.get('exploited_day') is not None,
+            "overdue": day > fix_by,
+        })
+    return out
+
+def read_api(s, op, key, q, team):
+    q = q or {}
+    deps = s.get('deps', {})
+    advs = s.get('adv', {})
+    day = s.get('day', 0)
+    if op == 'summary':
+        if team is not None:
+            fail(403, 'forbidden')
+        exps = exposures(s, day)
+        overdue = 0
+        exploited_open = 0
+        risk = 0
+        for e in exps:
+            if e['overdue']:
+                overdue += 1
+            if e['exploited']:
+                exploited_open += 1
+            d = deps.get(e['deployment_id'])
+            a = advs.get(e['advisory_id'])
+            if isinstance(d, dict) and isinstance(d.get('deployment'), dict):
+                d = d['deployment']
+            if isinstance(a, dict) and isinstance(a.get('advisory'), dict):
+                a = a['advisory']
+            crit = d.get('criticality', 0) if isinstance(d, dict) else 0
+            sev = a.get('severity', 0) if isinstance(a, dict) else 0
+            multiplier = 1
+            if isinstance(a, dict):
+                ed = a.get('exploited_day')
+                if ed is not None and ed <= day:
+                    multiplier *= 10
+            if e['overdue']:
+                multiplier *= 5
+            risk += crit * sev * multiplier
+        return 200, {
+            "day": day,
+            "open_exposures": len(exps),
+            "overdue": overdue,
+            "exploited_open": exploited_open,
+            "risk": risk,
+        }
+    if op == 'deployment':
+        d = deps.get(key) if key is not None else None
+        if d is None or not isinstance(d, dict):
+            fail(404, 'not_found')
+        if isinstance(d.get('deployment'), dict):
+            d = d['deployment']
+        if team is not None and d.get('team_id') != team:
+            fail(404, 'not_found')
+        resp = dict(d)
+        resp['packages'] = sorted(d.get('packages', []), key=lambda p: p.get('package', ''))
+        return 200, {"deployment": resp}
+    if op == 'advisory':
+        if team is not None:
+            fail(403, 'forbidden')
+        a = advs.get(key) if key is not None else None
+        if a is None or not isinstance(a, dict):
+            fail(404, 'not_found')
+        if isinstance(a.get('advisory'), dict):
+            a = a['advisory']
+        return 200, {"advisory": a}
+    if op == 'exposures':
+        raw_dep = q.get('deployment_id')
+        if raw_dep is not None:
+            d = deps.get(raw_dep)
+            if d is None or not isinstance(d, dict):
+                fail(404, 'not_found')
+            if isinstance(d.get('deployment'), dict):
+                d = d['deployment']
+            if team is not None and d.get('team_id') != team:
+                fail(404, 'not_found')
+        raw_limit = q.get('limit')
+        if raw_limit is None:
+            limit = 100
+        else:
+            if not isinstance(raw_limit, str) or not re.fullmatch(r'[0-9]+', raw_limit):
+                fail(422, 'validation_failed')
+            try:
+                limit = int(raw_limit)
+            except ValueError:
+                fail(422, 'validation_failed')
+            require(integer(limit, 1, 500))
+        raw_after = q.get('after')
+        after = None
+        if raw_after is not None:
+            if not isinstance(raw_after, str):
+                fail(422, 'validation_failed')
+            parts = raw_after.split('/')
+            require(len(parts) == 2 and ident(parts[0]) and ident(parts[1]))
+            after = (parts[0], parts[1])
+        exps = exposures(s, day)
+        if raw_dep is not None:
+            exps = [e for e in exps if e['deployment_id'] == raw_dep]
+        if team is not None:
+            scoped = []
+            for e in exps:
+                d = deps.get(e['deployment_id'])
+                if isinstance(d, dict) and isinstance(d.get('deployment'), dict):
+                    d = d['deployment']
+                if isinstance(d, dict) and d.get('team_id') == team:
+                    scoped.append(e)
+            exps = scoped
+        if after is not None:
+            exps = [e for e in exps if (e['deployment_id'], e['advisory_id']) > after]
+        has_more = len(exps) > limit
+        return 200, {"exposures": exps[:limit], "has_more": has_more}
+    fail(404, 'not_found')

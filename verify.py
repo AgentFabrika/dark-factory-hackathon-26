@@ -357,6 +357,137 @@ def traces():
     print(f"Traces: {len(rooms)} rooms, {events} events, {closures} matched closures")
 
 
+
+def factory5():
+    """Check the recorded local experiments without running any submitted service."""
+    import hashlib
+    base = Path("runs/traces/factory5")
+
+    def read(name):
+        return json.loads((base / name).read_text())
+
+    def digest(data):
+        return hashlib.sha256(data).hexdigest()
+
+    def rows(name):
+        with (base / name).open(newline="") as f:
+            return list(csv.DictReader(f))
+
+    episodes = rows("cachet/replay.csv")
+    need(len(episodes) == len({(r["stage"], r["policy"], r["profile"], r["episode"])
+                               for r in episodes}) == 36, "Cachet episode coverage")
+    for stage in ("1", "2"):
+        prefix = f"cachet/stage-{stage}"
+        ledger = read(prefix + "-ledger.json")
+        need([r["verb"] for r in ledger[-4:]] == ["BUILD", "ACCEPT", "PASS", "CLOSE"]
+             and len({r["sha"] for r in ledger[-4:]}) == 1, "Cachet approval")
+        turns = {r["role"]: r for r in read(prefix + "-turns.json")}
+        delivered = [r for r in episodes if r["stage"] == stage and r["policy"] == "delivered"]
+        for r in delivered:
+            need(int(r["ticks"]) == 200 and r["app_sha256"] == turns["02-Builder"]["output_sha256"]
+                 and r["policy_sha256"] == turns["02-Optimizer"]["output_sha256"]
+                 == digest((base / (prefix + "-delivered-policy.py")).read_bytes()), "Cachet source")
+        orig = [r for r in delivered if r["set"] == "original"]
+        grade = read(prefix + "-grade.json")
+        need(len(orig) == 6 and sum(int(r["service"]) for r in orig) == grade["cost"]
+             and sum(int(r["reference"]) for r in orig) == grade["baseline"], "Cachet costs")
+    need(len(delivered) == 15 and all(r["service"] == r["reference"]
+         and int(r["different_keep_sets"]) == 0 for r in delivered), "Cachet stage 2 parity")
+    adapted = [r for r in episodes if r["policy"] == "adapted"]
+    need(len(adapted) == 15 and all(x["reference"] == y["reference"] and
+         x["app_sha256"] == y["app_sha256"] and x["profile"] == y["profile"]
+         and x["episode"] == y["episode"] and x["set"] == y["set"] and
+         y["policy_sha256"] == digest((base / "cachet/stage-2-adapted-policy.py").read_bytes())
+         for x, y in zip(delivered, adapted)), "Cachet adaptation")
+    for group, loss in (("original", 2059524), ("additional", 3074364)):
+        need(sum(int(r["service"]) for r in adapted if r["set"] == group) == loss, group)
+
+    pairs = rows("exposure/paired-replay.csv")
+    need(len(pairs) == 12 and len({r["panel_sha256"] for r in pairs}) == 1, "Exposure inputs")
+    hashes = read("exposure/identical-runtime-hashes.json")
+    need(hashes["planner-3.7"] == hashes["assembled-3.9"], "Exposure runtime identity")
+    for version, total, staggered in (("3.5", 619476664, 213505494), ("3.9", 606721132, 214845107)):
+        arm = [r for r in pairs if r["version"] == version]
+        need(sorted(int(r["pair"]) for r in arm) == list(range(1, 7)) and
+             all(r["audit"] == "True" and r["days"] == "90" and r["original_loss"] == r["replay_loss"]
+                 and max(float(r["original_peak_s"]), float(r["replay_peak_s"])) <= 1 for r in arm)
+             and sum(int(r["replay_loss"]) for r in arm) == total and
+             sum(int(r["replay_loss"]) for r in arm if r["profile"] == "staggered") == staggered,
+             f"Exposure {version} loss or coverage")
+    for r in read("exposure/decisions.json"):
+        n, rev = r["stage"], r["sha"]
+        report = read(f"exposure/isolated-stage-{n}.json")
+        check_report(report, n, rev, "exposure")
+        for team in ("four", "five"):
+            actions = [t["verb"] for t in read(f"exposure/{team}-role-records.json") if t["sha"] == rev]
+            need(actions[0] == "BUILD" and "ACCEPT" in actions and
+                 (actions[-1], r[team]) == (("FAIL", "FIX") if n == 4 and team == "five"
+                                            else ("CLOSE", "CLOSE")), "Exposure verdict")
+
+    def object_id(kind, data):
+        return hashlib.sha1(f"{kind} {len(data)}\0".encode() + data).digest()
+
+    def verify_source(n, rev):
+        folder = base / f"cold-start/stage-{n}"
+        src = folder / "source"
+        need((src / "REVISION").read_text().strip() == rev, "Cold start revision")
+        evidence = read(f"cold-start/stage-{n}/{rev[:8]}.json")
+        files = {name: (src / name).read_bytes()
+                 for name in ("Dockerfile", "RUN.md", "app.py", "planner.py")}
+        tree = b"".join(b"100644 " + name.encode() + b"\0" + object_id("blob", buf)
+                        for name, buf in sorted(files.items()))
+        need(object_id("tree", tree).hex() == evidence["tree"], f"Cold start {n} source")
+        for turn in read(f"cold-start/stage-{n}/turns.json"):
+            if "source_sha256" in turn:
+                need(digest((folder / turn["artifact"]).read_bytes()) == turn["source_sha256"],
+                     f"Cold start {n} model output {turn['task']}")
+        for trial in evidence["quarters"]:
+            policy = files["planner.py"]
+            if trial["arm"] == "external":
+                policy = (folder / "reference.py").read_bytes()
+            elif trial["arm"] == "switch":
+                policy += (b"\n_raw_policy = choose\ndef choose(day, slots, state, reference=False):\n"
+                           b"    return _raw_policy(day, slots, state, reference=True)\n")
+            hashes = {"app.py": digest(files["app.py"]), "planner.py": digest(policy)}
+            need(digest(json.dumps(hashes, sort_keys=True).encode()) == trial["sha"],
+                 f"Cold start {n} {trial['arm']} runtime")
+
+    ledger = read("cold-start/ledger.json")
+    latest = {}
+    for event in ledger:
+        if event["verb"] == "BUILD":
+            latest[event["stage"]] = event["sha"]
+    for n, rev in latest.items():
+        verify_source(n, rev)
+    closed = []
+    for pos, event in enumerate(ledger):
+        if event["verb"] != "CLOSE":
+            continue
+        n, rev = event["stage"], event["sha"]
+        evidence = read(f"cold-start/stage-{n}/{rev[:8]}.json")
+        need(evidence["revision"] == rev and n == len(closed) + 1, "Cold start order")
+        votes = [(r["role"], r["verb"]) for r in ledger[:pos] if r["sha"] == rev and r["stage"] == n]
+        if event["evidence"].get("outcome") == "passed":
+            need(votes == [("Builder", "BUILD"), ("Verifier", "ACCEPT"), ("Evaluator", "PASS")],
+                 f"Cold start {n} approvals")
+            check_report(evidence["isolated"], n, rev, "exposure")
+            trials = evidence["quarters"]
+            profiles = ({"standard"} if n < 3 else
+                        {"standard", "shared" if n == 3 else "interrupted", "staggered"})
+            need(len(trials) == 3 * len(profiles) and len({r["commitment"] for r in trials}) == 1
+                 and {(r["profile"], r["arm"]) for r in trials} ==
+                 {(p, arm) for p in profiles for arm in ("service", "external", "switch")},
+                 f"Cold start {n} pairing")
+            need(all(r["ok"] and r["audit"] and r["days"] == 90 and r["peak"] <= 1
+                                for r in trials), f"Cold start {n} audits")
+            for profile in {r["profile"] for r in trials}:
+                costs = {r["arm"]: r["loss"] for r in trials if r["profile"] == profile}
+                need(costs["service"] <= costs["external"] == costs["switch"], f"Cold start {n} {profile}")
+        closed.append(rev)
+    print(f"Factory5: {len(episodes)} Cachet episodes, {len(pairs)} Exposure replays, "
+          f"{len(closed)} assisted stage closures")
+
+
 if __name__ == "__main__":
     os.chdir(ROOT)
     reports()
@@ -366,3 +497,4 @@ if __name__ == "__main__":
     dev33_handoff()
     dev33_stage_two()
     traces()
+    factory5()

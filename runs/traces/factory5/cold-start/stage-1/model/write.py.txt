@@ -1,0 +1,135 @@
+def apply(s, op, key, b):
+    day = b["day"]
+
+    if op == "tokens":
+        role = b.get("role")
+        tok = b.get("token")
+        if role is None:
+            if "feed" in b:
+                role = "feed"
+            elif "scanner" in b:
+                role = "scanner"
+            else:
+                role = "team"
+        if tok is None and role in b:
+            tok = b.get(role)
+        active = set(s["teams"].values()) | s["used"]
+        for name in ("feed_token", "scanner_token", "ops_token"):
+            val = s.get(name)
+            if val is not None:
+                active.add(val)
+        if tok in active:
+            fail(409, "token_taken")
+        if role == "team":
+            tid = b["team_id"]
+            if tid not in s["teams"]:
+                fail(404, "not_found")
+            old = s["teams"][tid]
+            if old is not None:
+                s["used"].add(old)
+            s["teams"][tid] = tok
+            return 200, {"token": {"team_id": tid, "day": day}}
+        old = s.get(role + "_token")
+        if old is not None:
+            s["used"].add(old)
+        s[role + "_token"] = tok
+        return 200, {"token": {"role": role, "day": day}}
+
+    if op == "releases":
+        package = b["package"]
+        version = b["version"]
+        rk = ("plain", package, ver(version, "plain"))
+        if rk in s["rel"]:
+            fail(409, "already_released")
+        rec = {"package": package, "version": version, "day": day}
+        s["rel"][rk] = rec
+        refresh(s, day)
+        return 201, {"release": rec}
+
+    if op == "advisories":
+        aid = b["advisory_id"]
+        if aid in s["adv"]:
+            fail(409, "already_exists")
+        rec = {
+            "advisory_id": aid,
+            "package": b["package"],
+            "ranges": copy.deepcopy(b["ranges"]),
+            "severity": b["severity"],
+            "likelihood": b["likelihood"],
+            "published_day": day,
+            "exploited_day": None,
+        }
+        s["adv"][aid] = rec
+        refresh(s, day, aid=aid)
+        return 201, {"advisory": rec}
+
+    if op == "exploited":
+        aid = key if key is not None else b["advisory_id"]
+        if aid not in s["adv"]:
+            fail(404, "not_found")
+        rec = s["adv"][aid]
+        if rec["exploited_day"] is not None:
+            fail(409, "already_exploited")
+        rec["exploited_day"] = day
+        return 200, {"advisory": rec}
+
+    if op == "scans":
+        pkgs = []
+        for p in b["packages"]:
+            package = p["package"]
+            version = p["version"]
+            rk = ("plain", package, ver(version, "plain"))
+            if rk not in s["rel"]:
+                fail(409, "unknown_release")
+            pkgs.append({"package": package, "version": version})
+        pkgs.sort(key=lambda x: x["package"])
+        dep = s["deps"].get(key)
+        if dep is None:
+            dep = {
+                "deployment_id": key,
+                "team_id": b.get("team_id"),
+                "criticality": b.get("criticality", 0),
+                "windows": list(b.get("windows", [0, 0])),
+                "packages": [],
+                "last_scan_day": None,
+            }
+            s["deps"][key] = dep
+        dep["packages"] = pkgs
+        dep["last_scan_day"] = day
+        refresh(s, day, dep=key)
+        return 200, {"deployment": dep}
+
+    if op == "changes":
+        if key not in s["deps"]:
+            fail(404, "not_found")
+        dep = s["deps"][key]
+        if "criticality" in b:
+            dep["criticality"] = b["criticality"]
+        if "windows" in b:
+            dep["windows"] = list(b["windows"])
+        return 200, {"deployment": dep}
+
+    if op == "plans":
+        if day in s["plans"]:
+            fail(409, "already_planned")
+        deployments = [s["deps"][k] for k in sorted(s["deps"])]
+        advisories = [s["adv"][k] for k in sorted(s["adv"])]
+        releases = sorted(
+            s["rel"].values(),
+            key=lambda r: (r.get("package", ""), r.get("version", "")),
+        )
+        state = {
+            "deployments": deployments,
+            "advisories": advisories,
+            "releases": releases,
+            "exposures": exposures(s, day),
+        }
+        plan = planner.choose(day, b["slots"], state)
+        if not isinstance(plan, dict):
+            plan = {"day": day, "slots": b["slots"], "upgrades": plan}
+        plan.setdefault("day", day)
+        plan.setdefault("slots", b["slots"])
+        s["plans"][day] = plan
+        return 201, {"plan": plan}
+
+    fail(404, "not_found")

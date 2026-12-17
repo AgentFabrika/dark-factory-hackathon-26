@@ -1,0 +1,11 @@
+{
+  "run-1-0": [
+    "11:09:55 1 Builder BUILD WAIT_VERDICTS"
+  ],
+  "run-1-1": [
+    "11:11:35 1 Builder BUILD WAIT_VERDICTS",
+    "checks {'complete': True, 'passed': 8, 'total': 8}",
+    "score {'complete': True, 'days': 90, 'candidate': [40925170], 'independent': [63930983], 'switch': [63930983], 'peak_ms': 31.99, 'eligible': True}",
+    "verdict1-Verifier RuntimeError unfinished generation: [('length', 0)]"
+  ]
+}

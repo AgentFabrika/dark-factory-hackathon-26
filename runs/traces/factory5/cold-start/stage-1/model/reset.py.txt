@@ -1,0 +1,54 @@
+def reset(b):
+    require(isinstance(b, dict))
+    fields(b, "teams deployments feed_token scanner_token ops_token")
+    require(isinstance(b["teams"], list) and isinstance(b["deployments"], list))
+    seen_ids = set()
+    seen_tokens = set()
+    teams = {}
+    for t in b["teams"]:
+        require(isinstance(t, dict))
+        fields(t, "team_id token")
+        require(ident(t["team_id"]) and token(t["token"]))
+        require(t["team_id"] not in seen_ids and t["token"] not in seen_tokens)
+        seen_ids.add(t["team_id"])
+        seen_tokens.add(t["token"])
+        teams[t["team_id"]] = t["token"]
+    for k in ("feed_token", "scanner_token", "ops_token"):
+        require(token(b[k]))
+        require(b[k] not in seen_tokens)
+        seen_tokens.add(b[k])
+    deps = {}
+    for d in b["deployments"]:
+        require(isinstance(d, dict))
+        fields(d, "deployment_id team_id criticality windows")
+        require(ident(d["deployment_id"]) and ident(d["team_id"]))
+        require(d["deployment_id"] not in seen_ids)
+        require(d["team_id"] in teams)
+        require(integer(d["criticality"], 1, 5))
+        w = d["windows"]
+        require(isinstance(w, list) and len(w) > 0)
+        for x in w:
+            require(integer(x, 0, 6))
+        require(len(set(w)) == len(w))
+        seen_ids.add(d["deployment_id"])
+        deps[d["deployment_id"]] = {
+            "deployment_id": d["deployment_id"],
+            "team_id": d["team_id"],
+            "criticality": d["criticality"],
+            "windows": list(w),
+            "packages": [],
+            "last_scan_day": None,
+        }
+    return {
+        "day": 0,
+        "teams": teams,
+        "feed_token": b["feed_token"],
+        "scanner_token": b["scanner_token"],
+        "ops_token": b["ops_token"],
+        "used": set(seen_tokens),
+        "deps": deps,
+        "adv": {},
+        "rel": {},
+        "exp": {},
+        "plans": {},
+    }

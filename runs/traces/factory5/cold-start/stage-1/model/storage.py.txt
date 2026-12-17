@@ -1,0 +1,359 @@
+STAGE = globals().get("STAGE", 1)
+_RESET_OP = "_reset"
+_DB = None
+_DB_PATH = None
+
+s = None
+journal = []
+memo = {}
+history = []
+seed_state = None
+
+
+class _Memo(tuple):
+    __slots__ = ()
+
+    def __new__(cls, path, body, status, response):
+        return tuple.__new__(cls, (
+            copy.deepcopy(path),
+            copy.deepcopy(body),
+            int(status),
+            copy.deepcopy(response),
+        ))
+
+    def __getitem__(self, item):
+        if isinstance(item, str):
+            return {
+                "path": tuple.__getitem__(self, 0),
+                "body": tuple.__getitem__(self, 1),
+                "status": tuple.__getitem__(self, 2),
+                "response": tuple.__getitem__(self, 3),
+            }[item]
+        return tuple.__getitem__(self, item)
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (KeyError, IndexError, TypeError):
+            return default
+
+    path = property(lambda self: tuple.__getitem__(self, 0))
+    body = property(lambda self: tuple.__getitem__(self, 1))
+    status = property(lambda self: tuple.__getitem__(self, 2))
+    response = property(lambda self: tuple.__getitem__(self, 3))
+
+
+def _db_path():
+    return os.path.join(os.environ.get("EXPOSURE_DATA_DIR", "."), "state.sqlite3")
+
+
+def _ensure_db():
+    global _DB, _DB_PATH
+    path = _db_path()
+    if _DB is not None and _DB_PATH == path:
+        return _DB
+    if _DB is not None:
+        try:
+            _DB.close()
+        except Exception:
+            pass
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    conn = sqlite3.connect(path, check_same_thread=False)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=FULL")
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS journal ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, row TEXT NOT NULL)"
+    )
+    conn.commit()
+    _DB = conn
+    _DB_PATH = path
+    return conn
+
+
+def _canonical(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _dumps(obj):
+    return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
+
+
+def _digest(core):
+    return hashlib.sha256(_canonical(core).encode("utf-8")).hexdigest()
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _valid_row(row):
+    if not isinstance(row, list) or len(row) != 8:
+        return False
+    op, key, body, caller, idem, path, status, response = row
+    if not isinstance(op, str):
+        return False
+    if key is not None and not isinstance(key, str):
+        return False
+    if caller is not None and not isinstance(caller, str):
+        return False
+    if idem is not None and not isinstance(idem, str):
+        return False
+    if path is not None and not isinstance(path, str):
+        return False
+    if not _is_int(status):
+        return False
+    if not isinstance(response, dict):
+        return False
+    return True
+
+
+def _extract_day(value):
+    return value if _is_int(value) else None
+
+
+def _row_day(row):
+    body = row[2]
+    response = row[7]
+    for source in (response, body):
+        if isinstance(source, dict):
+            day = _extract_day(source.get("day"))
+            if day is not None:
+                return day
+    if isinstance(response, dict) and isinstance(response.get("plan"), dict):
+        day = _extract_day(response["plan"].get("day"))
+        if day is not None:
+            return day
+    if isinstance(body, dict) and isinstance(body.get("plan"), dict):
+        day = _extract_day(body["plan"].get("day"))
+        if day is not None:
+            return day
+    return None
+
+
+def _plan_day(row, state):
+    response = row[7]
+    body = row[2]
+    plan = response.get("plan") if isinstance(response, dict) else None
+    for source in (response, plan, body):
+        if isinstance(source, dict):
+            day = _extract_day(source.get("day"))
+            if day is not None:
+                return day
+    day = state.get("day")
+    return day if _is_int(day) else 0
+
+
+def _advance_day(state, row):
+    day = _row_day(row)
+    current = state.get("day")
+    if not _is_int(current):
+        current = 0
+    if day is not None and day > current:
+        state["day"] = day
+    elif not _is_int(state.get("day")):
+        state["day"] = current
+
+
+def _reset_row(reset_body):
+    return [
+        _RESET_OP,
+        None,
+        copy.deepcopy(reset_body),
+        None,
+        None,
+        "/_test/reset",
+        204,
+        {},
+    ]
+
+
+def _read_db_rows():
+    conn = _ensure_db()
+    rows = []
+    try:
+        for (text,) in conn.execute("SELECT row FROM journal ORDER BY id"):
+            row = json.loads(text)
+            rows.append(row)
+    except Exception:
+        fail(500, "corrupt_state")
+    return rows
+
+
+def _write_all(reset_body, rows):
+    conn = _ensure_db()
+    marker = _reset_row(reset_body)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("DELETE FROM journal")
+        conn.execute("INSERT INTO journal(row) VALUES (?)", (_dumps(marker),))
+        for row in rows:
+            conn.execute("INSERT INTO journal(row) VALUES (?)", (_dumps(row),))
+        conn.execute("COMMIT")
+    except sqlite3.Error:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:
+            pass
+        fail(500, "storage_error")
+
+
+def store(op, key, b, caller, idem, path, status, response):
+    global journal, memo, history, s
+    conn = _ensure_db()
+    status = int(status)
+    row = [
+        op,
+        copy.deepcopy(key),
+        copy.deepcopy(b),
+        copy.deepcopy(caller),
+        copy.deepcopy(idem),
+        copy.deepcopy(path),
+        status,
+        copy.deepcopy(response),
+    ]
+    try:
+        with conn:
+            conn.execute("INSERT INTO journal(row) VALUES (?)", (_dumps(row),))
+    except sqlite3.Error:
+        fail(500, "storage_error")
+    journal.append(copy.deepcopy(row))
+    if idem is not None:
+        memo_key = (caller, idem)
+        if memo_key not in memo:
+            memo[memo_key] = _Memo(path, b, status, response)
+    if 200 <= status < 400:
+        history.append([op, copy.deepcopy(key), copy.deepcopy(b)])
+        if s is not None:
+            _advance_day(s, row)
+    return status, response
+
+
+def reconstruct(body, rows):
+    try:
+        state = reset(copy.deepcopy(body))
+        if not isinstance(state, dict):
+            fail(422, "validation_failed")
+    except ApiError:
+        raise
+    except Exception:
+        fail(422, "validation_failed")
+
+    mem = {}
+    hist = []
+    for raw in rows:
+        if not _valid_row(raw):
+            fail(422, "validation_failed")
+        row = copy.deepcopy(raw)
+        op, key, req, caller, idem, path, status, response = row
+        if idem is not None:
+            memo_key = (caller, idem)
+            if memo_key not in mem:
+                mem[memo_key] = _Memo(path, req, status, response)
+        if not (200 <= status < 400):
+            continue
+        hist.append([op, copy.deepcopy(key), copy.deepcopy(req)])
+        try:
+            if op == "plans":
+                if not isinstance(response, dict) or "plan" not in response:
+                    fail(422, "validation_failed")
+                day = _plan_day(row, state)
+                if not isinstance(state.get("plans"), dict):
+                    state["plans"] = {}
+                state["plans"][day] = copy.deepcopy(response["plan"])
+            else:
+                apply(state, op, key, copy.deepcopy(req))
+        except ApiError:
+            raise
+        except Exception:
+            fail(422, "validation_failed")
+        _advance_day(state, row)
+    return state, mem, hist
+
+
+def load_db():
+    global s, journal, memo, history, seed_state
+    rows = _read_db_rows()
+    if not rows:
+        s = None
+        journal = []
+        memo = {}
+        history = []
+        seed_state = None
+        return
+    first = rows[0]
+    if not (_valid_row(first) and first[0] == _RESET_OP):
+        fail(500, "corrupt_state")
+    reset_body = copy.deepcopy(first[2])
+    writes = [copy.deepcopy(r) for r in rows[1:]]
+    state, mem, hist = reconstruct(reset_body, writes)
+    s = state
+    journal = writes
+    memo = mem
+    history = hist
+    seed_state = copy.deepcopy(reset_body)
+
+
+def snapshot():
+    global seed_state, journal
+    core = {
+        "stage": STAGE,
+        "reset": copy.deepcopy(seed_state),
+        "journal": copy.deepcopy(journal),
+    }
+    doc = copy.deepcopy(core)
+    doc["sha256"] = _digest(core)
+    return doc
+
+
+def _validate_import(doc):
+    if not isinstance(doc, dict):
+        fail(422, "validation_failed")
+    if set(doc.keys()) != {"stage", "reset", "journal", "sha256"}:
+        fail(422, "validation_failed")
+    stage = doc["stage"]
+    if not _is_int(stage):
+        fail(422, "validation_failed")
+    if stage < 1 or stage not in (STAGE, STAGE - 1):
+        fail(422, "validation_failed")
+    rows = doc["journal"]
+    if not isinstance(rows, list):
+        fail(422, "validation_failed")
+    for row in rows:
+        if not _valid_row(row):
+            fail(422, "validation_failed")
+    digest = doc["sha256"]
+    if not isinstance(digest, str) or len(digest) != 64:
+        fail(422, "validation_failed")
+    core = {
+        "stage": stage,
+        "reset": doc["reset"],
+        "journal": rows,
+    }
+    if _digest(core) != digest:
+        fail(422, "validation_failed")
+    return copy.deepcopy(doc["reset"]), copy.deepcopy(rows)
+
+
+def restore(body, is_import):
+    global s, journal, memo, history, seed_state
+    if is_import:
+        reset_body, rows = _validate_import(body)
+    else:
+        reset_body = copy.deepcopy(body)
+        rows = []
+
+    state, mem, hist = reconstruct(reset_body, rows)
+    _write_all(reset_body, rows)
+
+    s = state
+    journal = copy.deepcopy(rows)
+    memo = mem
+    history = hist
+    seed_state = copy.deepcopy(reset_body)
+    return 204, {}
+
+
+_ensure_db()

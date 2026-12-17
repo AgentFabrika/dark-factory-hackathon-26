@@ -1,0 +1,101 @@
+def _val_obj(x, required, optional=''):
+    require(type(x) is dict)
+    for k in x:
+        require(type(k) is str)
+    fields(x, required, optional)
+
+
+def _val_int(x, lo=0, hi=None):
+    require(type(x) is int)
+    require(integer(x, lo, hi))
+    return x
+
+
+def _val_ver(x):
+    require(type(x) is str)
+    return ver(x)
+
+
+def _val_windows(x):
+    require(type(x) is list)
+    require(len(x) >= 1)
+    seen = set()
+    for w in x:
+        _val_int(w, 0, 6)
+        require(w not in seen)
+        seen.add(w)
+
+
+def _val_ranges(x):
+    require(type(x) is list)
+    require(1 <= len(x) <= 10)
+    for r in x:
+        _val_obj(r, 'introduced fixed')
+        iv = None if r['introduced'] is None else _val_ver(r['introduced'])
+        fx = None if r['fixed'] is None else _val_ver(r['fixed'])
+        if iv is not None and fx is not None:
+            require(iv < fx)
+
+
+def _val_scan_packages(x):
+    require(type(x) is list)
+    seen = set()
+    for p in x:
+        _val_obj(p, 'package version')
+        require(pkg(p['package']))
+        require(p['package'] not in seen)
+        seen.add(p['package'])
+        _val_ver(p['version'])
+
+
+def _val_tokens(b):
+    require(type(b) is dict)
+    has_tid = 'team_id' in b
+    has_role = 'role' in b
+    require(has_tid != has_role)
+    if has_tid:
+        _val_obj(b, 'team_id token day')
+        require(ident(b['team_id']))
+    else:
+        _val_obj(b, 'role token day')
+        require(b['role'] in ('feed', 'scanner'))
+    require(token(b['token']))
+    _val_int(b['day'], 0)
+
+
+def validate(op, b):
+    if op == 'tokens':
+        _val_tokens(b)
+    elif op == 'releases':
+        _val_obj(b, 'package version day')
+        require(pkg(b['package']))
+        _val_ver(b['version'])
+        _val_int(b['day'], 0)
+    elif op == 'advisories':
+        _val_obj(b, 'advisory_id package ranges severity likelihood day')
+        require(ident(b['advisory_id']))
+        require(pkg(b['package']))
+        _val_ranges(b['ranges'])
+        _val_int(b['severity'], 0, 100)
+        _val_int(b['likelihood'], 0, 1000)
+        _val_int(b['day'], 0)
+    elif op == 'exploited':
+        _val_obj(b, 'day')
+        _val_int(b['day'], 0)
+    elif op == 'scans':
+        _val_obj(b, 'day packages')
+        _val_int(b['day'], 0)
+        _val_scan_packages(b['packages'])
+    elif op == 'changes':
+        _val_obj(b, 'day', 'criticality windows')
+        _val_int(b['day'], 0)
+        require(('criticality' in b) or ('windows' in b))
+        if 'criticality' in b:
+            _val_int(b['criticality'], 1, 5)
+        if 'windows' in b:
+            _val_windows(b['windows'])
+    elif op == 'plans':
+        _val_obj(b, 'day slots')
+        _val_int(b['day'], 0)
+        _val_int(b['slots'], 0, 1000)
+    return None
