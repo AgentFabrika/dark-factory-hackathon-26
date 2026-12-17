@@ -172,6 +172,28 @@ class NextActionTests(unittest.TestCase):
         r = contracts(("Builder", "Optimizer", "Verifier"))
         self.assertEqual(act(r, 2 + 14)[0], "WAIT_CONTRACTS")
 
+    def test_silent_seat_does_not_hold_back_the_first_build(self):
+        # The Optimizer never posts its CONTRACT; the other three post at minute 1.
+        r = [rec("ASSIGN", "Conductor", None, 0, "@[[b0]]\n\npart 1/1\nObjective: yes\nspec")]
+        r += [rec("CONTRACT", s, minute=1) for s in ("Builder", "Verifier", "Evaluator")]
+        r.append(rec("BLOCKED", "Conductor", None, 17, "\n\nNUDGED Optimizer"))
+        self.assertEqual(act(r, 1 + 30)[0], "WAIT_CONTRACTS")
+        action, reason = act(r, 1 + 46)
+        self.assertEqual(action, "NUDGE:Builder")
+        self.assertNotIn("contracts complete", reason)
+        # The Builder posts the reference build and it is judged: close, whoever stayed silent.
+        r += good(A, 48)
+        self.assertEqual(act(r, 52)[0], f"CLOSE:{A}")
+
+    def test_wait_build_reason_does_not_claim_complete_contracts(self):
+        r = [rec("CONTRACT", s, minute=1) for s in ("Builder", "Verifier", "Evaluator")]
+        r.append(rec("BLOCKED", "Conductor", None, 17, "\n\nNUDGED Optimizer"))
+        r.append(rec("BLOCKED", "Conductor", None, 47, "\n\nNUDGED Builder"))
+        action, reason = act(r, 1 + 50)
+        self.assertEqual(action, "WAIT_BUILD")
+        self.assertIn("first BUILD", reason)
+        self.assertNotIn("contracts complete", reason)
+
     def test_nudge_picks_first_missing_in_order(self):
         r = [rec("CONTRACT", "Verifier", minute=0)]
         self.assertEqual(act(r, 16)[0], "NUDGE:Builder")

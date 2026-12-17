@@ -357,10 +357,14 @@ def next_action(recs: list[Record], stage: int, now: datetime,
     if latest is None:
         have = {r.sender_id for r in progress if r.verb == "CONTRACT"}
         missing = [s for s in CONTRACT_SEATS if s not in have]
+        builder_contract_at = min((_parse_time(r.at) for r in progress
+                                   if r.verb == "CONTRACT" and r.sender_id == "Builder"), default=None)
+        if builder_contract_at is not None and now - builder_contract_at > OPTIMIZATION:
+            missing = []  # the Builder's first BUILD is due, whoever is silent
         if missing:
             action, expected, reason = "WAIT_CONTRACTS", missing[0], "waiting for CONTRACT from " + ", ".join(missing)
         else:
-            action, expected, reason = "WAIT_BUILD", "Builder", "contracts complete, waiting for BUILD"
+            action, expected, reason = "WAIT_BUILD", "Builder", "waiting for the first BUILD"
     else:
         missing = [s for s in ("Verifier", "Evaluator") if s not in v]
         action, expected = "WAIT_VERDICTS", missing[0]
