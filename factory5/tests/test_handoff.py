@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -66,9 +67,9 @@ class ParseTests(unittest.TestCase):
             self.assertIsNone(handoff.parse_first_line(line), line)
 
     def test_format_layout(self):
-        out = handoff.format_record("BUILD", 2, H, ["id1", "id2"], "ev")
+        out = handoff.format_record("BUILD", 2, H, ["own/a", "own/b"], "ev")
         self.assertEqual(out.split("\n"),
-                         ["BUILD stage=2 sha=" + H, "@[[id1]] @[[id2]]", "", "ev"])
+                         ["BUILD stage=2 sha=" + H, "@own/a @own/b", "", "ev"])
 
 
 class ShaTests(unittest.TestCase):
@@ -110,12 +111,12 @@ class ShaTests(unittest.TestCase):
 class PostTests(unittest.TestCase):
     def test_post_recorded(self):
         tr = FakeTransport()
-        self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, ["id1"], "ev", wait=0), "RECORDED")
+        self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, ["own/a"], "ev", wait=0), "RECORDED")
         self.assertEqual(len(tr.sent), 1)
 
     def test_post_unconfirmed_no_resend(self):
         tr = FakeTransport(hide_reads=10)
-        self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, ["id1"], "ev", tries=3, wait=0),
+        self.assertEqual(handoff.post(tr, "r", "BUILD", 2, H, ["own/a"], "ev", tries=3, wait=0),
                          "UNCONFIRMED")
         self.assertEqual(len(tr.sent), 1)
         self.assertEqual(tr.reads, 3)
@@ -216,11 +217,43 @@ class CliTests(unittest.TestCase):
             r = self.run_cli(base + ["--to", "Nobody"], repo, seats)
             self.assertEqual(r.returncode, 2)
 
-    def test_cli_refuses_seat_entry_without_id(self):
+    def test_cli_post_mentions_handles_band_accepts(self):
+        # band send 0.6.3 refuses a body whose only mentions are @[[id]]; it stores @handle as @[[id]]
+        fake = """#!/usr/bin/env python3
+import json, pathlib, re, sys
+from datetime import datetime, timezone
+store = pathlib.Path(__file__).with_name("room.json")
+if sys.argv[1] == "send":
+    body = pathlib.Path(sys.argv[sys.argv.index("--body-file") + 1]).read_text()
+    if not re.search(r"@[\\w-]+/[\\w-]+", body):
+        sys.exit("error: message must include at least one @owner/handle mention")
+    body = body.replace("@own/builder", "@[[u1]]").replace("@own/verifier", "@[[u2]]")
+    store.write_text(json.dumps({"messages": [{"content": body, "sender_id": "u0",
+        "inserted_at": datetime.now(timezone.utc).isoformat()}]}))
+else:
+    print(store.read_text())
+"""
+        with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as s:
+            repo = make_repo(t)
+            band = Path(s) / "band"
+            band.write_text(fake)
+            band.chmod(0o755)
+            seats = Path(s) / "seats.json"
+            seats.write_text(json.dumps({"room": None, "seats": {
+                "Builder": {"handle": "own/builder", "id": "u1"},
+                "Verifier": {"handle": "own/verifier", "id": "u2"}}}))
+            with mock.patch.dict(os.environ, {"PATH": f"{s}:{os.environ['PATH']}"}):
+                r = self.run_cli(["post", "--room", "R", "--verb", "ASSIGN", "--stage", "1",
+                                  "--to", "Builder,Verifier"], repo, seats)
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, "RECORDED"), r.stderr)
+            stored = json.loads((Path(s) / "room.json").read_text())["messages"][0]["content"]
+            self.assertEqual(stored.split("\n")[1], "@[[u1]] @[[u2]]")
+
+    def test_cli_refuses_seat_entry_without_handle_or_id(self):
         with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as s:
             repo = make_repo(t)
             seats = Path(s) / "seats.json"
-            seats.write_text(json.dumps({"room": None, "seats": {"Builder": {"handle": "b"}}}))
+            seats.write_text(json.dumps({"room": None, "seats": {"Builder": {"model": "m"}}}))
             r = self.run_cli(["post", "--room", "R", "--verb", "ASSIGN", "--stage", "1",
                               "--to", "Builder"], repo, seats)
             self.assertEqual(r.returncode, 2)

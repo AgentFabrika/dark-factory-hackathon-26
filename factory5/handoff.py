@@ -42,7 +42,7 @@ def parse_first_line(line: str) -> tuple[str, int, str | None] | None:
     return m.group(1), int(m.group(2)), None if sha == "none" else sha
 
 
-def format_record(verb: str, stage: int, sha: str | None, mention_ids: list[str],
+def format_record(verb: str, stage: int, sha: str | None, handles: list[str],
                   evidence: str) -> str:
     if verb not in VERBS:
         raise HandoffError(f"unknown verb {verb}")
@@ -52,7 +52,8 @@ def format_record(verb: str, stage: int, sha: str | None, mention_ids: list[str]
     for ln in evidence.splitlines():
         if _HEADER_LINE_RE.match(ln):
             raise HandoffError("evidence contains a record header line")
-    mentions = " ".join(f"@[[{i}]]" for i in mention_ids)
+    # band send refuses @[[id]]; it wants @owner/handle and stores that as @[[id]]
+    mentions = " ".join(f"@{h}" for h in handles)
     return f"{first}\n{mentions}\n\n{evidence}"
 
 
@@ -127,9 +128,9 @@ def _parse_time(s: str) -> datetime | None:
 
 
 def post(transport, room: str, verb: str, stage: int, sha: str | None,
-         mention_ids: list[str], evidence: str, *, tries: int = 5, wait: float = 3.0) -> str:
+         handles: list[str], evidence: str, *, tries: int = 5, wait: float = 3.0) -> str:
     """Send one record, then confirm it in room history. Never resends."""
-    body = format_record(verb, stage, sha, mention_ids, evidence)
+    body = format_record(verb, stage, sha, handles, evidence)
     first = body.split("\n", 1)[0]
     fd, name = tempfile.mkstemp(prefix="handoff-", suffix=".txt", dir="/tmp")
     try:
@@ -405,11 +406,11 @@ def main(argv: list[str] | None = None, transport=None) -> int:
         return 0
     try:
         seats = _load_seats(Path(a.seats) if a.seats else _seats_path())
-        ids = []
+        handles = []
         for name in a.to.split(","):
             if name not in seats:
                 raise HandoffError(f"unknown seat {name}")
-            ids.append(seats[name]["id"])
+            handles.append(seats[name]["handle"])
         sha = a.sha
         if a.verb == "ASSIGN":
             sha = None
@@ -419,7 +420,7 @@ def main(argv: list[str] | None = None, transport=None) -> int:
             raise HandoffError(f"{a.verb} requires --sha")
         if sha:
             sha = check_sha(Path.cwd(), sha)
-        status = post(transport or BandTransport(), a.room, a.verb, a.stage, sha, ids,
+        status = post(transport or BandTransport(), a.room, a.verb, a.stage, sha, handles,
                       sys.stdin.read())
     except (HandoffError, KeyError, TypeError) as e:
         print(f"refused: {e if isinstance(e, HandoffError) else 'malformed seats file: ' + repr(e)}".replace("\n", " "), file=sys.stderr)
