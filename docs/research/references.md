@@ -124,3 +124,23 @@ Used by `docs/superpowers/specs/2026-12-17-mandate-format.md`. Searched 2026-12-
 | E6 | Use XML tags, Anthropic docs | https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/use-xml-tags · S | Separate prompt parts with consistent tags or headers. |
 | E7 | GPT-5 and GPT-5.5 prompting guides, OpenAI | https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide · https://developers.openai.com/api/docs/guides/prompt-guidance.md · S | Contradictory prompts disrupt literal models. Outcome-first prompts beat process-heavy stacks. |
 | E8 | Don't Over-Engineer It: AI Coding Agents Write Too Much Code, and a Short Prompt Reduces It, Desai, Wu, Sengamedu, arXiv 2612.04613 | https://arxiv.org/abs/2612.04613 · S (abstract page only) | Median change size 0.67–8.2× the reference fix across agents on SWE-bench Verified. A short "make minimal changes" instruction cut over-engineering about 40%. |
+
+## F. Sources for the decisions after the first live run (ADR-011 to ADR-032)
+
+| # | Source | Link · mark | Finding used |
+|---|---|---|---|
+| F1 | Participant guide, Starfield x BAND Dark Factory | `starfield-buildathon-2026/docs/participant-guide.md`, sections Rubric, The Exposure score, Agent Teamwork evidence · V | Criteria and weights. The starting policy scores 0. A quarter that breaks a rule, answers late or misreports scores 0. |
+| F2 | Powell, Sequential Decision Analytics; and arXiv 1912.03513, 2019 | https://castle.princeton.edu/sda/ · https://arxiv.org/abs/1912.03513 · V | State, decision, new information, transition, objective. Four classes of policy. |
+| F3 | ALE-Bench, Imajuku et al., arXiv 2506.09050, 2025 | https://arxiv.org/html/2506.09050v2 · V | Iterating on feedback beat the best of 150 independent attempts. A more diverse search scored higher at about nine times the cost. |
+| F4 | Beyond Scalar Fitness (CF-AHD), Kang and Tang, arXiv 2612.11831, 2026, preprint | https://arxiv.org/abs/2612.11831 · V (abstract) | Feedback on single decisions: over 2.5x sample efficiency. |
+| F5 | Why is error analysis so important in LLM evals, Husain and Shankar | https://hamel.dev/blog/posts/evals-faq/why-is-error-analysis-so-important-in-llm-evals-and-how-is-it-performed.html · V | Derive failure categories from real failures and count them. |
+| F6 | Game-Theoretic Co-Evolution (ASRO), Ke et al., arXiv 2601.22896, 2026 | https://arxiv.org/abs/2601.22896 · V (abstract) | Static evaluation sets risk overfitting. Adaptive instances generalize better. |
+| F7 | Comparing System Configurations, Rossetti | https://rossetti.github.io/KSLBook/slides/ch05/03-ComparingSystems.html · S | Paired comparison with common random numbers reduces variance when the pairs correlate. |
+| F8 | How Many Tries Does It Take?, Arimbur, arXiv 2604.10508, 2026 | https://arxiv.org/abs/2604.10508 · V (abstract) | Most repair gains come in the first two rounds. |
+| F9 | OpenCode Go limits and model list | https://opencode.ai/docs/go · https://opencode.ai/inference/go/v1/models · V | Prices, limits and input types per model, read 17 December 2026. |
+| F10 | ArtifactsBench, arXiv 2507.04952, 2025 | https://arxiv.org/html/2507.04952v2 · V (abstract, introduction) | Three screenshots plus a checklist. Up to 90.95% pairwise agreement with experts. |
+| F11 | WebGen-Bench, Lu et al., arXiv 2505.03733, 2025 | https://arxiv.org/html/2505.03733v1 · V (abstract, introduction) | Best tested combination passed 27.8% of functional tests. Best appearance score 3.0 of 5. |
+| F12 | WCAG 2.2, criteria 1.4.1 and 1.4.10 | https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html · https://www.w3.org/WAI/WCAG22/Understanding/reflow.html · V | Colour is not the only signal. Content reflows at 320 CSS pixels, with an exception for data tables. |
+| F13 | Context Rot, Chroma, 2025 | https://www.trychroma.com/research/context-rot · S | Models do worse on full prompts than on focused ones. |
+| F14 | Structured Feedback Improves Repair, Ray and Goyal, arXiv 2607.14167, 2026 | https://arxiv.org/abs/2607.14167 · V (abstract) | Valid alternatives in the feedback: +42 and +44 points on 50 TextWorld games, small models. |
+| F15 | Irem's Freya repository, `agent-that-builds-agents` | `builder/skills/test-and-repair/SKILL.md`, `submission/*/repairs.md` · V | 15 cause tags. Keep a change only if nothing that passed now fails. |

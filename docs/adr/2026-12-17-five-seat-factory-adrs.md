@@ -92,7 +92,7 @@
 
 ## ADR-006: Anytime delivery: the reference policy ships first, optimization can only replace it through a gate
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR-011, ADR-019 and ADR-028.
 - **Context:**
   - A broken or late quarter scores 0, and failed checks scale down the Exposure score.
   - The band-built stage-3 service took 836 ms on its slowest call. A stage-4 room was rejected for taking 1.15 s.
@@ -122,7 +122,7 @@
 
 ## ADR-008: Validate genericity on a second synthetic problem before the judged run
 
-- **Status:** Proposed
+- **Status:** Accepted and run on 17 December 2026. Both Cachet stages closed without human input. The findings are ADR-011 to ADR-031.
 - **Context:** The toy track has no objective layer, so it cannot exercise the Optimizer or Evaluator. The Factory criterion asks whether the mandates would work on a different problem.
 - **Decision:** Write a small two-stage spec with an embedded objective and its own simulator (for example, a capacity-limited cache service scored on miss cost). Run the five-seat factory on it in a development room, then rehearse Exposure stages 1–2.
 - **Consequences:** It costs a few hours tonight. It gives concrete evidence for `FACTORY.md` and exercises every seat role cheaply.
@@ -136,10 +136,242 @@
 
 ## ADR-010: Stronger model for the Conductor and the Verifier
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-020 and ADR-026.
 - **Context:** The most frequent multi-agent failures are coordination and verification failures [A8]. Cheap judges are fragile [A10], [A11].
 - **Decision:** The Conductor and Verifier run `opencode-go/deepseek-v4-pro`. The Builder, Optimizer and Evaluator run `opencode-go/deepseek-v4.1-flash`.
 - **Consequences:** Higher spend on two seats. Spend is reported per seat in `FACTORY.md`, because `harness usage` does not read OpenCode logs.
+
+---
+
+# Decisions after the first live run
+
+17 December 2026. Evidence is the Cachet run of the same day: seat logs, records, private work folders and replays of `next_action`. Problem P<n> in the plan is ADR-<n+10>.
+
+- **Evidence** rates the reason, not the idea. *Strong:* measured or reproduced in our run. *Medium:* seen in our run, but the fix rests on outside work or judgement. *Weak:* not seen in our run.
+- **Backup** gives the fallback and the sign that we need it.
+- Irem approved the plan on 17 December 2026. *Deferred* decisions are not built.
+
+Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and ADR-017.
+
+## ADR-011 (P1): Keep the stage open until the optimization lands
+
+- **Status:** Accepted, do now
+- **Evidence:** Strong
+- **Seen:** Stage 1 closed at 16:37:42 UTC on the starting policy. The Optimizer had measured a better policy by 16:34:54 and never handed it off.
+- **Cause:** The Builder's mandate says to wait for the hand-off or 45 minutes. It posted `BUILD` after 4 minutes, and `next_action` does not enforce the wait. A replay without a `HANDOFF` returns `CLOSE`.
+- **Reference:** Premature termination is a named failure mode in MAST [A8]. The guide gives the starting policy a score of 0 [F1].
+- **Decision:** From a rule in prose to a rule in code. In an `Objective: yes` stage, `next_action` closes only on a build that contains the latest `HANDOFF`, or when the 45-minute box ends, plus 10 minutes of grace for a late hand-off. A hand-off the Builder does not take holds the stage for at most 30 minutes.
+- **Backup:** If stages run too long, shorten the box to 30 minutes. If the Optimizer is silent, the box ends and the reference build closes as it does today.
+
+## ADR-012 (P2): The Optimizer states the decision problem before it codes
+
+- **Status:** Accepted, do now
+- **Evidence:** Medium
+- **Seen:** The Evaluator did write a full decision model in both stages. The Optimizer's `CONTRACT` held only an interface, and in stage 2 it read the Evaluator's model after handing off.
+- **Cause:** The Optimizer's mandate asks for an interface, not a model, and tells it to do nothing with the Evaluator's.
+- **Reference:** Powell: model first, then choose among four classes of policy [F2]. This is a framework, not a measured gain for LLM agents.
+- **Decision:** From interface only to interface plus a short model: what is unknown, what is learned over time, and what a choice now prevents later. The Optimizer settles differences with the Evaluator's model before its first hand-off.
+- **Backup:** If the two models cost time without changing the policy, drop the Optimizer's and make it start from the Evaluator's.
+
+## ADR-013 (P3): The policy's author decides what the policy can see
+
+- **Status:** Accepted, do now
+- **Evidence:** Strong
+- **Seen:** In stage 1 the Optimizer asked for the request history. The Builder's interface left it out, so it was lost in both stages. The Optimizer's log says this "limits prediction". In our diagnosis, a simple history-based policy cut cost by about 22-38% against the reference, on 20 fresh episodes per variant. The shipped one cut 4.5-8.6% on 120 per variant.
+- **Cause:** Our own rule. The Builder's mandate says: "yours stands: the Optimizer adapts".
+- **Reference:** Powell defines the state as all the information needed to decide and to model what comes next [F2].
+- **Decision:** From "the Builder's interface stands" to "the Optimizer decides the inputs; the Builder decides files and the call". The service passes everything the spec lets it know, including history.
+- **Backup:** If full history is too slow for the request limit, the service passes a compact running summary that the Optimizer defines.
+
+## ADR-014 (P4): Try several kinds of policy before tuning one
+
+- **Status:** Accepted, do now
+- **Evidence:** Medium
+- **Seen:** In stage 2 the hand-off came 2 min 40 s after the Optimizer's contract, out of 45 minutes. It adapted the stage 1 idea and tried no other.
+- **Cause:** Its log says the "stage may close soon", so P1 caused part of this. The mandate also sets no minimum search.
+- **Reference:** On ALE-Bench contests, iterating on feedback beat the best of 150 independent attempts, and a more diverse search scored higher again, at about nine times the cost [F3]. Those are long contests with stronger models, so the size of the gain may not carry over.
+- **Decision:** From one idea to at least three kinds of policy before tuning, on a fast in-process simulator, with every trial logged. Stop after two rounds without gain, or at the end of the box.
+- **Backup:** Hand off the best version measured so far. If three kinds do not fit in the box, compare two.
+
+## ADR-015 (P5): Find which decisions lose value
+
+- **Status:** Accepted, do now
+- **Evidence:** Medium
+- **Seen:** The Optimizer reported totals, which say that a policy loses but not where.
+- **Cause:** The mandate asks for totals only.
+- **Reference:** CF-AHD fed back which individual decisions lost value and reports over 2.5 times better sample efficiency [F4]. It is a preprint on other problems. Error-analysis practice also counts failures by cause and starts with the largest group [F5].
+- **Decision:** From totals only to totals plus a loss breakdown. On small cases, compare with the best plan in hindsight and let the largest cause choose the next experiment.
+- **Backup:** If the best plan is too hard to compute, compare with the best policy tried on each instance, starting with the widest gaps.
+
+## ADR-016 (P6): Tune on the spec's own generator
+
+- **Status:** Accepted, do now
+- **Evidence:** Strong
+- **Seen:** The Optimizer claimed -57%. The Evaluator measured about -3% to -8% per variant.
+- **Cause:** Our own rule: "Use only instances you generate yourself". The claim was also one sum over instances of very different size, so the largest decided it.
+- **Reference:** ASRO reports that heuristics tuned on a fixed set of instances can overfit, and that adapting the instances improves generalization [F6]. The guide names the stage simulator, its generator and its profiles as that stage's material [F1].
+- **Decision:** From an invented workload to the spec's generator with fresh seeds and every variant, plus the Optimizer's own stress cases. Report the mean relative change per variant, not one sum.
+- **Backup:** If a spec ships no generator, build one from its stated ranges and treat the Evaluator's result as the only real number.
+
+## ADR-017 (P7): Send held-out totals to the Optimizer
+
+- **Status:** Accepted, do now
+- **Evidence:** Strong
+- **Seen:** The gap between -57% and -8% reached only the Builder and the Conductor.
+- **Cause:** `PASS` is addressed to `Builder,Conductor`. Only a `FAIL` that blames the policy reaches the Optimizer.
+- **Reference:** GEPA improves from feedback while validation data stays hidden [B16]. ADR-002 gives the reasons to hide the scorer.
+- **Decision:** From `--to Builder,Conductor` to `--to Builder,Optimizer,Conductor`. It carries totals, worst case and the gap to the claim, never seeds.
+- **Backup:** If claims improve while held-out results do not, send only the verdict and the gap. The Evaluator draws fresh seeds for every build, so feedback on old ones cannot be exploited.
+
+## ADR-018 (P8): Use at least 10 paired seeds per variant
+
+- **Status:** Accepted, do now
+- **Evidence:** Medium
+- **Seen:** The Evaluator used 3 episodes per variant. I replayed the shipped policy on 120 fresh episodes per variant. Three were enough to tell that it was better: a wrong verdict in at most 1% of draws. They were not enough to say by how much (95% range about ±9 to ±14 points, against ±2.5 to ±4 with 10), or to show that it sometimes loses (seen in 14-29% of draws, against 41-70%).
+- **Cause:** The mandate sets no minimum.
+- **Reference:** Simulation practice compares two systems on the same random inputs [F7]. Agarwal et al. show that results from few runs need their uncertainty reported [C26]. The number 10 comes from our own replay, not from a paper.
+- **Decision:** From any count to at least 10 fresh paired seeds per variant, with the mean, the worst case and the number of losses. A broken rule, a late answer or a misreport is a `FAIL`, because the guide scores that quarter 0 [F1].
+- **Backup:** If 10 take too long, run 5 and add seeds only when the result is close.
+
+## ADR-019 (P9): Count only real fixes as fix rounds
+
+- **Status:** Accepted, do now
+- **Evidence:** Strong
+- **Seen:** In a replay, the optimized build failed and then one fix failed. The answer was `SHIP_BEST`, "fix rounds exhausted (2)". Only one fix had been tried.
+- **Cause:** `fix_rounds` counts every build after the first, so the normal optimization build uses one.
+- **Reference:** Our own rule allows 2 rounds. A study of self-repair found most of the gain in the first two [F8], so losing one matters.
+- **Decision:** From "builds minus one" to "new builds made after a `REJECT` or `FAIL` on the previous one".
+- **Backup:** The 2-hour stage budget still ends any loop.
+
+## ADR-020 (P10): The Verifier must be able to see the page
+
+- **Status:** Accepted, do now
+- **Evidence:** Strong
+- **Seen:** The Verifier found no browser and no Docker. It judged the 360x640 layout by reading the CSS, then posted `ACCEPT`. The record mentions Docker but not the missing browser check.
+- **Cause:** The sandbox did not give it a working browser path, and its model, `deepseek-v4-pro`, accepts text only.
+- **Reference:** The OpenCode Go model list gives text and images for `deepseek-v4.1-flash`, and text only for pro [F9]. The App criterion is 20% [F1].
+- **Decision:** From pro without a browser to flash with Chromium and Docker, proved by a smoke test before the run. `ACCEPT` gains a `Not run:` line, and an interface item that was not rendered cannot pass.
+- **Backup:** If flash verifies badly, keep the Verifier on pro and let the Evaluator, already on flash, judge the screenshots. If Docker stays blocked, the operator checks the image build in rehearsal.
+
+## ADR-021 (P11): Check every page state from screenshots
+
+- **Status:** Accepted, do now
+- **Evidence:** Medium
+- **Seen:** No seat ever looked at the Cachet dashboard.
+- **Cause:** The mandate asks for each state at narrow width only. P10 made even that impossible.
+- **Reference:** The guide judges a UI that is "presentation-ready, responsive and clear in the states" of the spec [F1]. ArtifactsBench judges three screenshots against a checklist and agrees with experts up to 90.95% of the time, using other judge models [F10].
+- **Decision:** From narrow width only to every state the spec names, plus empty, at phone and desktop width, against a short checklist.
+- **Backup:** If the model's visual judgement is unreliable, reject only on measurable faults: overflow, overlap, missing elements and console errors.
+
+## ADR-022 (P12): Give the Builder a short design standard
+
+- **Status:** Accepted, do now
+- **Evidence:** Medium
+- **Seen:** The Builder's mandate says nothing about design quality.
+- **Cause:** We wrote it for correctness only.
+- **Reference:** On WebGen-Bench the best appearance score was 3.0 out of 5 [F11]. WCAG 2.2 gives testable rules: colour is never the only signal (1.4.1), and no two-way scrolling at 320 px (1.4.10) [F12].
+- **Decision:** From nothing to a few generic lines: consistent spacing and type, status shown by more than colour, loading, empty and error states, keyboard use, and page code kept separate from service logic.
+- **Backup:** If the mandate gets too long, move the standard to a file that the Builder reads only for stages with an interface.
+
+## ADR-023 (P13): Give each seat its own Git author
+
+- **Status:** Accepted, low priority
+- **Evidence:** Medium
+- **Seen:** Every seat's commit carries the operator's name. Commit messages do start with the seat's name.
+- **Cause:** The launcher does not set a Git identity.
+- **Reference:** Judges compare the room log with the Git history to see whether the seats shared the work [F1].
+- **Decision:** From the operator's identity to one per seat, set in the launcher with a placeholder email.
+- **Backup:** The seat prefix in commit messages and the shas in the room already link each commit to its seat.
+
+## ADR-024 (P14): Test the rules, not the starting policy
+
+- **Status:** Accepted, do now
+- **Evidence:** Strong
+- **Seen:** Three of the Verifier's checks failed on the optimized build. It found that its checks were wrong, not the build, and corrected them in about five minutes.
+- **Cause:** Some checks expected the starting policy's output.
+- **Reference:** Our own log. In addition, about a third of patches that pass generated tests still fail hidden ones [D6], so tests need checking too.
+- **Decision:** From expected outputs to the rules every valid plan must obey. Exact outputs are checked only with the switch on the reference policy.
+- **Backup:** If it happens again, run the checks against a second simple legal policy before the first `BUILD`.
+
+## ADR-025 (P15): Post records only
+
+- **Status:** Accepted, do now
+- **Evidence:** Medium
+- **Seen:** The Conductor worked through 22 queued messages after the run ended. That was about half of its cost ($0.32 of $0.63).
+- **Cause:** At least partly, a seat's closing text is posted to the room unless the seat ends its turn without a reply.
+- **Reference:** Step repetition is the most common failure in MAST, at 15.7% [A8]. The guide does not score chat volume [F1].
+- **Decision:** From "no chatter" to a concrete step: after posting a record, end the turn with the no-reply tool. The Conductor stops once the last stage is closed.
+- **Backup:** If messages still queue up, the Conductor handles only records and skips plain text.
+
+## ADR-026 (P16): Spend the stronger model on the Optimizer
+
+- **Status:** Accepted, do now
+- **Evidence:** Medium
+- **Seen:** The Cachet run used about 48% of a 5-hour window. Priced again from the same logs, it is about 12% with only the Optimizer on pro, and under 3% with every seat on flash.
+- **Cause:** ADR-010 put pro on the two seats with the largest contexts (173k and 201k tokens).
+- **Reference:** OpenCode Go limits and prices [F9]. No source or test of ours shows that pro optimizes better; this is a judgement about where reasoning matters most. It goes against [A8] and [A10], which are the reasons for ADR-010.
+- **Decision:** From pro on the Conductor and Verifier to pro on the Optimizer only. `handoff.py` decides the Conductor's next step, and verdicts rest on executable checks, which lowers the risk.
+- **Backup:** If pro reaches its limit, move the Optimizer to flash. If the Conductor skips steps on flash, return that seat to pro.
+
+## ADR-027 (P17): Cap the context
+
+- **Status:** Deferred
+- **Evidence:** Weak
+- **Seen:** Contexts grew to 201k tokens, but no mistake was traced to that.
+- **Cause:** The models allow 1M tokens, so automatic compaction never started.
+- **Reference:** Chroma found that the models it tested do worse on full prompts than on focused ones [F13]. Compaction can also lose facts.
+- **Decision:** No change now. With most seats on flash the cost is small.
+- **Backup:** If a seat repeats work or forgets a decision in a long context, cap it near 200k and let it resume from the ledger.
+
+## ADR-028 (P18): Never ship a build that failed evaluation
+
+- **Status:** Accepted, do now, together with ADR-011
+- **Evidence:** Strong
+- **Seen:** In a replay, build A had `ACCEPT` and `PASS`, build B had `ACCEPT` and `FAIL`, and the budget ended. The answer was `SHIP_BEST:B`. An `ACCEPT` later changed to `REJECT` is still shipped too.
+- **Cause:** `ship_best` takes the latest `ACCEPT` and ignores the Evaluator and later verdicts.
+- **Reference:** Our own code and ADR-006. The guide scores a quarter 0 if it loses more than the starting policy or breaks a rule [F1].
+- **Decision:** From the latest `ACCEPT` to the latest build whose final verdicts are `ACCEPT` and `PASS`, then the latest with a final `ACCEPT` and no `FAIL`.
+- **Backup:** If no build qualifies, the Conductor restores the reference switch, or records the stage as failed as it does today.
+
+## ADR-029 (P19): Say what would be acceptable in a rejection
+
+- **Status:** Accepted, low priority
+- **Evidence:** Weak
+- **Seen:** Not seen. Cachet had no rejections.
+- **Cause:** `REJECT` gives one expected result even where the spec allows several.
+- **Reference:** Adding the valid alternatives raised success by 42-44 points over raw errors; location and observed value alone stayed near the baseline [F14]. Those were small models on text games.
+- **Decision:** One more line in `REJECT` and `FAIL`: what the spec allows, with its section.
+- **Backup:** If it makes the Builder copy the example instead of fixing the cause, remove the line.
+
+## ADR-030 (P20): Turn each failure into a lasting check
+
+- **Status:** Deferred
+- **Evidence:** Weak
+- **Seen:** The Verifier already reran the stage 1 checks in stage 2 without being told.
+- **Cause:** None: there is no fault to fix.
+- **Reference:** The repair loop in Irem's Freya project kept a change only if nothing that passed then failed [F15].
+- **Decision:** No change now.
+- **Backup:** If a later stage breaks an earlier requirement, or the same fault returns elsewhere, make it a rule.
+
+## ADR-031 (P21): Let the Builder dispute a wrong test
+
+- **Status:** Deferred
+- **Evidence:** Weak
+- **Seen:** Not seen. The Verifier corrected its own wrong checks before posting (P14).
+- **Cause:** None yet. `STUCK` and `DECISION` already allow it, and a replay shows that a corrected `ACCEPT` closes the stage.
+- **Reference:** No external source. The simplicity audit advises against rules for failures nobody has seen.
+- **Decision:** No change now.
+- **Backup:** After the first false `REJECT`, add one sentence: post `STUCK` with the spec section, once per build.
+
+## ADR-032: No cause tags on failures
+
+- **Status:** Accepted
+- **Evidence:** Medium
+- **Context:** Irem's Freya project tagged each failure with one of 15 causes [F15]. Failures here already go to the seat that owns the fix, and Cachet had no rejections. In the Freya logs, a rule repaired in the prompt kept failing, and a similar one repaired in code passed, so the layer of the fix seemed to matter more than the tag. Freya has no run without tags to compare with.
+- **Decision:** Do not tag failures. Group lost value by cause inside the optimization loop instead (ADR-015).
+- **Backup:** If a rehearsal sends two or more failures to the wrong seat, add one tag for that case.
+
+---
 
 ## Open items to agree with Ata
 
