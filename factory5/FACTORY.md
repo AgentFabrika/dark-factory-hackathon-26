@@ -17,10 +17,10 @@ All seats run in OpenCode with the OpenCode Go provider. Each mandate starts wit
 | Seat | Model, effort | Role | Writes (only writer) | Reads | Never |
 |---|---|---|---|---|---|
 | Conductor | `opencode-go/deepseek-v4-pro`, high | Opens stages, routes fixes, closes | The stage ledger; the stage folder copy after `CLOSE` | Dispatch, specs, records, `next` output, git state | Writes product code; judges evidence quality |
-| Builder | `opencode-go/deepseek-v4.1-flash`, medium | Builds the service | `stage-<N>/` except the policy module | Spec, ledger, `CONTRACT`s, the files a `HANDOFF` names | Edits the policy module; reads tests except to run them |
-| Optimizer | `opencode-go/deepseek-v4.1-flash`, medium | Improves the policy behind the agreed interface | The policy module and its interface tests; its private training harness | Spec, ledger, `CONTRACT`s, service code | Reads the Verifier's or Evaluator's private folder |
+| Builder | `opencode-go/deepseek-v4.1-flash`, high | Builds the service | `stage-<N>/` except the policy module | Spec, ledger, `CONTRACT`s, the files a `HANDOFF` names | Edits the policy module; reads tests except to run them |
+| Optimizer | `opencode-go/deepseek-v4.1-flash`, high | Improves the policy behind the agreed interface | The policy module and its interface tests; its private training harness | Spec, ledger, `CONTRACT`s, service code | Reads the Verifier's or Evaluator's private folder |
 | Verifier | `opencode-go/deepseek-v4-pro`, high | Correctness from the spec | Its acceptance list and checks (private folder) | Spec, code at the sha under test, shipped test sources (audit only) | Reads code before writing the acceptance list; fixes code |
-| Evaluator | `opencode-go/deepseek-v4.1-flash`, medium | Objective, latency and consistency gates | Decision model, independent reference policy, held-out instance ids, scorer (private folder) | Spec and its evaluation material, code at the sha under test | Posts held-out ids or scorer; reads the Builder's code to write its reference |
+| Evaluator | `opencode-go/deepseek-v4.1-flash`, high | Objective, latency and consistency gates | Decision model, independent reference policy, held-out instance ids, scorer (private folder) | Spec and its evaluation material, code at the sha under test | Posts held-out ids or scorer; reads the Builder's code to write its reference |
 
 The stronger model sits on two of MAST's main failure modes: unaware of termination (12.4% of labelled failures) and incorrect verification (9.1%); the largest are step repetition (15.7%) and reasoning-action mismatch (13.2%) [A8] (V). See ADR-010.
 
@@ -59,7 +59,7 @@ BUILD stage=2 sha=<40 hex>
 
 - Verbs: `ASSIGN CONTRACT BUILD ACCEPT REJECT PASS FAIL CLOSE BLOCKED`. `BLOCKED` carries the side messages by the first evidence word: `HANDOFF`, `FIX`, `NUDGED`, `STUCK`, `DECISION`, `MISMATCH`.
 - `post` checks the sha exists, is an ancestor of `HEAD` and the tree is clean. It sends with `band send --body-file`, confirms by re-reading the room, and never resends (exit 3 = sent, unconfirmed).
-- The mentions line uses `@[[id]]`, the form Band stores for a typed `@handle`. It addresses the seats that must act.
+- `post` writes the mentions line as `@owner/handle` (`band send` refuses `@[[id]]`); Band stores and returns it as `@[[id]]`, shown above. It addresses the seats that must act.
 - `next` only counts verbs from the seat that owns them (only the Builder's `BUILD`, only the Verifier's `ACCEPT`, and so on).
 
 **Ledger.** One file per stage, `factory/ledger-<N>.md` in the result repository, from [`ledger-template.md`](ledger-template.md). Only the Conductor writes it. Every seat reads it first on wake. It holds the stage start time, `Objective: yes|no`, decisions with reasons (including `FIX sent for <sha>`), and the outcome.

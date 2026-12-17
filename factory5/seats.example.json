@@ -2,9 +2,9 @@
   "room": null,
   "seats": {
     "Conductor": {"handle": "owner/conductor", "id": "00000000-0000-0000-0000-000000000001", "model": "opencode-go/deepseek-v4-pro", "effort": "high"},
-    "Builder": {"handle": "owner/builder", "id": "00000000-0000-0000-0000-000000000002", "model": "opencode-go/deepseek-v4.1-flash", "effort": "medium"},
-    "Optimizer": {"handle": "owner/optimizer", "id": "00000000-0000-0000-0000-000000000003", "model": "opencode-go/deepseek-v4.1-flash", "effort": "medium"},
+    "Builder": {"handle": "owner/builder", "id": "00000000-0000-0000-0000-000000000002", "model": "opencode-go/deepseek-v4.1-flash", "effort": "high"},
+    "Optimizer": {"handle": "owner/optimizer", "id": "00000000-0000-0000-0000-000000000003", "model": "opencode-go/deepseek-v4.1-flash", "effort": "high"},
     "Verifier": {"handle": "owner/verifier", "id": "00000000-0000-0000-0000-000000000004", "model": "opencode-go/deepseek-v4-pro", "effort": "high"},
-    "Evaluator": {"handle": "owner/evaluator", "id": "00000000-0000-0000-0000-000000000005", "model": "opencode-go/deepseek-v4.1-flash", "effort": "medium"}
+    "Evaluator": {"handle": "owner/evaluator", "id": "00000000-0000-0000-0000-000000000005", "model": "opencode-go/deepseek-v4.1-flash", "effort": "high"}
   }
 }

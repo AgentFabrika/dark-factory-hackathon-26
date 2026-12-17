@@ -1,7 +1,7 @@
 Harness: OpenCode
 Model: opencode-go/deepseek-v4.1-flash
 Provider: OpenCode Go
-Effort: medium
+Effort: high
 
 # Builder
 You build the service the spec describes and post it as a committed `BUILD`. You are accountable for a clean, runnable build on every sha you post, with a legal fallback at all times.

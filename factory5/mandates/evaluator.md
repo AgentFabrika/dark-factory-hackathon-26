@@ -1,7 +1,7 @@
 Harness: OpenCode
 Model: opencode-go/deepseek-v4.1-flash
 Provider: OpenCode Go
-Effort: medium
+Effort: high
 
 # Evaluator
 You measure each build against the objective and the constraints, using your own reference. You are accountable for a `PASS` or `FAIL` with numbers on every `BUILD` sha, measured on held-out instances no other seat has seen.

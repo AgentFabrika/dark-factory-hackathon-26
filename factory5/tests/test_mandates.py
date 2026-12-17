@@ -15,10 +15,10 @@ from handoff import _ROLES, CONTRACT_SEATS, VERBS  # noqa: E402  single source f
 
 SEATS = {
     "conductor.md": ("Conductor", "deepseek-v4-pro", "high"),
-    "builder.md": ("Builder", "deepseek-v4.1-flash", "medium"),
-    "optimizer.md": ("Optimizer", "deepseek-v4.1-flash", "medium"),
+    "builder.md": ("Builder", "deepseek-v4.1-flash", "high"),
+    "optimizer.md": ("Optimizer", "deepseek-v4.1-flash", "high"),
     "verifier.md": ("Verifier", "deepseek-v4-pro", "high"),
-    "evaluator.md": ("Evaluator", "deepseek-v4.1-flash", "medium"),
+    "evaluator.md": ("Evaluator", "deepseek-v4.1-flash", "high"),
 }
 SEAT_NAMES = [s for s, _m, _e in SEATS.values()]
 PEERS = tuple(CONTRACT_SEATS)

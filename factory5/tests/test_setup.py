@@ -117,7 +117,7 @@ class SetupTest(unittest.TestCase):
             body = block.split("STDIN-END")[0]
             src = (KIT / "mandates" / f"{seat.lower()}.md").read_text().splitlines()
             self.assertEqual(body.splitlines()[:5], src[:5], seat)
-            self.assertIn(f"Effort: {'high' if seat in ('Conductor', 'Verifier') else 'medium'}", body)
+            self.assertIn("Effort: high", body)
         self.assertIn("Harness: OpenCode", text)
         self.assertNotIn("<KIT>", text)
         self.assertNotIn("<WORKSPACE>", text)
@@ -139,7 +139,11 @@ class SetupTest(unittest.TestCase):
         self.assertEqual(c["handle"], "own/Conductor")
         self.assertEqual(c["model"], "opencode-go/deepseek-v4-pro")
         self.assertEqual(c["effort"], "high")
-        self.assertEqual(d["seats"]["Builder"]["effort"], "medium")
+        # OpenCode refuses an effort the model does not offer, and the seat then fails to start
+        offered = {"opencode-go/deepseek-v4-pro": ("high", "max"),
+                   "opencode-go/deepseek-v4.1-flash": ("low", "high", "max")}
+        for name, s in d["seats"].items():
+            self.assertIn(s["effort"], offered[s["model"]], name)
         self.assertIn("Five-seat factory", r.stdout)
         self.assertIn("band team add --room", r.stdout)
 
