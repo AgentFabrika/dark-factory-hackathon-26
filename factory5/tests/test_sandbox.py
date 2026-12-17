@@ -121,7 +121,27 @@ class SandboxTest(unittest.TestCase):
                                      "XDG_CACHE_HOME", "PYTHONDONTWRITEBYTECODE",
                                      "OPENCODE_DISABLE_AUTOUPDATE", "OPENCODE_DISABLE_CLAUDE_CODE",
                                      "OPENCODE_DISABLE_FILEWATCHER", "OPENCODE_CONFIG_CONTENT",
+                                     "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME",
+                                     "GIT_COMMITTER_EMAIL", "FACTORY5_BROWSER",
                                      "JAM_PROBE", "__CF_USER_TEXT_ENCODING"})
+
+    def test_git_author_is_the_seat(self):
+        out = self.allowed("cd \"$TMPDIR\" && git init -q r && cd r && git commit -q --allow-empty -m x"
+                           " && git log -1 --format='%an <%ae>|%cn <%ce>'")
+        who = "Builder <builder@factory5.invalid>"
+        self.assertEqual(out.strip().splitlines()[-1], f"{who}|{who}")
+
+    def test_browser_python_is_named_when_present(self):
+        names = lambda r: dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+        r = self.seat(FACTORY5_OPENCODE="/usr/bin/env")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("FACTORY5_BROWSER", names(r))
+        py = self.kick / ".venv" / "bin" / "python"
+        py.parent.mkdir(parents=True)
+        py.write_text("#!/bin/sh\n")
+        py.chmod(0o755)
+        r = self.seat(FACTORY5_OPENCODE="/usr/bin/env")
+        self.assertEqual(names(r)["FACTORY5_BROWSER"], str(py))
 
     def test_question_tool_denied_in_config(self):
         r = self.seat(FACTORY5_OPENCODE="/usr/bin/env")
@@ -204,7 +224,7 @@ class SandboxTest(unittest.TestCase):
             "    pg.screenshot(path=sys.argv[1])\n    b.close()\nprint('ok')\n")
         (self.ws / "band-work" / "private" / "probe").mkdir(exist_ok=True)
         r = subprocess.run(["sh", str(SEAT), "probe", str(self.ws), str(kickoff), "-c",
-                            f"{py} {script} {shot}"], stdin=subprocess.DEVNULL, capture_output=True,
+                            f"\"$FACTORY5_BROWSER\" {script} {shot}"], stdin=subprocess.DEVNULL, capture_output=True,
                            text=True, timeout=120, env=self.env(FACTORY5_OPENCODE="/bin/sh"))
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
         self.assertIn("ok", r.stdout)

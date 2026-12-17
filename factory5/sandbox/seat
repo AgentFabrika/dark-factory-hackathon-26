@@ -84,6 +84,10 @@ for n in $(env | sed -n 's/^\(JAM_[A-Za-z0-9_]*\)=.*/\1/p' | sort -u); do
   eval "v=\${$n-}"
   set -- "$n=$v" "$@"
 done
+# the browser: the kickoff venv's Python carries Playwright and Chromium
+[ -x "$ro/.venv/bin/python" ] && set -- "FACTORY5_BROWSER=$ro/.venv/bin/python" "$@"
+# one Git author per seat, so every commit says who made it
+name=$(printf %s "${seat%"${seat#?}"}" | tr a-z A-Z)${seat#?}
 exec /usr/bin/env -i HOME="$home" USER="${USER:-}" LANG="${LANG:-C}" \
   PATH="$home/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
   XDG_CONFIG_HOME="$state/config" XDG_DATA_HOME="$state/data" \
@@ -91,4 +95,6 @@ exec /usr/bin/env -i HOME="$home" USER="${USER:-}" LANG="${LANG:-C}" \
   TMPDIR="$state/tmp" TMP="$state/tmp" TEMP="$state/tmp" \
   PYTHONDONTWRITEBYTECODE=1 OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_CLAUDE_CODE=1 \
   OPENCODE_DISABLE_FILEWATCHER=1 OPENCODE_CONFIG_CONTENT="$OPENCODE_CONFIG_CONTENT" \
+  GIT_AUTHOR_NAME="$name" GIT_COMMITTER_NAME="$name" \
+  GIT_AUTHOR_EMAIL="$seat@factory5.invalid" GIT_COMMITTER_EMAIL="$seat@factory5.invalid" \
   "$@"
