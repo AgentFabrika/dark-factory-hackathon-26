@@ -1,8 +1,8 @@
 # Exposure 3.6 · Unattended build
 
-**Four stages closed in 5 h 02 min from a single dispatch.** The room recorded 120 text messages, including the initial user instruction. There were no later user messages or requests for human attention through closure. The coordinator sent its own reminders when a build or measurement was missing.
+**Four stages closed in 5 h 02 min from a single dispatch.** The room recorded 116 text messages through closure and four follow-ups. The initial dispatch was the only user instruction. There were no later user messages or requests for human attention through closure. The coordinator sent its own reminders when a build or measurement was missing.
 
-The final build passed 32 isolated sample checks and a separate 56-test suite. A subsequent 90-day evaluation found a plan request that missed the one-second deadline. Treat closure as evidence that the team completed its workflow. Quarter loss and deadline compliance need separate measurements.
+The final build passed 32 isolated sample checks and a separate 56-test suite. A subsequent [90-day comparison with 3.5](../../experiments/bench/reports/Exposure-35-36.md) found that a plan request and an exposure read missed the one-second deadline in separate quarters. Treat closure as evidence that the team completed its workflow. Quarter loss and deadline compliance need separate measurements.
 
 ## Trace by stage
 
@@ -24,6 +24,10 @@ Times are elapsed from dispatch, rounded to the nearest minute. Sample counts in
 **Stage 4.** The planner needed to know whether a risk acceptance was active on the plan day. The service added a boolean to its internal snapshot and kept the expiry date in the public response. The reviewer checked amendments, withdrawals, late scans, acceptance expiry and state transfer from stage 3.
 
 A final read probe used 50 simultaneous connections on a state with 180,000 exposures. The slowest reported read took 866 ms. That probe covered reads. Computing a daily plan under a changing workload exercises a separate path.
+
+## Handoff to 3.7
+
+The batch runner waited for all four sessions to become dormant, checked the final report and dispatched the next team automatically. The 3.7 room received one initial instruction about twelve minutes after the 3.6 stage 4 closure. Its coordinator started in a fresh workspace. The [earlier planner experiment](../../experiments/bench/reports/Exposure-37-38.md) used a shared 3.5 service and cannot establish how this new team will perform.
 
 ## Limits
 

@@ -14,6 +14,7 @@ Compare policies one simulated world at a time. Keep the initial state, daily ca
 | [bench](bench) | How do services compare over HTTP in separate local containers? | [Measurements including failures](bench/results) · [External revisions](frontier/repos.json) |
 | [Dev 3.1](bench/dev31/README.md) | How did two services compare in a fresh room and on 12 new simulated worlds? | [Decisions](bench/results/factorial-eee2730.csv) · [Timing](bench/results/transport-d2d8e2b.csv) |
 | [Dev 3.3](bench/dev33/README.md) | Which changes survived independent review? | [Stage 1 handoff](bench/dev33/closure.json) · [Stage 2 replay](bench/dev33/stage2/README.md) |
+| [Exposure 3.5 and 3.6](bench/reports/Exposure-35-36.md) | How did the unattended build perform against the previous service? | Twelve paired 90-day quarters, deadline failures and shared maintenance slots |
 | [Exposure 3.7 and 3.8](bench/reports/Exposure-37-38.md) | Does waiting for the next maintenance window change which updates should come first? | Six paired 90-day quarters and an independent evaluation |
 | [Factory5 on Cachet](bench/reports/Factory5-Cachet.md) | Did the cache policy retain its advantage after the stage transition? | Two stages, load testing and a follow-up policy comparison |
 
