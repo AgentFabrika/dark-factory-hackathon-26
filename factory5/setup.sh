@@ -126,9 +126,11 @@ for s in $SEATS; do
   else
     set --
   fi
+  # one session per seat: all five share the same --cwd, and band refuses a second
+  # agent in the same per-cwd scope
   if ! out=$(band agent create --transport opencode \
         --runtime-model "$(field "$s" model)" --runtime-effort "$(field "$s" effort)" \
-        --name "$s" --cwd "$RESULT" "$@" --json); then
+        --name "$s" --cwd "$RESULT" --session "factory5-$lower" "$@" --json); then
     echo "band agent create failed for $s" >&2
     report_created
     exit 1

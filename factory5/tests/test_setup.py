@@ -233,6 +233,15 @@ class SetupTest(unittest.TestCase):
                           f"|--spawn-arg|{self.ws}|--spawn-arg|{kickoff}|--spawn-arg|acp|", c)
             self.assertIn(f"|--cwd|{self.ws}/band-work/result|", c)
 
+    def test_each_seat_gets_its_own_band_session(self):
+        # all five seats share one --cwd; band refuses a second agent in the same scope
+        r = self.run_setup(str(self.ws))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        creates = [c for c in self.calls() if c.startswith("CALL|agent|create")]
+        sessions = [c.split("|--session|")[1].split("|")[0] for c in creates]
+        self.assertEqual(sessions, [f"factory5-{seat}" for seat in LOWER])
+        self.assertEqual(len(set(sessions)), 5)
+
     def test_docker_off_by_default_opt_in(self):
         r = self.run_setup(str(self.ws))
         self.assertEqual(r.returncode, 0, r.stderr)
