@@ -244,6 +244,15 @@ class MandateTests(unittest.TestCase):
         self.assertIn("The Optimizer decides the input snapshot", read("builder.md"))
         self.assertIn("Your input snapshot stands", read("optimizer.md"))
 
+    def test_build_carries_the_claim_for_the_evaluator(self):
+        ex = next(e for v, _t, e, _c in posts(read("builder.md")) if v == "BUILD")
+        self.assertIn("Claim:", ex)
+
+    def test_rule_nine_allows_shipped_generators(self):
+        for name in SEATS:
+            self.assertIn("Exception: the Optimizer and the Evaluator may read and run a shipped "
+                          "instance generator or simulator, with their own seeds.", read(name))
+
     def test_kit_placeholder_not_hardcoded(self):
         for name in SEATS:
             text = read(name)
