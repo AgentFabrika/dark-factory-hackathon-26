@@ -16,9 +16,6 @@ Compare policies one simulated world at a time. Keep the initial state, daily ca
 | [Dev 3.3](bench/dev33/README.md) | Which changes survived independent review? | [Stage 1 handoff](bench/dev33/closure.json) · [Stage 2 replay](bench/dev33/stage2/README.md) |
 | [Exposure 3.5 and 3.6](bench/reports/Exposure-35-36.md) | How did the unattended build perform against the previous service? | Twelve paired 90-day quarters, deadline failures and shared maintenance slots |
 | [Exposure 3.7 and 3.8](bench/reports/Exposure-37-38.md) | Does waiting for the next maintenance window change which updates should come first? | Six paired 90-day quarters and an independent evaluation |
-| [Exposure 3.9](bench/reports/Exposure-39.md) | Why did two workflows make different decisions about the same release? | Twelve previous quarters and six new pairs |
-| [Factory5 handoffs](bench/reports/Factory5-Handoffs.md) | Which delayed or premature records affect stage progression? | Fifteen synthetic histories and three experimental variants |
-| [Factory5 on Cachet](bench/reports/Factory5-Cachet.md) | Did the cache policy retain its advantage after the stage transition? | Two stages, load testing and a follow-up policy comparison |
 
 ## Test an idea
 
