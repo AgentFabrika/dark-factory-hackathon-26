@@ -14,9 +14,11 @@ Each row records one submission. Loss sums the 90-day runs listed in its receipt
 | 1 | [8305ffd6](stage-1/8305ffd6.json) | 8/8 | 40,925,170 | 63,930,983 | 63,930,983 | REJECT / PASS | FIX |
 | 1 | [3aa0f85d](stage-1/3aa0f85d.json) | 8/8 | 40,925,170 | 63,930,983 | 63,930,983 | ACCEPT / PASS | passed |
 | 2 | [73770dda](stage-2/73770dda.json) | 20/20 | 30,701,617 | 54,759,041 | 54,759,041 | ACCEPT / PASS | passed |
+| 3 | [2c651b53](stage-3/2c651b53.json) | 26/26 | — | — | — | — | pending |
 
 - Stage 1 · [model turns](stage-1/turns.json) · [relay events](stage-1/relay.json) · [latest submission](stage-1/source/) · [external reference](stage-1/reference.py)
 - Stage 2 · [model turns](stage-2/turns.json) · [relay events](stage-2/relay.json) · [latest submission](stage-2/source/) · [external reference](stage-2/reference.py)
+- Stage 3 · [model turns](stage-3/turns.json) · [relay events](stage-3/relay.json) · [latest submission](stage-3/source/) · [external reference](stage-3/reference.py)
 
 ## Stage 1
 
@@ -42,6 +44,14 @@ The [conductor](stage-2/turns.json) proposed passing the whole fleet to the plan
 - The builder produced the [dashboard](stage-2/model/dashboard.py.txt) and [version keys](stage-2/model/versions.py.txt). The operator suggested the character weights for Crane and removed a loop that discarded the zero component before the end marker. A following tilde must sort before the end of that component.
 - The [optimizer](stage-2/model/policy.py.txt) grouped eligible upgrades by shared slot. It ranked each group by total risk removed, exploited count, exposure count, then relative release position. The operator replaced repeated scans with memoization and a priority queue. A [comparison](stage-2/policy-comparison.json) of 500 generated option lists in both modes produced the same ordered upgrades in 1,000 comparisons. The evaluator independently wrote the [other reference](stage-2/reference.py).
 - The [receipt](stage-2/73770dda.json) records the separate stage 1 export and stage 2 import, including replay of a refusal after token rotation. The [browser checks](stage-2/dashboard-check.json) used controlled HTTP responses in Chromium at four widths. They supplement the isolated suite.
+
+## Stage 3
+
+The operator supplied the shared selector, dependency checks, slot accounting, history replay, migration floor and the rule for breaking ties between feasible bundles. The builder supplied graph traversal for the top-level packages. The evaluator implemented the [reference walk](stage-3/reference.py). Both planning paths rely on the selector for legality. The [role outputs](stage-3/turns.json) give the scope of review.
+
+The first [candidate](stage-3/2c651b53.json) passed 26 checks. Its optimizer counted equal version text across unrelated packages when estimating reuse. It multiplied the exposure's weight by a factor based on those matches, other exposures on the same deployment and urgency. The selector still charged slots by the actual package. This discrepancy affects ranking. It does not prove the cause of any particular loss difference.
+
+The separate dense plan took 1.023 seconds. The operator stopped the first measurement launch before a complete quarter or evaluation and restarted the same revision with this maximum included in the decision. The repeated BUILD line in the relay extract is a resume. The ledger contains one submission. From stage 3 onward the evaluation packet includes this additional latency check.
 
 ## Reading later records
 

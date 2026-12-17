@@ -1,0 +1,128 @@
+[
+  {
+    "at": "2026-12-17T11:29:47.429384+00:00",
+    "task": "assign-Conductor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 13.42,
+    "attempt": 1,
+    "input_sha256": "05ece90da9f5276505373f4fd7ac6ad5c54c810f2ec3aeb471b1030ebbc64792",
+    "receipt_sha256": "41fac6dff5703603015b147058c3d30bad74987e3d5eedb03667e098d06ee50d",
+    "response": {
+      "duties": {
+        "Builder": "Implement requires/via, dependency-closed upgrade sets, as_of replay and stage-2 import. Only call select with original rows; never mutate rows or result.",
+        "Optimizer": "Make choose sweep until no single upgrade or deployment bundle adds. Do not check len(result) against slots; allow shared releases at capacity.",
+        "Verifier": "Probe select contract: oldest legal one-upgrade, bundle/newest, duplicates, shared capacity, dependency closures, no future data.",
+        "Evaluator": "Check as_of validation after limit/after, end-of-day exposures, exploited/overdue, summary weights, deployment scan/null and import floor."
+      },
+      "risks": [
+        "Mutating rows or result directly",
+        "Using future information",
+        "Inferring capacity from len(result)",
+        "Breaking upgraded-package requirements"
+      ]
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:52.259150+00:00",
+    "task": "via",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 17.12,
+    "attempt": 1,
+    "input_sha256": "00bb1dabc272848af4a475e6abbe912a7b015d58b0d5fef7728e663f0198e773",
+    "receipt_sha256": "0a077661868931a1ec66651fa55554eeda82aa57182e207a70aabc003266112a",
+    "source_sha256": "b3f6c88f8fb22557dc560e31bea45774e9ee2f44d3db64103973ff76cf073cb1",
+    "artifact": "model/via.py.txt"
+  },
+  {
+    "at": "2026-12-17T11:29:54.316672+00:00",
+    "task": "contract-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 6.89,
+    "attempt": 1,
+    "input_sha256": "f9e7c9ee7b26fc8ca914f38c415b552700044e37db765d560b0eef7fd11753eb",
+    "receipt_sha256": "371a71280747566b86a2c9a6d3169f342df421f23d067a218c6f6a266ca47420",
+    "response": {
+      "goal": "Verify as_of validation order, end-of-day exposures, exploited/overdue, summary weights, deployment scan/null, and import floor.",
+      "risk": "Checking as_of before limit/after, using future data, or miscomputing summary weights/exposure stands.",
+      "check": "Confirm as_of is validated after limit/after; replay only requests with day<=as_of; exploited=(exploited_day<=as_of), overdue=(as_of>fix_by); summary.day=as_of with that day's weights; deployment shows scan up to as_of or null; import enforces minimum as_of; bad as_of returns 422 validation_failed."
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:55.128211+00:00",
+    "task": "contract-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 7.7,
+    "attempt": 1,
+    "input_sha256": "ddd831086cd1a6899d3111f30cf3e3a257af854768bda4a926f99c99a9a9c7ae",
+    "receipt_sha256": "92a31f844733dc51e731eac1c0b8149cc79ff924da0b94fa238c0d6e41fe3472",
+    "response": {
+      "goal": "Verify choose respects supplied select contract.",
+      "risk": "Assuming oldest legal, dependency closure, duplicates, or capacity from len(result).",
+      "check": "Probe empty and no-progress exits, oldest one-upgrade, bundle/newest, duplicate rejection, shared releases at capacity, dependency-closed bundles, and absence of future data."
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:56.749027+00:00",
+    "task": "external",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 21.61,
+    "attempt": 1,
+    "input_sha256": "89be08ddb4e4a5157e3987b86aaed14468b01818288a2da3bd5ee842de87fa1c",
+    "receipt_sha256": "7a879a8e6125f4e1055fdb639cc87f0ed2aa6ede8ed6c88d06c2a3efaf2f5452",
+    "source_sha256": "71fa20a5db58f0b379f19c50fd730194117bb4422e6f64e8405890fba7fd2747",
+    "artifact": "reference.py"
+  },
+  {
+    "at": "2026-12-17T11:29:58.736271+00:00",
+    "task": "contract-Optimizer",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 11.31,
+    "attempt": 1,
+    "input_sha256": "5dace1ff3aad312e50ada0f6b9a97c95af227f16baf840520cc807f8af05c219",
+    "receipt_sha256": "0c6106ad012c099913b9efe3e49ad48ce620f34e20ff6a3926771b2654569ef8",
+    "response": {
+      "goal": "Sweep all original rows through select until a full sweep adds no single upgrade or deployment bundle, reusing shared releases at capacity.",
+      "risk": "Checking len(result) against slots, blocking shared releases at capacity, or mutating rows/result.",
+      "check": "Loop over every state['options'] row until no select call adds and no legal deployment bundle closes an exposure."
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:58.841709+00:00",
+    "task": "contract-Builder",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 11.41,
+    "attempt": 1,
+    "input_sha256": "bdbf12df5083e09aa28802df0af4d3fd1a7f42b6be46a687f74be2aeba7cad2b",
+    "receipt_sha256": "1f4171a176476d6f90141fa7470090fde2cc56edf1e1969d125bfb25f0f5194d",
+    "response": {
+      "goal": "Implement choose: sweep original state['options'] rows through state['select'] until a full pass adds no single or bundle upgrade, honoring dependency closures.",
+      "risk": "Mutating rows/result, inferring capacity from len(result), or using future information.",
+      "check": "Every select call receives an original row; result mutates only via select; sweep ends only after no additions."
+    }
+  },
+  {
+    "at": "2026-12-17T11:31:43.015019+00:00",
+    "task": "policy",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 127.88,
+    "attempt": 1,
+    "input_sha256": "bb47567f338f97a3ed6aa5010e8d7c007edf6c0ff16faf7c0f09654985bb03d6",
+    "receipt_sha256": "38a5c4e0c28cb0ce47cc4c14d6611f57cb81a43434499de3438848d2157560a6",
+    "source_sha256": "ffd3d6f75c0f8a7bd936d61bfbb1169dd91c4ac971bfaeb5a3859bb0ee9debcc",
+    "artifact": "source/planner.py"
+  },
+  {
+    "at": "2026-12-17T11:33:12.867476+00:00",
+    "task": "verdict0-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 28.58,
+    "attempt": 1,
+    "input_sha256": "e6c40c210610e90173291c9fb747fff291e42df6d1f4daa53f59c5091fbcf959",
+    "receipt_sha256": "895b3f569dd4b92cf26a50ea1692e1d10b68051a0451db15596f1851c9f5d3e7",
+    "response": {
+      "verdict": "ACCEPT",
+      "reason": "All 26/26 checks completed and passed. The via traversal uses a per-root seen set, preventing cycle loops, and records reaching zero-indegree roots for reachable installed nodes; no concrete spec violation appears. Limits: review covers only the aggregate HTTP result and excerpt, not full plan validation, bundle expansion, or individual check details.",
+      "repair": "None"
+    }
+  }
+]

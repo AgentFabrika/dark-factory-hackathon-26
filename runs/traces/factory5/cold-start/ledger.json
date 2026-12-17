@@ -334,5 +334,97 @@
       "outcome": "passed",
       "integration": "operator assisted"
     }
+  },
+  {
+    "at": "2026-12-17T11:29:58.842368+00:00",
+    "stage": 3,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "duties": {
+        "Builder": "Implement requires/via, dependency-closed upgrade sets, as_of replay and stage-2 import. Only call select with original rows; never mutate rows or result.",
+        "Optimizer": "Make choose sweep until no single upgrade or deployment bundle adds. Do not check len(result) against slots; allow shared releases at capacity.",
+        "Verifier": "Probe select contract: oldest legal one-upgrade, bundle/newest, duplicates, shared capacity, dependency closures, no future data.",
+        "Evaluator": "Check as_of validation after limit/after, end-of-day exposures, exploited/overdue, summary weights, deployment scan/null and import floor."
+      },
+      "risks": [
+        "Mutating rows or result directly",
+        "Using future information",
+        "Inferring capacity from len(result)",
+        "Breaking upgraded-package requirements"
+      ]
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:58.843257+00:00",
+    "stage": 3,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Implement choose: sweep original state['options'] rows through state['select'] until a full pass adds no single or bundle upgrade, honoring dependency closures.",
+      "risk": "Mutating rows/result, inferring capacity from len(result), or using future information.",
+      "check": "Every select call receives an original row; result mutates only via select; sweep ends only after no additions."
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:58.843923+00:00",
+    "stage": 3,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Sweep all original rows through select until a full sweep adds no single upgrade or deployment bundle, reusing shared releases at capacity.",
+      "risk": "Checking len(result) against slots, blocking shared releases at capacity, or mutating rows/result.",
+      "check": "Loop over every state['options'] row until no select call adds and no legal deployment bundle closes an exposure."
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:58.844700+00:00",
+    "stage": 3,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Verify choose respects supplied select contract.",
+      "risk": "Assuming oldest legal, dependency closure, duplicates, or capacity from len(result).",
+      "check": "Probe empty and no-progress exits, oldest one-upgrade, bundle/newest, duplicate rejection, shared releases at capacity, dependency-closed bundles, and absence of future data."
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:58.845426+00:00",
+    "stage": 3,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Verify as_of validation order, end-of-day exposures, exploited/overdue, summary weights, deployment scan/null, and import floor.",
+      "risk": "Checking as_of before limit/after, using future data, or miscomputing summary weights/exposure stands.",
+      "check": "Confirm as_of is validated after limit/after; replay only requests with day<=as_of; exploited=(exploited_day<=as_of), overdue=(as_of>fix_by); summary.day=as_of with that day's weights; deployment shows scan up to as_of or null; import enforces minimum as_of; bad as_of returns 422 validation_failed."
+    }
+  },
+  {
+    "at": "2026-12-17T11:31:58.867962+00:00",
+    "stage": 3,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "2c651b53f7f4ceae32dbe38f2b26d91cdbc21871",
+    "evidence": {
+      "revision": 1,
+      "integration": "operator assisted"
+    }
+  },
+  {
+    "at": "2026-12-17T11:33:12.868228+00:00",
+    "stage": 3,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "2c651b53f7f4ceae32dbe38f2b26d91cdbc21871",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "All 26/26 checks completed and passed. The via traversal uses a per-root seen set, preventing cycle loops, and records reaching zero-indegree roots for reachable installed nodes; no concrete spec violation appears. Limits: review covers only the aggregate HTTP result and excerpt, not full plan validation, bundle expansion, or individual check details.",
+      "repair": "None"
+    }
   }
 ]

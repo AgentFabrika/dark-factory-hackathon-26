@@ -1,0 +1,27 @@
+def via(installed, requirements):
+    adj = {k: [] for k in installed}
+    incoming = {k: set() for k in installed}
+    for key in installed:
+        eco, _ = key
+        for dep in requirements.get(key, ()):
+            target = (eco, dep)
+            if target in installed:
+                adj[key].append(target)
+                if target != key:
+                    incoming[target].add(key)
+
+    tops = [k for k in installed if not incoming[k]]
+    reached = {k: set() for k in installed}
+
+    for root in tops:
+        stack = [root]
+        seen = set()
+        while stack:
+            node = stack.pop()
+            if node in seen:
+                continue
+            seen.add(node)
+            reached[node].add(root[1])
+            stack.extend(adj[node])
+
+    return {k: sorted(v) for k, v in reached.items()}

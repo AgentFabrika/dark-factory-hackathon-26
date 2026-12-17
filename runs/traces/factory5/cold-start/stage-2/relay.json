@@ -5,6 +5,11 @@
     "checks {'complete': True, 'passed': 20, 'total': 20}",
     "11:29:34 2 Verifier ACCEPT WAIT_VERDICTS",
     "11:29:34 2 Evaluator PASS CLOSE",
-    "11:29:34 2 Conductor CLOSE NEXT_STAGE"
+    "11:29:34 2 Conductor CLOSE NEXT_STAGE",
+    "11:29:58 3 Conductor ASSIGN WAIT_CONTRACTS",
+    "11:29:58 3 Builder CONTRACT WAIT_CONTRACTS",
+    "11:29:58 3 Optimizer CONTRACT WAIT_CONTRACTS",
+    "11:29:58 3 Verifier CONTRACT WAIT_CONTRACTS",
+    "11:29:58 3 Evaluator CONTRACT WAIT_BUILD"
   ]
 }

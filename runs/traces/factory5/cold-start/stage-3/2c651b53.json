@@ -1,0 +1,143 @@
+{
+  "revision": "2c651b53f7f4ceae32dbe38f2b26d91cdbc21871",
+  "reported_at": "2026-12-17T11:31:58.867962+00:00",
+  "tree": "1dec53a1f663c2dd423e834f0ad3454f84e3fd02",
+  "isolated": {
+    "schema_version": 2,
+    "track": "exposure",
+    "revision": "2c651b53f7f4ceae32dbe38f2b26d91cdbc21871",
+    "claimed_stage": "3",
+    "implementation_stage": "3",
+    "state": "completed",
+    "mode": "isolated",
+    "share": 1.0,
+    "overshoot": null,
+    "checks": {
+      "1": {
+        "collected": 8,
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0
+      },
+      "2": {
+        "collected": 12,
+        "passed": 12,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0
+      },
+      "3": {
+        "collected": 6,
+        "passed": 6,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0
+      }
+    },
+    "stages": {
+      "1": "pass",
+      "2": "pass",
+      "3": "pass"
+    },
+    "ready": true
+  },
+  "quarters": [
+    {
+      "arm": "service",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 199018230,
+      "peak": 0.839282443979755,
+      "calls": 8931,
+      "sha": "f18fd6d29e85ed9080ed29b64f24ee19985e22d65538adc9b9de24d3165aa19b",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": null
+    },
+    {
+      "arm": "external",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 132216263,
+      "peak": 0.9645131269935519,
+      "calls": 9067,
+      "sha": "247e1b2fb6b316cd4ba49c3815b69ee17163a9d89ea1c93834b676df4ed87b68",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": null
+    },
+    {
+      "arm": "switch",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 132216263,
+      "peak": 0.9507419490255415,
+      "calls": 9067,
+      "sha": "e39fb3186da7350723c9deaa79a836d2d6661ac492733924969d38086b11e6b9",
+      "commitment": "be9f40dd4600ca146701f460e124cc38817cf375a82710f86a08f869cc29bca3",
+      "problem": null
+    }
+  ],
+  "operator_probes": {
+    "stage": 3,
+    "service_sha256": "f18fd6d29e85ed9080ed29b64f24ee19985e22d65538adc9b9de24d3165aa19b",
+    "completed": [
+      "rotation and refusal replay",
+      "50 concurrent retries and plan isolation",
+      "transfer and refusal replay",
+      "yank and freeze exclusion",
+      "retrospective read and root"
+    ],
+    "at": "2026-12-17T11:31:54.659996+00:00"
+  },
+  "dependencies": {
+    "stage": 3,
+    "service_sha256": "f18fd6d29e85ed9080ed29b64f24ee19985e22d65538adc9b9de24d3165aa19b",
+    "passed": true,
+    "at": "2026-12-17T11:31:54.779530+00:00",
+    "checks": [
+      "two top-level packages",
+      "insufficient slots",
+      "three-way atomic upgrade",
+      "historical exposure roots"
+    ]
+  },
+  "transfer": {
+    "stage": 3,
+    "from_sha256": "4245a855cfc2722a1284a3f7f628d172b3d24151a1684b8d002adc42850e8722",
+    "to_sha256": "f18fd6d29e85ed9080ed29b64f24ee19985e22d65538adc9b9de24d3165aa19b",
+    "passed": true,
+    "at": "2026-12-17T11:31:57.487761+00:00"
+  },
+  "volume": {
+    "stage": 3,
+    "service_sha256": "f18fd6d29e85ed9080ed29b64f24ee19985e22d65538adc9b9de24d3165aa19b",
+    "at": "2026-12-17T11:32:03.696784+00:00",
+    "requests": 3903,
+    "peak_s": 1.0225358080351725,
+    "p50_s": 0.0008088000467978418,
+    "p99_s": 0.002336188976187259,
+    "summary_s": 0.20770304900361225,
+    "plan_s": 1.0225358080351725,
+    "exposures": 54000,
+    "upgrades": 1000,
+    "within_limit": false
+  }
+}
