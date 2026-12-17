@@ -1,6 +1,6 @@
 # Five-seat factory
 
-Status on 17 December 2026: the kit is built and unit-tested offline. **It ran once in a live room:** the Cachet practice problem on 17 December 2026, one stage, shipped with a small gain. That run tested neither several stages nor this branch's changes. Section 5 marks each mechanism `code, unit-tested` or `mandate text only`. Sections 8 and 10 get filled from the first rehearsal.
+Status on 17 December 2026: the kit is built and unit-tested offline. **It ran once in a live room:** the Cachet practice problem on 17 December 2026. Both stages closed without human input: stage 1 on the starting policy, stage 2 on an optimized one that cut cost by 4.5-8.6% against the reference. The changes made after that run (ADR-011 onwards) have not run live yet. Section 5 marks each mechanism `code, unit-tested` or `mandate text only`. Sections 8 and 10 get filled from the first rehearsal.
 
 ## 1. What it is
 
@@ -8,7 +8,7 @@ A team of five coding-agent seats in one Band room that takes one dispatched tas
 It is meant for any spec-driven build. It is designed to handle specs that embed an optimization problem: a decision policy inside the service, scored against a reference policy the spec describes.
 Nothing in `mandates/` names a problem. The task text carries the problem; the mandates carry the method.
 One small tool, [`handoff.py`](handoff.py) (Python standard library only), types the handoffs and computes the Conductor's next step.
-Second problem for the genericity check: [`problems/cachet/`](problems/cachet/), a two-stage synthetic spec with its own simulator; the factory ran one stage of it live on 17 December 2026 and shipped with a small gain; that run tested neither several stages nor this branch's changes (the simulator itself is unit-tested).
+Second problem for the genericity check: [`problems/cachet/`](problems/cachet/), a two-stage synthetic spec with its own simulator; the factory closed both stages of it live on 17 December 2026, before the changes from ADR-011 onwards (the simulator itself is unit-tested).
 
 ## 2. Seats and models
 
@@ -108,7 +108,7 @@ The Verifier writes its acceptance list from the spec before reading code becaus
 | Bounded wait: the Conductor loops `handoff.py wait` (100 s; acks what it read, sleeps out the rest so it cannot spin), then re-runs `next` | Nothing waking an idle Conductor | `handoff.py` `wait` | `code, unit-tested` (fake Band) |
 | `STUCK` → `DECISION`: a peer that cannot proceed posts `STUCK` once; the Conductor decides alone (reference behavior, smallest scope, or resent parts) | Situations the mandates do not cover | mandates | `mandate text only` |
 
-The typed record format, sha check and confirmed `post` are also `code, unit-tested` ([`tests/`](tests/)). **Observed live: one stage of the Cachet practice problem on 17 December 2026, shipped with a small gain; no several-stage run and none of this branch's changes.** The mechanisms behind the typed records and the bounded wait answer failures seen in an earlier factory's rooms on another branch (handoffs written as prose were missed; operators had to wake an idle coordinator; ADR-005 and `docs/research/2026-12-17-agent-liveness-stalls.md`), not in this factory.
+The typed record format, sha check and confirmed `post` are also `code, unit-tested` ([`tests/`](tests/)). **Observed live: both stages of the Cachet practice problem on 17 December 2026; nothing changed since then (ADR-011 onwards).** The mechanisms behind the typed records and the bounded wait answer failures seen in an earlier factory's rooms on another branch (handoffs written as prose were missed; operators had to wake an idle coordinator; ADR-005 and `docs/research/2026-12-17-agent-liveness-stalls.md`), not in this factory.
 
 **Known gaps:**
 - `SHIP_BEST` never picks a sha the Evaluator failed, but it can pick an `ACCEPT`ed sha the Evaluator has not judged yet; `next` does not check which policy switch is on.
