@@ -228,7 +228,7 @@ class SetupTest(unittest.TestCase):
         creates = [c for c in self.calls() if c.startswith("CALL|agent|create")]
         kickoff = f"{self.ws}/starfield-buildathon-2026"
         for seat, c in zip(LOWER, creates):
-            self.assertIn(f"|--spawn-command|{self.kit}/sandbox/seat|--spawn-arg|--no-docker"
+            self.assertIn(f"|--spawn-command|{self.kit}/sandbox/seat|--spawn-arg=--no-docker"
                           f"|--spawn-arg|{seat}"
                           f"|--spawn-arg|{self.ws}|--spawn-arg|{kickoff}|--spawn-arg|acp|", c)
             self.assertIn(f"|--cwd|{self.ws}/band-work/result|", c)
@@ -237,7 +237,7 @@ class SetupTest(unittest.TestCase):
         r = self.run_setup(str(self.ws))
         self.assertEqual(r.returncode, 0, r.stderr)
         creates = [c for c in self.calls() if c.startswith("CALL|agent|create")]
-        self.assertTrue(all("|--spawn-arg|--no-docker|" in c for c in creates))
+        self.assertTrue(all("|--spawn-arg=--no-docker|" in c for c in creates))
         self.assertFalse(any("|--docker|" in c for c in creates))
         (self.kit / "seats.json").unlink()
         self.log.unlink()
@@ -245,7 +245,7 @@ class SetupTest(unittest.TestCase):
         r = self.run_setup(str(ws2), env=dict(self.env, FACTORY5_DOCKER="1"))
         self.assertEqual(r.returncode, 0, r.stderr)
         create = next(c for c in self.calls() if c.startswith("CALL|agent|create"))
-        self.assertIn("/sandbox/seat|--spawn-arg|--docker|--spawn-arg|conductor|", create)
+        self.assertIn("/sandbox/seat|--spawn-arg=--docker|--spawn-arg|conductor|", create)
         self.assertNotIn("--no-docker", create)
 
     def test_refuses_symlinks(self):

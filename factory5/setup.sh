@@ -118,9 +118,10 @@ report_created() {
 for s in $SEATS; do
   lower=$(printf '%s' "$s" | tr 'A-Z' 'a-z')
   if [ "$SANDBOX" = 1 ]; then
+    # --spawn-arg=--x with an equals sign: band would read a separate --x as its own flag
     set -- --spawn-command "$KIT/sandbox/seat"
-    if [ "${FACTORY5_DOCKER:-}" = 1 ]; then set -- "$@" --spawn-arg --docker
-    else set -- "$@" --spawn-arg --no-docker; fi
+    if [ "${FACTORY5_DOCKER:-}" = 1 ]; then set -- "$@" --spawn-arg=--docker
+    else set -- "$@" --spawn-arg=--no-docker; fi
     set -- "$@" --spawn-arg "$lower" --spawn-arg "$WS" --spawn-arg "$KICKOFF" --spawn-arg acp
   else
     set --
