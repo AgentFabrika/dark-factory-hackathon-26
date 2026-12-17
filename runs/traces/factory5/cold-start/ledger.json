@@ -497,5 +497,87 @@
       "outcome": "passed",
       "integration": "operator assisted"
     }
+  },
+  {
+    "at": "2026-12-17T11:36:57.251479+00:00",
+    "stage": 4,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "duties": {
+        "Builder": "Implement moment-ordered advisory/deployment history, late scans, amendments/withdrawals, acceptances, known snapshots, and export replay while preserving choose(day,slots,state,reference=False).",
+        "Optimizer": "Ensure choose calls select only on original rows, never checks len(result) against slots, handles bundle/newest, skips accepted rows, and stops after a no-addition sweep.",
+        "Verifier": "Test validation/status codes, idempotency, late-scan boundaries, known cutoffs, same-day ordering, and import/retry behavior.",
+        "Evaluator": "Audit fix_by severity as read, accepted_until/weight/overdue, accepted-risk exclusion, failed rollouts reflected only later, and no future/fixture access."
+      },
+      "risks": [
+        "Timeline reordering",
+        "stale-scan masking",
+        "contract-breaking mutation",
+        "premature termination",
+        "capacity miscount",
+        "future leakage"
+      ]
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:57.252318+00:00",
+    "stage": 4,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Implement moment-ordered advisory and deployment histories, late scans, amendments and withdrawals, acceptances, known snapshots, export replay, and preserve choose(day,slots,state,reference=False).",
+      "risk": "Timeline reordering, stale-scan masking, contract-breaking mutation, capacity miscount, premature termination, and future leakage.",
+      "check": "Verify select calls use original rows, never inspect result length, skip accepted rows, support bundle/newest, and stop only after a no-addition sweep."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:57.253148+00:00",
+    "stage": 4,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Implement choose(day,slots,state,reference=False) to sweep original exposure rows, skip rows accepted on day, and return state['result'].",
+      "risk": "Avoid mutating rows/result, checking len(result) against slots, or stopping before a complete no-addition sweep.",
+      "check": "Call select only on original rows, propagating bundle/newest, and repeat sweeps until no upgrades or bundle additions occur."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:57.253842+00:00",
+    "stage": 4,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Verify validation/status codes, idempotency, late-scan boundaries, known cutoffs, same-day ordering, and import/retry behavior.",
+      "risk": "Boundary and ordering defects leak later knowledge or accept invalid inputs.",
+      "check": "Exercise each contract case and confirm exact outcomes and replay."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:57.254517+00:00",
+    "stage": 4,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Audit stage-4 exposure timeline and policy contract compliance.",
+      "risk": "fix_by severity, accepted-risk weight/exclusion, late scans, and failed rollouts may leak future data or misstate past.",
+      "check": "Verify moment-ordered history, severity-as-read fix_by, accepted_until/weight/overdue, accepted-row exclusion, failed rollout timing, no future/fixture access."
+    }
+  },
+  {
+    "at": "2026-12-17T11:37:40.359754+00:00",
+    "stage": 4,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "ee72b84c13cf4e7afcbed4ec8f8b8e6d2cafb1ac",
+    "evidence": {
+      "revision": 1,
+      "integration": "operator assisted"
+    }
   }
 ]

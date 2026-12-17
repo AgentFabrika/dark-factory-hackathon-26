@@ -1,0 +1,11 @@
+def cutoff(history, as_of, known):
+    selected = []
+    for op, key, b in history:
+        day = b['day']
+        if day > known:
+            break
+        if day <= as_of:
+            selected.append((op, key, b))
+        elif op == 'exploited' and b.get('since', day) <= as_of:
+            selected.append((op, key, b))
+    return sorted(selected, key=lambda item: item[2]['day'])

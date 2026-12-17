@@ -1,6 +1,6 @@
 # Exposure from an empty project
 
-This local Factory5 attempt started without another implementation. After the original builder failed, the operator changed the work split and contributed application code. Treat subsequent builds as **assisted**. The [shared-code review](../exposure/decisions.json) belongs to another experiment.
+This local Factory5 attempt started without another Exposure implementation. The operator is the coordinating assistant outside the five model roles. The project owner asked for the fresh run, continuation through stage 4 and publication of the failures. After the original builder failed, the operator changed the work split and contributed application code. Treat subsequent builds as **assisted**. The [shared-code review](../exposure/decisions.json) belongs to another experiment.
 
 [Stage ledger](ledger.json) · [Initial role outputs](initial-turns.json) · [Original contracts](initial-ledger.json)
 
@@ -16,10 +16,12 @@ Each row records one submission. Loss sums the 90-day runs listed in its receipt
 | 2 | [73770dda](stage-2/73770dda.json) | 20/20 | 30,701,617 | 54,759,041 | 54,759,041 | ACCEPT / PASS | passed |
 | 3 | [2c651b53](stage-3/2c651b53.json) | 26/26 | — | — | — | ACCEPT / FAIL | FIX |
 | 3 | [9724c9f9](stage-3/9724c9f9.json) | 26/26 | 556,032,460 | 734,956,942 | 734,956,942 | ACCEPT / PASS | passed |
+| 4 | [ee72b84c](stage-4/ee72b84c.json) | 32/32 | — | — | — | — | pending |
 
 - Stage 1 · [model turns](stage-1/turns.json) · [relay events](stage-1/relay.json) · [latest submission](stage-1/source/) · [external reference](stage-1/reference.py)
 - Stage 2 · [model turns](stage-2/turns.json) · [relay events](stage-2/relay.json) · [latest submission](stage-2/source/) · [external reference](stage-2/reference.py)
 - Stage 3 · [model turns](stage-3/turns.json) · [relay events](stage-3/relay.json) · [latest submission](stage-3/source/) · [external reference](stage-3/reference.py)
+- Stage 4 · [model turns](stage-4/turns.json) · [relay events](stage-4/relay.json) · [latest submission](stage-4/source/) · [external reference](stage-4/reference.py)
 
 ## Stage 1
 
@@ -58,9 +60,17 @@ Four requests to `GET /exposures` timed out in the first panel. All three arms f
 
 The [repair](stage-3/9724c9f9.json) changed two things together. The operator replaced the optimizer's [ranking](stage-3/model/policy.py.txt) with a version of the previous stage's grouping by release, kept the optimizer's sweep for remaining work, and replaced replay of each entire mutation with a history of package versions and advisory changes. A read walks both histories backward to find the start of continuous coverage. The aggregate comparison cannot separate the effects of these edits. The same panel was reused for the repair. It measures recovery on known workloads.
 
+## Stage 4
+
+The operator carried forward stage 3, implemented amendments, withdrawal, acceptance intervals, import restrictions, late-scan replay and retrospective views. The [builder](stage-4/model/cutoff.py.txt) wrote the event selection function for the cutoff requested by the operator. The operator explicitly asked for a cutoff at the first later day, stable effective-time ordering and retrospective exploit flags. Those semantics came from the specification.
+
+The [optimizer's decision](stage-4/turns.json) was to reuse the repaired stage 3 planner. Eligibility is computed upstream. The service suppresses accepted exposures and treats scans as the sole record of what was installed. The [stage 3](stage-3/source/planner.py) and [stage 4](stage-4/source/planner.py) planners are byte-identical. The evaluator wrote a fresh [reference walk](stage-4/reference.py) using the same operator-supplied selector.
+
+The [first stage 4 receipt](stage-4/ee72b84c.json) includes the transfer between actual adjacent implementations, a three-package dependency case, late scans received out of order, retrospective exploitation, changing deadlines, acceptance expiry, refusal after withdrawal and a limit on scan age. The verifier received the isolated counts, a source excerpt and descriptions of the additional passing probes. The text relay executed them.
+
 ## Reading later records
 
-The log retains the revision that each role evaluated. A BUILD entry in the assisted portion means the relay submitted an integrated revision on the builder’s channel. The relay emits a CLOSE only after matching approvals and complete measurements. Message timestamps can differ from model completion times. A request digest identifies the original input without exposing it. Checks, test cases and simulator inputs stay outside author prompts.
+The log retains the revision that each role evaluated. A BUILD entry in the assisted portion means the relay submitted an integrated revision on the builder’s channel. For these passed stages the relay requires matching approvals and complete measurements. Message timestamps can differ from model completion times. A request digest identifies the original input without exposing it. Checks, test cases and simulator inputs stay outside author prompts.
 
 ## What the files prove
 

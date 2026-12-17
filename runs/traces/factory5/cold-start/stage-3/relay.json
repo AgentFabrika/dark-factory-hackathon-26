@@ -13,6 +13,11 @@
     "11:36:04 3 Verifier ACCEPT WAIT_VERDICTS",
     "score {'complete': True, 'days': 90, 'candidate': [101832943, 200102010, 254097507], 'independent': [132216263, 235873989, 366866690], 'switch': [132216263, 235873989, 366866690], 'peak_ms': 274.51, 'eligible': True, 'volume_peak_ms': 459.612, 'volume_passed': True}",
     "11:36:36 3 Evaluator PASS CLOSE",
-    "11:36:36 3 Conductor CLOSE NEXT_STAGE"
+    "11:36:36 3 Conductor CLOSE NEXT_STAGE",
+    "11:36:57 4 Conductor ASSIGN WAIT_CONTRACTS",
+    "11:36:57 4 Builder CONTRACT WAIT_CONTRACTS",
+    "11:36:57 4 Optimizer CONTRACT WAIT_CONTRACTS",
+    "11:36:57 4 Verifier CONTRACT WAIT_CONTRACTS",
+    "11:36:57 4 Evaluator CONTRACT WAIT_BUILD"
   ]
 }

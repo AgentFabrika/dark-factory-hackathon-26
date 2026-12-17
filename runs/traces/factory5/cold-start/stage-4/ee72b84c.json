@@ -1,0 +1,172 @@
+{
+  "revision": "ee72b84c13cf4e7afcbed4ec8f8b8e6d2cafb1ac",
+  "reported_at": "2026-12-17T11:37:40.359754+00:00",
+  "tree": "12e6cc8148cc95e10e1097162f43e229af179836",
+  "isolated": {
+    "schema_version": 2,
+    "track": "exposure",
+    "revision": "ee72b84c13cf4e7afcbed4ec8f8b8e6d2cafb1ac",
+    "claimed_stage": "4",
+    "implementation_stage": "4",
+    "state": "completed",
+    "mode": "isolated",
+    "share": 1.0,
+    "overshoot": null,
+    "checks": {
+      "1": {
+        "collected": 8,
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0
+      },
+      "2": {
+        "collected": 12,
+        "passed": 12,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0
+      },
+      "3": {
+        "collected": 6,
+        "passed": 6,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0
+      },
+      "4": {
+        "collected": 6,
+        "passed": 6,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0
+      }
+    },
+    "stages": {
+      "1": "pass",
+      "2": "pass",
+      "3": "pass",
+      "4": "pass"
+    },
+    "ready": true
+  },
+  "quarters": [
+    {
+      "arm": "service",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 219066780,
+      "peak": 0.5386737289954908,
+      "calls": 12998,
+      "sha": "bd510907f1d97592ddc3c5785ce69eea2d6eb0f6738d07e97c2eed605d30be53",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    },
+    {
+      "arm": "external",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 262370048,
+      "peak": 0.23662288405466825,
+      "calls": 13809,
+      "sha": "ebdfa0b31b04e903198fc0e679743c4afdf0aa740e69e9891065f7527bc0b33f",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    },
+    {
+      "arm": "switch",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 262370048,
+      "peak": 0.24264904495794326,
+      "calls": 13809,
+      "sha": "128172c8c9730d19c45bcd8f1d60dad8bb5ec8e41309125da79aced153bd2429",
+      "commitment": "fe5885cd4fd9def7358686b7989256cf3f3a190ab9436bbcdb3a7ae27bb0a796",
+      "problem": null
+    }
+  ],
+  "operator_probes": {
+    "stage": 4,
+    "service_sha256": "bd510907f1d97592ddc3c5785ce69eea2d6eb0f6738d07e97c2eed605d30be53",
+    "completed": [
+      "rotation and refusal replay",
+      "50 concurrent retries and plan isolation",
+      "transfer and refusal replay",
+      "yank and freeze exclusion",
+      "retrospective read and root",
+      "late scan, knowledge cutoff and accepted risk"
+    ],
+    "at": "2026-12-17T11:37:13.594768+00:00"
+  },
+  "dependencies": {
+    "stage": 4,
+    "service_sha256": "bd510907f1d97592ddc3c5785ce69eea2d6eb0f6738d07e97c2eed605d30be53",
+    "passed": true,
+    "at": "2026-12-17T11:37:15.160341+00:00",
+    "checks": [
+      "two top-level packages",
+      "insufficient slots",
+      "three-way atomic upgrade",
+      "historical exposure roots"
+    ]
+  },
+  "revisions": {
+    "stage": 4,
+    "service_sha256": "bd510907f1d97592ddc3c5785ce69eea2d6eb0f6738d07e97c2eed605d30be53",
+    "passed": true,
+    "at": "2026-12-17T11:37:13.711429+00:00",
+    "checks": [
+      "severity and due dates",
+      "retroactive exploitation and cutoff",
+      "late scans in receipt order",
+      "latest scan wins",
+      "accepted risk expiry",
+      "withdrawal and refusal",
+      "14-day boundary",
+      "known requires as_of"
+    ]
+  },
+  "transfer": {
+    "stage": 4,
+    "from_sha256": "b2bb263991073be09b79642465261bc777da2d795d29802b5b3e7d879fa6c485",
+    "to_sha256": "bd510907f1d97592ddc3c5785ce69eea2d6eb0f6738d07e97c2eed605d30be53",
+    "passed": true,
+    "at": "2026-12-17T11:37:16.521953+00:00"
+  },
+  "volume": {
+    "stage": 4,
+    "service_sha256": "bd510907f1d97592ddc3c5785ce69eea2d6eb0f6738d07e97c2eed605d30be53",
+    "at": "2026-12-17T11:37:20.684081+00:00",
+    "requests": 3903,
+    "peak_s": 0.3895706740440801,
+    "p50_s": 0.0005476020160131156,
+    "p99_s": 0.001026953977998346,
+    "summary_s": 0.13695714401546866,
+    "plan_s": 0.3895706740440801,
+    "exposures": 54000,
+    "upgrades": 1000,
+    "within_limit": true
+  }
+}

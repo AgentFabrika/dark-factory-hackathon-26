@@ -1,0 +1,120 @@
+[
+  {
+    "at": "2026-12-17T11:36:49.091372+00:00",
+    "task": "assign-Conductor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 12.71,
+    "attempt": 1,
+    "input_sha256": "dd2216d81fc5712d445947201cbd929287360d2c4b3f72a5ce4665d24a83509c",
+    "receipt_sha256": "9a9c8babd88d6e6eeb3d88b2e7837c5027c7da1ce55a1f7e9252962152a31be3",
+    "response": {
+      "duties": {
+        "Builder": "Implement moment-ordered advisory/deployment history, late scans, amendments/withdrawals, acceptances, known snapshots, and export replay while preserving choose(day,slots,state,reference=False).",
+        "Optimizer": "Ensure choose calls select only on original rows, never checks len(result) against slots, handles bundle/newest, skips accepted rows, and stops after a no-addition sweep.",
+        "Verifier": "Test validation/status codes, idempotency, late-scan boundaries, known cutoffs, same-day ordering, and import/retry behavior.",
+        "Evaluator": "Audit fix_by severity as read, accepted_until/weight/overdue, accepted-risk exclusion, failed rollouts reflected only later, and no future/fixture access."
+      },
+      "risks": [
+        "Timeline reordering",
+        "stale-scan masking",
+        "contract-breaking mutation",
+        "premature termination",
+        "capacity miscount",
+        "future leakage"
+      ]
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:55.940586+00:00",
+    "task": "contract-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 6.85,
+    "attempt": 1,
+    "input_sha256": "97d7eacb48b87a79794a826c3086de2cd90ed1529c5c8eccb351c6ba21c772e9",
+    "receipt_sha256": "3ade74b89091bac2968df52f1c24cfaeebc4c98d23540a454cb6f8a2d6d000ef",
+    "response": {
+      "goal": "Verify validation/status codes, idempotency, late-scan boundaries, known cutoffs, same-day ordering, and import/retry behavior.",
+      "risk": "Boundary and ordering defects leak later knowledge or accept invalid inputs.",
+      "check": "Exercise each contract case and confirm exact outcomes and replay."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:56.481886+00:00",
+    "task": "contract-Builder",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 7.39,
+    "attempt": 1,
+    "input_sha256": "86b717a219a5cba60cd3fa8fef765f531844cc50049374174e38bbbb0543aec5",
+    "receipt_sha256": "7802854e20ec34f59b5cccea0ea53941451036ef3260f41d1e5737021d05a358",
+    "response": {
+      "goal": "Implement moment-ordered advisory and deployment histories, late scans, amendments and withdrawals, acceptances, known snapshots, export replay, and preserve choose(day,slots,state,reference=False).",
+      "risk": "Timeline reordering, stale-scan masking, contract-breaking mutation, capacity miscount, premature termination, and future leakage.",
+      "check": "Verify select calls use original rows, never inspect result length, skip accepted rows, support bundle/newest, and stop only after a no-addition sweep."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:57.205907+00:00",
+    "task": "contract-Optimizer",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 8.11,
+    "attempt": 1,
+    "input_sha256": "9f9408716c0870d2c93e7daba27f9cda2c398dd36cfc7339df9194527e299c83",
+    "receipt_sha256": "85d729f0cc4631d65fea6fdb63662093094eb31e08ae66f22934e2d18b8abe90",
+    "response": {
+      "goal": "Implement choose(day,slots,state,reference=False) to sweep original exposure rows, skip rows accepted on day, and return state['result'].",
+      "risk": "Avoid mutating rows/result, checking len(result) against slots, or stopping before a complete no-addition sweep.",
+      "check": "Call select only on original rows, propagating bundle/newest, and repeat sweeps until no upgrades or bundle additions occur."
+    }
+  },
+  {
+    "at": "2026-12-17T11:36:57.250790+00:00",
+    "task": "contract-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 8.16,
+    "attempt": 1,
+    "input_sha256": "77841601721c5ac342b0256e8e6ed5c75ecf5acc4fe943618ca3bd614508406d",
+    "receipt_sha256": "9c1819d46226e49ad9dbf8ddf173bc2e36af96c2da776fe0d16d4fa1c95a6079",
+    "response": {
+      "goal": "Audit stage-4 exposure timeline and policy contract compliance.",
+      "risk": "fix_by severity, accepted-risk weight/exclusion, late scans, and failed rollouts may leak future data or misstate past.",
+      "check": "Verify moment-ordered history, severity-as-read fix_by, accepted_until/weight/overdue, accepted-row exclusion, failed rollout timing, no future/fixture access."
+    }
+  },
+  {
+    "at": "2026-12-17T11:37:00.027985+00:00",
+    "task": "cutoff",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 21.84,
+    "attempt": 1,
+    "input_sha256": "0bbbfd1d9bbed0f1093088b4c4d4368863be46c63156f9d632bd889d431aee5c",
+    "receipt_sha256": "c45bbdf6d9c0d88575c47ced579b80fc0978b3c1942574fe49e0d9e7ef9e4fac",
+    "source_sha256": "4917358fab5213f29ffd82c0242f33afb06915dead485e97d36b07581cae3fa3",
+    "artifact": "model/cutoff.py.txt"
+  },
+  {
+    "at": "2026-12-17T11:37:03.214607+00:00",
+    "task": "external",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 25.03,
+    "attempt": 1,
+    "input_sha256": "61f7e0281b350a94fd37621f83fd31aca1e3983b30d12dbc13075569c2586ea2",
+    "receipt_sha256": "9dd291119779723e075dd6560f44e84a8dea5046f627e225cca8e8dfa06f4a9f",
+    "source_sha256": "d4124567499ae0f49646b69d07c5fa384bd29aaef9287a90823feff687b3542c",
+    "artifact": "reference.py"
+  },
+  {
+    "at": "2026-12-17T11:37:33.297462+00:00",
+    "task": "continuation",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 55.11,
+    "attempt": 1,
+    "input_sha256": "738801987d0888ee251957fd487598e2af872a94af2e03fbbc1cffe3e04ab62e",
+    "receipt_sha256": "6bc26fa023dab135e10dfba063abecb56b5940e36c08fcd7bfa43c9e84177527",
+    "response": {
+      "decision": "reuse",
+      "reason": "Stage 3 already groups shared releases by ecosystem, package, and target version, uses target=version without treating version text alone as identity, relies only on scanned options, and preserves the reference branch; stage 4 service-side changes require no policy edit.",
+      "old": "",
+      "new": ""
+    }
+  }
+]
