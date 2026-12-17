@@ -1,0 +1,10 @@
+{
+  "run-2-0": [
+    "11:28:45 2 Builder BUILD WAIT_VERDICTS",
+    "score {'complete': True, 'days': 90, 'candidate': [30701617], 'independent': [54759041], 'switch': [54759041], 'peak_ms': 25.83, 'eligible': True}",
+    "checks {'complete': True, 'passed': 20, 'total': 20}",
+    "11:29:34 2 Verifier ACCEPT WAIT_VERDICTS",
+    "11:29:34 2 Evaluator PASS CLOSE",
+    "11:29:34 2 Conductor CLOSE NEXT_STAGE"
+  ]
+}

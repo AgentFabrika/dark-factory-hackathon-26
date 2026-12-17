@@ -13,8 +13,10 @@ Each row records one submission. Loss sums the 90-day runs listed in its receipt
 | 1 | [cec05b61](stage-1/cec05b61.json) | — | — | — | — | — | packaging failure |
 | 1 | [8305ffd6](stage-1/8305ffd6.json) | 8/8 | 40,925,170 | 63,930,983 | 63,930,983 | REJECT / PASS | FIX |
 | 1 | [3aa0f85d](stage-1/3aa0f85d.json) | 8/8 | 40,925,170 | 63,930,983 | 63,930,983 | ACCEPT / PASS | passed |
+| 2 | [73770dda](stage-2/73770dda.json) | 20/20 | 30,701,617 | 54,759,041 | 54,759,041 | ACCEPT / PASS | passed |
 
 - Stage 1 · [model turns](stage-1/turns.json) · [relay events](stage-1/relay.json) · [latest submission](stage-1/source/) · [external reference](stage-1/reference.py)
+- Stage 2 · [model turns](stage-2/turns.json) · [relay events](stage-2/relay.json) · [latest submission](stage-2/source/) · [external reference](stage-2/reference.py)
 
 ## Stage 1
 
@@ -32,6 +34,14 @@ The full-source reviewer exhausted its output budget once, then returned a rejec
 The operator supplied the stage 1 external reference. The optimizer supplied the switch and candidate logic. Both references use the same service. Timings and hashes belong to the individual builds. The score is a single workload. Read the ledger for the actual verdicts.
 
 [Latest stage 1 source](stage-1/source/) · [First five contracts and assignments](initial-ledger.json)
+
+## Stage 2
+
+The [conductor](stage-2/turns.json) proposed passing the whole fleet to the planner. The operator began the implementation split after stage 1 closed, in parallel with contract generation. The shipped interface uses eligible exposures and their ordered targets. The operator wrote the projection, API changes, matching by ecosystem, freezes, yanks and migration. That projection supplies both reference paths, so agreement cannot establish that the projection itself is correct.
+
+- The builder produced the [dashboard](stage-2/model/dashboard.py.txt) and [version keys](stage-2/model/versions.py.txt). The operator suggested the character weights for Crane and removed a loop that discarded the zero component before the end marker. A following tilde must sort before the end of that component.
+- The [optimizer](stage-2/model/policy.py.txt) grouped eligible upgrades by shared slot. It ranked each group by total risk removed, exploited count, exposure count, then relative release position. The operator replaced repeated scans with memoization and a priority queue. A [comparison](stage-2/policy-comparison.json) of 500 generated option lists in both modes produced the same ordered upgrades in 1,000 comparisons. The evaluator independently wrote the [other reference](stage-2/reference.py).
+- The [receipt](stage-2/73770dda.json) records the separate stage 1 export and stage 2 import, including replay of a refusal after token rotation. The [browser checks](stage-2/dashboard-check.json) used controlled HTTP responses in Chromium at four widths. They supplement the isolated suite.
 
 ## Reading later records
 

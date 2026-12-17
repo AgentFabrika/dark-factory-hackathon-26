@@ -1,0 +1,7 @@
+{
+  "inputs": 500,
+  "comparisons": 1000,
+  "exact_match": true,
+  "original": "ed8dceb0e6d7da591be5bf6b629447abbcdc22d07e550c99c0d7abc4c456ae3e",
+  "improved": "5fe94be2306f058a2295892e3f95d53be1009ed902dafb94d6d16ddb3694e0a3"
+}

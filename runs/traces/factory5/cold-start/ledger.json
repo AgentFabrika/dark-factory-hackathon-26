@@ -209,5 +209,130 @@
       "outcome": "passed",
       "integration": "operator assisted"
     }
+  },
+  {
+    "at": "2026-12-17T11:25:13.298817+00:00",
+    "stage": 2,
+    "role": "Conductor",
+    "verb": "ASSIGN",
+    "sha": null,
+    "evidence": {
+      "schema": {
+        "call": "planner.choose(day, slots, state, reference=False) -> list[upgrade]",
+        "state": {
+          "day": "int; plan day and highest accepted day",
+          "deployments": "[{deployment_id, team_id, criticality, windows, frozen, packages:[{ecosystem, package, version}]}] effective on day",
+          "releases": "[{ecosystem, package, version, yanked}] released by day; version text as released",
+          "advisories": "[{advisory_id, ecosystem, package, ranges:[{introduced, fixed}], severity, likelihood, published_day, exploited_day}]",
+          "exposures": "[{deployment_id, advisory_id, ecosystem, package, version, opened_day, fix_by}] open on day"
+        },
+        "upgrade": "{deployment_id, ecosystem, package, version}",
+        "notes": "Snapshot is read-only, projected through day. frozen means some freeze covers day. yanked and exploited_day reflect events <= day."
+      },
+      "duties": {
+        "app.py (Builder)": "Owns persistence, auth, validation, idempotency, stale_time, day monotonicity, atomicity, web UI, and legal plan checking. Builds the snapshot and never lets planner mutate state; verifies planner output before committing.",
+        "planner.py (Optimizer)": "Owns version parsing/ordering and plan selection. Pure, deterministic, no I/O or clock. reference=True is the callable starting policy; reference=False may optimize but must satisfy rules 3-4 and minimize loss.",
+        "shared": "Only state and upgrade structures cross the planning boundary; one upgrade per deployment/package/version."
+      },
+      "checks": [
+        "State is JSON-serializable and complete for legality and ranking.",
+        "reference=True replays the starting policy exactly, including slot grouping, freezes, yanks, oldest closing version, and passing exposures.",
+        "Every returned upgrade is legal: deployment runs package, newer released non-yanked version, window matches day, not frozen, slots respected, one per deployment/package, and stop rule holds.",
+        "Output is deterministic, sorted by deployment_id, ecosystem, package, version, and no illegal plan is committed."
+      ]
+    }
+  },
+  {
+    "at": "2026-12-17T11:25:13.299550+00:00",
+    "stage": 2,
+    "role": "Builder",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Deliver stage-2 HTTP service in app.py with ecosystems, yanks, freezes, stage-1 import, dashboard, and legal plan verification per planner.choose.",
+      "risk": "Planner legality or persistence/idempotency failures could commit illegal plans or lose accepted state.",
+      "check": "Verify every committed plan against windows, freezes, yanks, slots, newer releases, and one upgrade per deployment/package."
+    }
+  },
+  {
+    "at": "2026-12-17T11:25:13.300236+00:00",
+    "stage": 2,
+    "role": "Optimizer",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Commit pure deterministic planner.py with ecosystem version ordering, shared-slot grouping, freezes, yanks, exact reference replay, and optimized slot selection.",
+      "risk": "Slot accounting, crane ordering, yanked versions, or pass-over logic could return an illegal plan or exceed reference loss.",
+      "check": "Differential-test reference=True against the starting policy, validate legality and stop rule for both modes, and assert deterministic sorted output."
+    }
+  },
+  {
+    "at": "2026-12-17T11:25:13.300986+00:00",
+    "stage": 2,
+    "role": "Verifier",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "planner.choose must be pure, deterministic, legal, and reference=True must exactly implement the stage-2 starting policy.",
+      "risk": "Optimized plans may miscount shared-version slots, ignore freezes/yanks/ecosystem ordering, or violate the stop rule.",
+      "check": "Verify reference and optimized outputs against state/legality, shared slots, stop rule, sorting, no mutation, and legality rejection."
+    }
+  },
+  {
+    "at": "2026-12-17T11:25:13.301729+00:00",
+    "stage": 2,
+    "role": "Evaluator",
+    "verb": "CONTRACT",
+    "sha": null,
+    "evidence": {
+      "goal": "Hold both source files and the planner interface fixed, then PASS or FAIL each BUILD sha with measured numbers on held-out instances.",
+      "risk": "Builder and Optimizer may diverge on slot grouping, yanks, freezes, or stale state, making plans illegal or lossy.",
+      "check": "Independently verify planner legality, determinism, reference-policy parity, and slot/stop rules against the HTTP contract per BUILD sha."
+    }
+  },
+  {
+    "at": "2026-12-17T11:28:45.006368+00:00",
+    "stage": 2,
+    "role": "Builder",
+    "verb": "BUILD",
+    "sha": "73770dda298ad51978c1a599c985dd27ed502831",
+    "evidence": {
+      "revision": 1,
+      "integration": "operator assisted"
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:34.007007+00:00",
+    "stage": 2,
+    "role": "Verifier",
+    "verb": "ACCEPT",
+    "sha": "73770dda298ad51978c1a599c985dd27ed502831",
+    "evidence": {
+      "verdict": "ACCEPT",
+      "reason": "All 20/20 checks completed and passed, with no failed checks or concrete violation in the supplied excerpt. Review is limited to the isolated HTTP results and focused code: omitted plan generation, yanked-release filtering, cross-deployment slot deduplication, and runtime/cache behavior cannot be independently verified.",
+      "repair": "None"
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:34.007890+00:00",
+    "stage": 2,
+    "role": "Evaluator",
+    "verb": "PASS",
+    "sha": "73770dda298ad51978c1a599c985dd27ed502831",
+    "evidence": {
+      "verdict": "PASS",
+      "reason": "All requirements satisfied: candidate loss 30,701,617 is lower than reference 54,759,041, independent and switch match exactly, peak latency 25.83 ms is under 1000 ms, and evidence is complete and eligible over 90 days."
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:34.012597+00:00",
+    "stage": 2,
+    "role": "Conductor",
+    "verb": "CLOSE",
+    "sha": "73770dda298ad51978c1a599c985dd27ed502831",
+    "evidence": {
+      "outcome": "passed",
+      "integration": "operator assisted"
+    }
   }
 ]

@@ -1,0 +1,133 @@
+def ver(text, eco="plain"):
+    require(isinstance(text, str) and len(text) <= 64)
+    if eco == "plain":
+        return _ver_plain(text)
+    if eco == "wren":
+        return _ver_wren(text)
+    if eco == "heron":
+        return _ver_heron(text)
+    if eco == "crane":
+        return _ver_crane(text)
+    require(False)
+
+
+@functools.lru_cache(maxsize=8192)
+def _ver_plain(text):
+    n = r"(?:0|[1-9][0-9]{0,8})"
+    m = re.fullmatch(rf"({n})\.({n})\.({n})", text)
+    require(m is not None)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+@functools.lru_cache(maxsize=8192)
+def _ver_wren(text):
+    n = r"(?:0|[1-9][0-9]{0,8})"
+    pat = rf"({n})\.({n})\.({n})(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
+    m = re.fullmatch(pat, text)
+    require(m is not None)
+
+    pre = m.group(4)
+    if pre is None:
+        pre_key = (1,)
+    else:
+        ids = []
+        for ident in pre.split("."):
+            if all("0" <= c <= "9" for c in ident):
+                require(re.fullmatch(r"0|[1-9][0-9]{0,8}", ident) is not None)
+                ids.append((1, int(ident)))
+            else:
+                ids.append((0, ident))
+        pre_key = (0, tuple(ids))
+
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), pre_key)
+
+
+@functools.lru_cache(maxsize=8192)
+def _ver_heron(text):
+    n = r"(?:0|[1-9][0-9]{0,8})"
+    pat = rf"(?:({n})!)?({n}(?:\.{n}){{0,4}})(?:(rc|a|b)({n})|\.(post|dev)({n}))?"
+    m = re.fullmatch(pat, text)
+    require(m is not None)
+
+    epoch = int(m.group(1)) if m.group(1) is not None else 0
+    release = tuple(int(x) for x in m.group(2).split("."))
+    release = release + (0,) * (5 - len(release))
+
+    if m.group(3) is not None:
+        kind = m.group(3)
+        suffix_num = int(m.group(4))
+        rank = {"a": 1, "b": 2, "rc": 3}[kind]
+    elif m.group(5) is not None:
+        kind = m.group(5)
+        suffix_num = int(m.group(6))
+        rank = 0 if kind == "dev" else 5
+    else:
+        rank = 4
+        suffix_num = 0
+
+    return (epoch, release, rank, suffix_num)
+
+
+@functools.lru_cache(maxsize=8192)
+def _ver_crane(text):
+    pat = r"(?:([0-9]+):)?([0-9][0-9A-Za-z.+~]*)(?:-([0-9A-Za-z.+~]+))?"
+    m = re.fullmatch(pat, text)
+    require(m is not None)
+
+    ep = m.group(1)
+    if ep is None:
+        epoch = 0
+    else:
+        require(re.fullmatch(r"0|[1-9][0-9]{0,8}", ep) is not None)
+        epoch = int(ep)
+
+    up = m.group(2)
+    rev = m.group(3)
+    require(re.search(r"[0-9]{10}", up) is None)
+
+    if rev is None:
+        rev = "0"
+    else:
+        require(re.search(r"[0-9]{10}", rev) is None)
+
+    return (epoch, _crane_part(up), _crane_part(rev))
+
+
+@functools.lru_cache(maxsize=8192)
+def _crane_part(part):
+    pairs = []
+    i = 0
+    ln = len(part)
+
+    while i < ln:
+        start = i
+        while i < ln and not ("0" <= part[i] <= "9"):
+            i += 1
+        non_digits = part[start:i]
+
+        start = i
+        while i < ln and "0" <= part[i] <= "9":
+            i += 1
+        digits = part[start:i]
+
+        weights = []
+        for ch in non_digits:
+            if ch == "~":
+                weights.append(-1)
+            elif ("A" <= ch <= "Z") or ("a" <= ch <= "z"):
+                weights.append(ord(ch))
+            elif ch == ".":
+                weights.append(128)
+            elif ch == "+":
+                weights.append(129)
+            else:
+                require(False)
+        weights.append(0)
+
+        pairs.append((tuple(weights), int(digits) if digits else 0))
+
+    default = ((0,), 0)
+    while pairs and pairs[-1] == default:
+        pairs.pop()
+    pairs.append(default)
+    return tuple(pairs)

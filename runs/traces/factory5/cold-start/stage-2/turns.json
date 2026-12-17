@@ -1,0 +1,163 @@
+[
+  {
+    "at": "2026-12-17T11:24:33.931682+00:00",
+    "task": "external",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 21.43,
+    "attempt": 1,
+    "input_sha256": "0be206b0f4122a388d157016ba3c54df4c279e2bcc5abf45bac19c13de0570e4",
+    "receipt_sha256": "e5cfc59c4d20fd12c91d04bda7d666b87b7dfb6553fcdf70a02cf2cf89bbb54f",
+    "source_sha256": "2dc4f0d7370b5e04d3798127942e300ad35424dfa0fedd4a80fe88867e473781",
+    "artifact": "reference.py"
+  },
+  {
+    "at": "2026-12-17T11:24:58.593907+00:00",
+    "task": "assign-Conductor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 47.57,
+    "attempt": 1,
+    "input_sha256": "beb3b5d3cc116213ecf3c40b737d265ac0aa71aaea4d15c671aae904d14fc15b",
+    "receipt_sha256": "842995c29e6053f0124a61cb71bda46d0afc982d1130f169f74247e4d8c006e7",
+    "response": {
+      "schema": {
+        "call": "planner.choose(day, slots, state, reference=False) -> list[upgrade]",
+        "state": {
+          "day": "int; plan day and highest accepted day",
+          "deployments": "[{deployment_id, team_id, criticality, windows, frozen, packages:[{ecosystem, package, version}]}] effective on day",
+          "releases": "[{ecosystem, package, version, yanked}] released by day; version text as released",
+          "advisories": "[{advisory_id, ecosystem, package, ranges:[{introduced, fixed}], severity, likelihood, published_day, exploited_day}]",
+          "exposures": "[{deployment_id, advisory_id, ecosystem, package, version, opened_day, fix_by}] open on day"
+        },
+        "upgrade": "{deployment_id, ecosystem, package, version}",
+        "notes": "Snapshot is read-only, projected through day. frozen means some freeze covers day. yanked and exploited_day reflect events <= day."
+      },
+      "duties": {
+        "app.py (Builder)": "Owns persistence, auth, validation, idempotency, stale_time, day monotonicity, atomicity, web UI, and legal plan checking. Builds the snapshot and never lets planner mutate state; verifies planner output before committing.",
+        "planner.py (Optimizer)": "Owns version parsing/ordering and plan selection. Pure, deterministic, no I/O or clock. reference=True is the callable starting policy; reference=False may optimize but must satisfy rules 3-4 and minimize loss.",
+        "shared": "Only state and upgrade structures cross the planning boundary; one upgrade per deployment/package/version."
+      },
+      "checks": [
+        "State is JSON-serializable and complete for legality and ranking.",
+        "reference=True replays the starting policy exactly, including slot grouping, freezes, yanks, oldest closing version, and passing exposures.",
+        "Every returned upgrade is legal: deployment runs package, newer released non-yanked version, window matches day, not frozen, slots respected, one per deployment/package, and stop rule holds.",
+        "Output is deterministic, sorted by deployment_id, ecosystem, package, version, and no illegal plan is committed."
+      ]
+    }
+  },
+  {
+    "at": "2026-12-17T11:25:06.365565+00:00",
+    "task": "contract-Optimizer",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 7.77,
+    "attempt": 1,
+    "input_sha256": "2c352c7273a7b3a7ac5b8510cc19f53a6dbaea580aae1b4553fd3d01213c572b",
+    "receipt_sha256": "00d7f4c70f77ff363e3af8f8222855615607b34eb772fa2f7b2a6149bf8177ad",
+    "response": {
+      "goal": "Commit pure deterministic planner.py with ecosystem version ordering, shared-slot grouping, freezes, yanks, exact reference replay, and optimized slot selection.",
+      "risk": "Slot accounting, crane ordering, yanked versions, or pass-over logic could return an illegal plan or exceed reference loss.",
+      "check": "Differential-test reference=True against the starting policy, validate legality and stop rule for both modes, and assert deterministic sorted output."
+    }
+  },
+  {
+    "at": "2026-12-17T11:25:08.530852+00:00",
+    "task": "contract-Builder",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 9.94,
+    "attempt": 1,
+    "input_sha256": "d8f2391a8cf3a77bb287fd9dcf1744ef87c9bc9c02dd92bd8711a7462cc94c77",
+    "receipt_sha256": "86f84010eba1949fa555d89ec24f22dc444f624746492804bb273c22e1e69448",
+    "response": {
+      "goal": "Deliver stage-2 HTTP service in app.py with ecosystems, yanks, freezes, stage-1 import, dashboard, and legal plan verification per planner.choose.",
+      "risk": "Planner legality or persistence/idempotency failures could commit illegal plans or lose accepted state.",
+      "check": "Verify every committed plan against windows, freezes, yanks, slots, newer releases, and one upgrade per deployment/package."
+    }
+  },
+  {
+    "at": "2026-12-17T11:25:13.189722+00:00",
+    "task": "contract-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 4.66,
+    "attempt": 1,
+    "input_sha256": "10df70eaba161889b7958e7f4bd70cb811e2bf2a33ce27b7286e8e50c6261002",
+    "receipt_sha256": "0308aa859dc1fe0be0099152b4c3011c268eb60e4ca5c64e005bf0ff9beaeb56",
+    "response": {
+      "goal": "Hold both source files and the planner interface fixed, then PASS or FAIL each BUILD sha with measured numbers on held-out instances.",
+      "risk": "Builder and Optimizer may diverge on slot grouping, yanks, freezes, or stale state, making plans illegal or lossy.",
+      "check": "Independently verify planner legality, determinism, reference-policy parity, and slot/stop rules against the HTTP contract per BUILD sha."
+    }
+  },
+  {
+    "at": "2026-12-17T11:25:13.298143+00:00",
+    "task": "contract-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 6.93,
+    "attempt": 1,
+    "input_sha256": "dcd2ab23842aa872afa6f224138291ffcd4b3998f9042e18522d9bef2f6180a6",
+    "receipt_sha256": "4de42b5e193c2f1dbfd0692b162ce54c05447896a2f4550f44fb570860e5b216",
+    "response": {
+      "goal": "planner.choose must be pure, deterministic, legal, and reference=True must exactly implement the stage-2 starting policy.",
+      "risk": "Optimized plans may miscount shared-version slots, ignore freezes/yanks/ecosystem ordering, or violate the stop rule.",
+      "check": "Verify reference and optimized outputs against state/legality, shared slots, stop rule, sorting, no mutation, and legality rejection."
+    }
+  },
+  {
+    "at": "2026-12-17T11:27:09.783720+00:00",
+    "task": "dashboard",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 177.29,
+    "attempt": 1,
+    "input_sha256": "bec740334d7322034eedc3ae6131d4f1defd1157688f53e4081358926d5920be",
+    "receipt_sha256": "d55e7b773c0e868586361105980a8d70332e44ebbb8b156f3495a0c377c42836",
+    "source_sha256": "ed5fbe0791111d049e1cd581f0d5a977f1d7a564ca99ebf1e5675e539e0f2db8",
+    "artifact": "model/dashboard.py.txt"
+  },
+  {
+    "at": "2026-12-17T11:27:10.754898+00:00",
+    "task": "policy",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 178.26,
+    "attempt": 1,
+    "input_sha256": "fd2b9b832f2a2be4812aaa7a8faa4c02dae8e00563db35e281fc9f3914b49450",
+    "receipt_sha256": "f3230d08db130fa9a50c3c41d230adeb8669d6763b5a9931ec5f1d0e6ff23a76",
+    "source_sha256": "ed8dceb0e6d7da591be5bf6b629447abbcdc22d07e550c99c0d7abc4c456ae3e",
+    "artifact": "model/policy.py.txt"
+  },
+  {
+    "at": "2026-12-17T11:28:30.841152+00:00",
+    "task": "versions",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 258.34,
+    "attempt": 1,
+    "input_sha256": "5979155e996ddad447b0feda301504422568cb62884e7c2a1beffc629d2bd93b",
+    "receipt_sha256": "03fd893369ffd0d243bff0fdb0fd5221e1d5395d4203d7896066c734e27ec031",
+    "source_sha256": "404d7b6176b766346afaee49224e786dbef2e1c81e9b944eac584cb883b33e22",
+    "artifact": "model/versions.py.txt"
+  },
+  {
+    "at": "2026-12-17T11:29:05.141468+00:00",
+    "task": "verdict0-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 5.46,
+    "attempt": 1,
+    "input_sha256": "66c9eaaaf434fb2c3b3d8736fd103e33f1321d3ba114ed9b906438053d99f721",
+    "receipt_sha256": "b6e6c25e8a90168018424f6e63a1abe6372d516c96a833ddc36de780e132cfcf",
+    "response": {
+      "verdict": "PASS",
+      "reason": "All requirements satisfied: candidate loss 30,701,617 is lower than reference 54,759,041, independent and switch match exactly, peak latency 25.83 ms is under 1000 ms, and evidence is complete and eligible over 90 days."
+    }
+  },
+  {
+    "at": "2026-12-17T11:29:34.006432+00:00",
+    "task": "verdict0-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 30.04,
+    "attempt": 1,
+    "input_sha256": "a8401f0d08b8422d253e688e840adba07d9d18ca8237df40c32767515a67ab7b",
+    "receipt_sha256": "df7757f3ea3c2430eab3578c8ae0665573aac8c5f356a77fcc2730ace8e6ef4a",
+    "response": {
+      "verdict": "ACCEPT",
+      "reason": "All 20/20 checks completed and passed, with no failed checks or concrete violation in the supplied excerpt. Review is limited to the isolated HTTP results and focused code: omitted plan generation, yanked-release filtering, cross-deployment slot deduplication, and runtime/cache behavior cannot be independently verified.",
+      "repair": "None"
+    }
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "widths": [
+    320,
+    390,
+    768,
+    1366
+  ],
+  "data": "operator mock responses",
+  "checks": [
+    "initial visibility",
+    "invalid token",
+    "exposure row",
+    "risk total",
+    "ecosystem selection",
+    "refresh retains filter",
+    "no page overflow"
+  ],
+  "source_sha256": "ed5fbe0791111d049e1cd581f0d5a977f1d7a564ca99ebf1e5675e539e0f2db8"
+}

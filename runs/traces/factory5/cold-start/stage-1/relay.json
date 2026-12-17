@@ -16,6 +16,11 @@
     "score {'complete': True, 'days': 90, 'candidate': [40925170], 'independent': [63930983], 'switch': [63930983], 'peak_ms': 29.62, 'eligible': True}",
     "11:24:11 1 Verifier ACCEPT WAIT_VERDICTS",
     "11:24:11 1 Evaluator PASS CLOSE",
-    "11:24:11 1 Conductor CLOSE NEXT_STAGE"
+    "11:24:11 1 Conductor CLOSE NEXT_STAGE",
+    "11:25:13 2 Conductor ASSIGN WAIT_CONTRACTS",
+    "11:25:13 2 Builder CONTRACT WAIT_CONTRACTS",
+    "11:25:13 2 Optimizer CONTRACT WAIT_CONTRACTS",
+    "11:25:13 2 Verifier CONTRACT WAIT_CONTRACTS",
+    "11:25:13 2 Evaluator CONTRACT WAIT_BUILD"
   ]
 }
