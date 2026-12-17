@@ -53,3 +53,9 @@ Factory5 required the Verifier and Evaluator to approve the same build. The Veri
 ## Next decision
 
 Keep grouping and deferral as a candidate. Record the increase on staggered workloads as an open issue. A useful next trial would hold grouping, dependencies and the service fixed, vary only the deferral weight and compare fresh quarters under both decision rules. Keep failed trials in the record. The [handoff experiment](Factory5-Handoffs.md) examines a different question about event ordering.
+
+## Separate cold start · Stage 1 transport failure
+
+We also started a five-role build from an empty project. Both first source requests ended with a length limit. The Builder used the entire 32,000-token generation allowance before returning source. The Optimizer returned 193 output tokens and the relay saved a syntactically valid Python fragment with no `choose` function. Checking for nonempty text or parsing Python alone would have missed it.
+
+We isolated the fragment and changed the local relay to reject incomplete generations and require the planning entry point. Two simulated retry sequences confirmed that each failure was rejected before the next complete response was accepted. The operator intervened, so this attempt cannot count as unattended. This observation predates grading of the cold build and has no bearing on the stage 4 veto above.
