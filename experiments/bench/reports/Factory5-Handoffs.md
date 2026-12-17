@@ -27,3 +27,9 @@ The first model proposal relied on an authored timestamp that the records do not
 | A closure follows a failed evaluation | Next stage | Request a repair |
 
 These are simulated histories, not observed failures of a live team. The original reducer trusts a closure from the authorized conductor. A stricter reader could also wait unnecessarily when history is partial or clocks disagree. The observer has no production role. Check incomplete history, equal timestamps, retries, recovery and every budget fallback before considering a change. No upstream code was modified.
+
+## Follow-up counterexample
+
+The 15/15 observer failed a separate budget check. We recorded a build with no accepted revision and advanced the clock three hours. The reducer returned `SHIP_BEST:none`. In this situation the conductor must close the latest build with a failed outcome. The observer required a matching revision in the preceding action and rejected that valid closure. The original reducer advanced after the conductor recorded it.
+
+Keep the observer out of production. A future rule must preserve the difference between ending a stage with a recorded failure and approving a successful build. This example also shows why a higher score on the development histories alone is insufficient.
