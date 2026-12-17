@@ -4,6 +4,8 @@
 
 [Follow one payment service through four stages](dev33/http/README.md) · [Read the architecture decisions](decisions.md) · [Inspect the R3 conversation](dev33/README.md) · [Open the event data](dev33/events.jsonl)
 
+[Later rehearsal · Exposure 3.6](Exposure-36.md) closed all four stages after one dispatch. Its separate review found four issues that the sample checks missed.
+
 ## Start with a rejected build
 
 The most informative moment came after the fourth implementation passed every published check. Times are in Melbourne on 17 December. The links go to the source events.
