@@ -1,0 +1,74 @@
+{
+  "revision": "8305ffd6f5beb190c103697ddfbf65d668a2ac4e",
+  "reported_at": "2026-12-17T11:11:35.868107+00:00",
+  "tree": "ea5605aa57f3d694c1ef0152ac884f0a9ec0e52f",
+  "isolated": {
+    "schema_version": 2,
+    "track": "exposure",
+    "revision": "8305ffd6f5beb190c103697ddfbf65d668a2ac4e",
+    "claimed_stage": "1",
+    "implementation_stage": "1",
+    "state": "completed",
+    "mode": "isolated",
+    "share": 1.0,
+    "overshoot": null,
+    "checks": {
+      "1": {
+        "collected": 8,
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "xfailed": 0,
+        "leaks": 0,
+        "fabrications": 0
+      }
+    },
+    "stages": {
+      "1": "pass"
+    },
+    "ready": true
+  },
+  "quarters": [
+    {
+      "arm": "service",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 40925170,
+      "peak": 0.03198848996544257,
+      "calls": 5029,
+      "sha": "59e175ae93c14ab00acdf8432717bd1190d92d41694354ac04b1fd5f27e8a509",
+      "commitment": "50ed7d8cfeca40b5f2726706f7e71250ac894185250a0460cc626b73c241081b",
+      "problem": null
+    },
+    {
+      "arm": "external",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 63930983,
+      "peak": 0.06561630702344701,
+      "calls": 5207,
+      "sha": "5f148f3979bda7e854af2e6dea62f1eb9e1555ff26eca0ef8b5c9fed8788874e",
+      "commitment": "50ed7d8cfeca40b5f2726706f7e71250ac894185250a0460cc626b73c241081b",
+      "problem": null
+    },
+    {
+      "arm": "switch",
+      "profile": "standard",
+      "ok": true,
+      "audit": true,
+      "days": 90,
+      "loss": 63930983,
+      "peak": 0.03632078698137775,
+      "calls": 5207,
+      "sha": "addb4e7f7742a187f31725c8e75c016f559d4a4294eb814afb4583fcb6db8a1d",
+      "commitment": "50ed7d8cfeca40b5f2726706f7e71250ac894185250a0460cc626b73c241081b",
+      "problem": null
+    }
+  ]
+}

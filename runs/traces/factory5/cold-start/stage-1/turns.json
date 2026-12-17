@@ -1,0 +1,226 @@
+[
+  {
+    "at": "2026-12-17T10:40:37.566844+00:00",
+    "task": "assign-Conductor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 33.22,
+    "attempt": 1,
+    "input_sha256": "3de9ec2c025e69ae86170c8e297b4538e601f04e05d484b46087968055e9119a",
+    "receipt_sha256": "294b2b529191a6fb68a8abb717ce373e804b38a59705d45f0f80064783221c31",
+    "response": {
+      "schema": {
+        "call": "planner.choose(day:int, slots:int, state:dict, reference:bool=False) -> list[dict]",
+        "upgrade": {
+          "deployment_id": "str",
+          "package": "str",
+          "version": "str"
+        },
+        "state": {
+          "deployments": [
+            {
+              "deployment_id": "str",
+              "criticality": "int 1..5",
+              "windows": "[int 0..6]",
+              "packages": [
+                {
+                  "package": "str",
+                  "version": "str"
+                }
+              ]
+            }
+          ],
+          "advisories": [
+            {
+              "advisory_id": "str",
+              "package": "str",
+              "ranges": [
+                {
+                  "introduced": "str|null",
+                  "fixed": "str|null"
+                }
+              ],
+              "severity": "int",
+              "exploited_day": "int|null"
+            }
+          ],
+          "releases": [
+            {
+              "package": "str",
+              "version": "str"
+            }
+          ],
+          "exposures": [
+            {
+              "deployment_id": "str",
+              "advisory_id": "str",
+              "package": "str",
+              "version": "str",
+              "opened_day": "int",
+              "fix_by": "int"
+            }
+          ]
+        },
+        "semantics": "state is immutable, JSON-safe, effective for day. Exposures are open on day; fix_by is frozen. Deployments carry last-scan packages and day-effective criticality/windows. reference=True returns the section 14 policy; False returns any legal plan. Deterministic; no I/O, clock, storage, or mutation."
+      },
+      "duties": {
+        "Builder (app.py)": "Own persistence, HTTP/API/validation/auth, idempotency, exposures, state snapshots, legal-plan checking, and choosing invocation.",
+        "Optimizer (planner.py)": "Own pure choose, legality, and section 14 reference parity; never mutate state or depend on app internals.",
+        "Conductor": "Own stage gates, observed evidence, and accepting only compliant interface and integration."
+      },
+      "checks": [
+        "Builder validates output shape, known ids, slot limit, one upgrade per deployment/package, newer released versions, eligible windows, and no omitted closing upgrade when slots remain.",
+        "Optimizer tests determinism, purity, reference parity, and legality on empty, full, zero-slot, and tie states.",
+        "Integration checks plans do not alter scans; retries, persistence, and restart preserve results; stdlib only, no runtime network."
+      ]
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:42.957066+00:00",
+    "task": "contract-Builder",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 5.39,
+    "attempt": 1,
+    "input_sha256": "1f6c21649cf29cc018ad2c36432aa3cc72cab0626aa1d6b304838c6f3e715033",
+    "receipt_sha256": "9cc29fdbc0a982f9eb395451543768b306943e1b0db862debdaff531c49c81a3",
+    "response": {
+      "goal": "Commit app.py to planner.choose(day, slots, state, reference=False) with snapshot state, reference parity, and strict legal-plan validation.",
+      "risk": "Concurrent/stale writes or planner/store mismatch could accept illegal upgrades or lose idempotent responses.",
+      "check": "Validate output shape, ids, slots, uniqueness, newer releases, windows, and no omitted closing upgrade while slots remain."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:43.663058+00:00",
+    "task": "contract-Optimizer",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 6.09,
+    "attempt": 1,
+    "input_sha256": "7180951923f1405c4eb498cac4b7fb0f43bc7a2a83c2d0e722a8e7ac8bc89e8e",
+    "receipt_sha256": "312b8befe71ab6aa7d10f3548f1245e298363a0d0a83033d047d1cd021c7f4cd",
+    "response": {
+      "goal": "Commit to pure deterministic planner.choose(day, slots, state, reference=False) honoring the schema, legality, and section 14 policy exactly when reference=True.",
+      "risk": "Incorrect ranking, tie-breaking, or stopping early while a legal exposure-closing upgrade remains.",
+      "check": "Test determinism, purity, empty/zero-slot/full/tie states, legality, and section 14 parity."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:49.094870+00:00",
+    "task": "contract-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 5.43,
+    "attempt": 1,
+    "input_sha256": "cf51212cd212e5b8d73d3a74f9aab5e77e1832c513c03486b9e339a8e33b452b",
+    "receipt_sha256": "bd50ee17d14c398f2ff5fc18bd022628a233faa25ac309b7b87709b53d79d0e6",
+    "response": {
+      "goal": "Measure each build sha PASS/FAIL with numbers on held-out instances against the spec.",
+      "risk": "Plans silently exceeding slots or missing closing upgrades when slots remain, under-specified ties, or stale_time regressions on retries.",
+      "check": "Replay held-out resets and plans; verify legality, slot use, exposure closure, idempotent retries, restart persistence, and loss versus section 14 reference."
+    }
+  },
+  {
+    "at": "2026-12-17T10:40:52.419776+00:00",
+    "task": "contract-Verifier",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 9.46,
+    "attempt": 1,
+    "input_sha256": "82feb6595c67618ac955549d3289fb38d6e158bd4e8d626fd6e680b4d71e4333",
+    "receipt_sha256": "34b35c8b7fb3b49979ff257b1c5a9c6c2c34d62dd65133cac6c88ef565beb41c",
+    "response": {
+      "goal": "Verify each BUILD SHA against the specification using spec-derived checks I run independently.",
+      "risk": "Planner and app disagree on exposure freshness, legality, windows, or slots, allowing invalid or incomplete plans.",
+      "check": "Independently test deterministic reference parity and legality on empty, full, zero-slot, tie, stale, retry, restart, and persistence states."
+    }
+  },
+  {
+    "at": "2026-12-17T10:51:44.039442+00:00",
+    "task": "source0-Optimizer",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 73.01,
+    "attempt": 1,
+    "input_sha256": "4dbae50ba14b581d8c8081d203824c05429f483c0ba546750da812112b7fa4f5",
+    "receipt_sha256": "ec1e7e978544b5eaeef685c20ac1797ba798ed23dbb745bffc39ee6b77a25399",
+    "source_sha256": "db76561da9f31e3850464d3990013e960f13d730837f1a66230d93537326aec0"
+  },
+  {
+    "at": "2026-12-17T11:06:33.008571+00:00",
+    "task": "reset",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 15.28,
+    "attempt": 1,
+    "input_sha256": "a54920291b3c9a6c3c6b77cd2852b45467b5c9ebb6c9c32824a195e4b2eb1e48",
+    "receipt_sha256": "fa11311b8d581f02fdbdd4e77bdd494a88629b61c022c6b7d61f4e3928d7bfef",
+    "source_sha256": "85f1701cd0abad34685f9195ec2bf78ba6d74ee8a8067326d6d2a7f387c35c9a"
+  },
+  {
+    "at": "2026-12-17T11:07:07.738436+00:00",
+    "task": "write",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 50.01,
+    "attempt": 1,
+    "input_sha256": "7fa8e3c643a39326e99239a94c8323d82ee118eea89ab3e32d9f637480ed702e",
+    "receipt_sha256": "eae1d9a5f43b0755cfddcc89df39dce117b1fd07871fbadd07f48705a216a4f3",
+    "source_sha256": "1a080b16c7027487fec764969ba4469ed7eb2ec562623b249a26675492881ed7"
+  },
+  {
+    "at": "2026-12-17T11:07:30.824902+00:00",
+    "task": "validate",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 73.09,
+    "attempt": 1,
+    "input_sha256": "70f7777cbb34472ade9fdafab56d6a2e8bd0c6017f92c6e1169bc555250334a5",
+    "receipt_sha256": "387aec3f487703b97ea35b57eb2595aeb796a3970d254ed4c4a9e0632d7e2565",
+    "source_sha256": "b414b2052cfb163b833885c36e1f18b7fa676dd82c06b6d0e55b75a4400f8191"
+  },
+  {
+    "at": "2026-12-17T11:07:36.091447+00:00",
+    "task": "helper",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 23.58,
+    "attempt": 1,
+    "input_sha256": "e2c3f802314bb7f598913a957ae4a96f92e9f7512bae485220796d7fe39447a9",
+    "receipt_sha256": "e3c0111cfe377a78a561741f3ffc68bd11f70a89ce5bc5e933a6f676a0d14dab",
+    "source_sha256": "206e3707fea70f9dcdd66f28dbe9c776cebf35a6ca5f210587c227b0027e6080"
+  },
+  {
+    "at": "2026-12-17T11:08:09.890593+00:00",
+    "task": "read",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 112.16,
+    "attempt": 1,
+    "input_sha256": "ba326db82b55b1f4403376f79dec03d2e6ee6c4a2c7f0ee24628f372a1ed13a5",
+    "receipt_sha256": "cd1b20cd0042cbab71dee2c7cbaad1f2aebc3069d14435a451b76b3676a7d2d8",
+    "source_sha256": "2b5d3a9df9f5929592de630eae6c7cea1fd4edb1352336cda0e187483f57402b"
+  },
+  {
+    "at": "2026-12-17T11:08:24.804871+00:00",
+    "task": "dispatch",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 72.29,
+    "attempt": 1,
+    "input_sha256": "1f935e23eb20922d397ebb021d98ec13f7a95e0eed2c9161006c32c5b437fba7",
+    "receipt_sha256": "08304d30ad6d89fe3009ebfe8a4d913bb3fe92358bd0ff73dab4330133b6825b",
+    "source_sha256": "443a962eafe6f278343b44f8347cc848b4dd0f2df14c9587012187fa230bcea8"
+  },
+  {
+    "at": "2026-12-17T11:10:52.547048+00:00",
+    "task": "storage",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 220.03,
+    "attempt": 1,
+    "input_sha256": "5b6110f296eba05173e5bb728e2d091a84306316e4294355afe66d2b4149310f",
+    "receipt_sha256": "a6d32b6a212f3118d3bce908273baa882e43dfc63e8d2f8b379f7ee9734f79b7",
+    "source_sha256": "0584d89ed9f562b22d61f1ff11c5c323ab9c5ab761d41b2e04ab2889ab9bde23"
+  },
+  {
+    "at": "2026-12-17T11:11:59.712172+00:00",
+    "task": "verdict1-Evaluator",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "seconds": 5.24,
+    "attempt": 1,
+    "input_sha256": "ab4880cbbdce0f5616df941ae68c9782657fb9939064ff7391fb3ec0f4e7fbb2",
+    "receipt_sha256": "00f83e0552957f4f0d0d8f26b5186af5964fc57114df40652ff01e348ebc6ca7",
+    "response": {
+      "verdict": "PASS",
+      "reason": "Complete 90-day evidence, eligible, all audits met, peak 31.99 ms under 1000 ms, exact independent/switch parity (63930983), and candidate loss 40925170 <= reference 63930983 on every workload."
+    }
+  }
+]

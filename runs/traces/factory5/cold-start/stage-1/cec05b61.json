@@ -1,0 +1,7 @@
+{
+  "revision": "cec05b614dea78d35db538117ed1c728bbb0231f",
+  "reported_at": "2026-12-17T11:09:55.919119+00:00",
+  "tree": "a988db78da621f271bcc55c42a9efa03112bcb0f",
+  "packaging_failure": "Isolated container exited before health. Python could not read /app/app.py (permission denied). The operator stopped the separate HTTP measurement before completion.",
+  "quarters": []
+}
