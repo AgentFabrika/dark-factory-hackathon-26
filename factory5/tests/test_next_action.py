@@ -135,8 +135,25 @@ class NextActionTests(unittest.TestCase):
         r = objective() + [handoff_rec(C, 4), rec("BUILD", "Builder", A, 5, f"Module: {C}"),
                            rec("FAIL", "Evaluator", A, 6)]
         self.assertIn("optimization box open", act(r, 7)[1])
-        self.assertIn("optimization box closed", act(r, 1 + 46)[1] if act(r, 1 + 46)[0].startswith("FIX")
-                      else act(r + [rec("BLOCKED", "Conductor", A, 22, "\n\nNUDGED Builder")], 1 + 46)[1])
+        r.append(rec("BLOCKED", "Conductor", A, 22, "\n\nNUDGED Builder"))
+        self.assertIn("optimization box closed", act(r, 1 + 46)[1])
+
+    def test_open_box_leaves_an_evaluator_failure_to_the_optimizer(self):
+        r = objective() + [handoff_rec(C, 4), rec("BUILD", "Builder", A, 5, f"Module: {C}"),
+                           rec("FAIL", "Evaluator", A, 6)]
+        self.assertEqual(act(r, 6 + 16)[0], f"FIX:{A}")
+        self.assertEqual(act(r, 1 + 46)[0], "NUDGE:Builder")
+        r.append(handoff_rec("d" * 40, 10))
+        self.assertEqual(act(r, 10 + 16)[0], "NUDGE:Builder")
+
+    def test_open_box_does_not_hold_back_a_verifier_reject(self):
+        r = objective() + [handoff_rec(C, 4), rec("BUILD", "Builder", A, 5, f"Module: {C}"),
+                           rec("FAIL", "Evaluator", A, 6), rec("REJECT", "Verifier", A, 6)]
+        self.assertEqual(act(r, 6 + 16)[0], "NUDGE:Builder")
+
+    def test_box_is_anchored_on_the_first_optimizer_contract(self):
+        r = objective() + good(A, 5) + [rec("CONTRACT", "Optimizer", minute=30)]
+        self.assertEqual(act(r, 1 + 56)[0], f"CLOSE:{A}")
 
     def test_nudge_once(self):
         r = contracts(("Builder", "Optimizer", "Verifier"))

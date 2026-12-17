@@ -304,7 +304,7 @@ def next_action(recs: list[Record], stage: int, now: datetime,
 
     # Objective stage: the Optimizer's module may still be on its way. The box runs from its CONTRACT.
     objective = any(r.verb == "ASSIGN" and "Objective: yes" in r.body.splitlines() for r in progress)
-    opt_contract = max((_parse_time(r.at) for r in progress
+    opt_contract = min((_parse_time(r.at) for r in progress
                         if r.verb == "CONTRACT" and r.sender_id == "Optimizer"), default=None)
     box_open = objective and opt_contract is not None and now - opt_contract <= OPTIMIZATION
     handoffs = [r for r in progress if r.verb == "BLOCKED" and r.sender_id == "Optimizer"
@@ -339,13 +339,14 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         # Ladder step 2: a FIX with no new BUILD for 15 min goes back to the Builder once.
         # Measured from the first failing verdict, or from a later Optimizer HANDOFF.
         first_fail = next(r for r in progress if r.sha == latest and r.verb in ("REJECT", "FAIL"))
-        after = rs[rs.index(first_fail) + 1:]
-        handoffs = [r for r in after if r.verb == "BLOCKED" and r.sender_id == "Optimizer"
-                    and _first_evidence(r).startswith("HANDOFF")]
-        base = handoffs[-1] if handoffs else first_fail
+        late = [h for h in handoffs if rs.index(h) > rs.index(first_fail)]
+        # While the box is open an Evaluator-only failure belongs to the Optimizer: do not nudge the Builder.
+        optimizer_owns = box_open and v.get("Verifier") != "REJECT" and not late
+        base = late[-1] if late else first_fail
         base_at = _parse_time(base.at)
         since = rs[rs.index(base) + 1:]
-        if base_at is not None and now - base_at > STALL and not any(_nudged_seat(r) == "Builder" for r in since):
+        if (not optimizer_owns and base_at is not None and now - base_at > STALL
+                and not any(_nudged_seat(r) == "Builder" for r in since)):
             return "NUDGE:Builder", f"no BUILD for over 15 min after the failing verdict or HANDOFF on {latest}"
         reason = f"rejected or failed; fix round {fix_rounds + 1} of {MAX_FIX_ROUNDS}"
         if objective:
