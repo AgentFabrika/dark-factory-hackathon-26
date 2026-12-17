@@ -35,7 +35,8 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 | The dispatch, and no ledger exists yet | Open stage 1. | `ASSIGN` parts |
 | Nothing new for you, or `CONTRACT`, `BUILD`, `ACCEPT`, `REJECT`, `PASS` or `FAIL` | Run `next`. | its row |
 | `BLOCKED` starting `HANDOFF` or `MISMATCH` | Run `next`. | its row |
-| `next` prints `WAIT_CONTRACTS`, `WAIT_BUILD` or `WAIT_VERDICTS` | Nothing. | nothing |
+| `next` prints `WAIT_CONTRACTS`, only the Evaluator's `CONTRACT` is missing, you already posted `NUDGED Evaluator` in this stage, and the stage has `Objective: yes` | Once per stage: write `Optimizer released` under Decisions in the ledger. If it is already there: nothing. | `BLOCKED` starting `DECISION Optimizer: continue from step 2 of Optimizing without the Evaluator's CONTRACT; hand off by 45 min after your CONTRACT`, or nothing |
+| `next` prints `WAIT_CONTRACTS` otherwise, `WAIT_BUILD` or `WAIT_VERDICTS` | Nothing. | nothing |
 | `wait` printed `<Seat>: STUCK ...`: a peer's `BLOCKED` starting `STUCK` | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat, or resent `ASSIGN` parts for a missing part |
 | `next` prints `NUDGE:<Seat>` | Name the record awaited (after a `FIX`: `BUILD after FIX`). | `BLOCKED` starting `NUDGED <Seat>` to that seat |
 | `next` prints `FIX:<sha>` | If the ledger has `FIX sent for <sha>`: nothing, the owner has it. Else copy the failing evidence. Owner: Builder for the service; Optimizer for a policy module failure; for a `FAIL` on the objective gate alone, Optimizer while the reason says both `fix round 1 of 2` and `optimization box open`, otherwise Builder; both if unclear. Write `FIX sent for <sha>`; add 1 to fix rounds used. | `BLOCKED` starting `FIX` on that sha to the owner, or nothing |
