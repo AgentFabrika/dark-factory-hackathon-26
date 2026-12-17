@@ -340,8 +340,9 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         # Measured from the first failing verdict, or from a later Optimizer HANDOFF.
         first_fail = next(r for r in progress if r.sha == latest and r.verb in ("REJECT", "FAIL"))
         late = [h for h in handoffs if rs.index(h) > rs.index(first_fail)]
-        # While the box is open an Evaluator-only failure belongs to the Optimizer: do not nudge the Builder.
-        optimizer_owns = box_open and v.get("Verifier") != "REJECT" and not late
+        # In fix round 1, while the box is open, an Evaluator-only failure belongs to the Optimizer: do not nudge
+        # the Builder. From round 2 on the Builder owns it.
+        optimizer_owns = box_open and fix_rounds == 0 and v.get("Verifier") != "REJECT" and not late
         base = late[-1] if late else first_fail
         base_at = _parse_time(base.at)
         since = rs[rs.index(base) + 1:]

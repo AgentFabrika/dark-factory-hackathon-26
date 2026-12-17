@@ -146,6 +146,13 @@ class NextActionTests(unittest.TestCase):
         r.append(handoff_rec("d" * 40, 10))
         self.assertEqual(act(r, 10 + 16)[0], "NUDGE:Builder")
 
+    def test_open_box_gives_the_optimizer_only_the_first_fix_round(self):
+        D = "d" * 40
+        r = objective() + [handoff_rec(C, 4), rec("BUILD", "Builder", A, 5, f"Module: {C}"),
+                           rec("FAIL", "Evaluator", A, 6), handoff_rec(D, 10),
+                           rec("BUILD", "Builder", B, 12, f"Module: {D}"), rec("FAIL", "Evaluator", B, 14)]
+        self.assertEqual(act(r, 14 + 16)[0], "NUDGE:Builder")
+
     def test_open_box_does_not_hold_back_a_verifier_reject(self):
         r = objective() + [handoff_rec(C, 4), rec("BUILD", "Builder", A, 5, f"Module: {C}"),
                            rec("FAIL", "Evaluator", A, 6), rec("REJECT", "Verifier", A, 6)]
