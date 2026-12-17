@@ -50,6 +50,11 @@
   (global-name "com.apple.ocspd")
   (global-name "com.apple.secinitd"))
 
+; headless Chromium (the harness's UI checks): its parent and children pass Mach
+; ports through a rendezvous service Chromium registers under its own name
+(allow mach-register mach-lookup
+  (global-name-prefix "org.chromium.Chromium.MachPortRendezvousServer"))
+
 ; files: read everything except user data; metadata (stat) everywhere.
 ; A deny for one operation outranks an allow for file-read*, so every
 ; re-allow below names the same operations as the deny.

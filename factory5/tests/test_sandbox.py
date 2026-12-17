@@ -185,6 +185,31 @@ class SandboxTest(unittest.TestCase):
             self.skipTest("Band daemon not reachable outside the sandbox either")
         self.assertIn("daemon reachable", self.allowed("band doctor"))
 
+    @unittest.skipUnless(os.environ.get("FACTORY5_CHROMIUM") == "1",
+                         "opt-in: set FACTORY5_CHROMIUM=1 (needs Playwright Chromium and the kickoff venv)")
+    def test_headless_chromium_screenshot(self):
+        kickoff = Path(os.environ.get("FACTORY5_KICKOFF")
+                       or KIT.parent.parent / "starfield-buildathon-2026").resolve()
+        py = kickoff / ".venv" / "bin" / "python"
+        if not py.exists():
+            self.skipTest(f"no kickoff venv at {py} (set FACTORY5_KICKOFF)")
+        shot = self.ws / "band-work" / "private" / "probe" / "shot.png"
+        script = self.ws / "band-work" / "probe.py"
+        script.write_text(
+            "import sys\nfrom playwright.sync_api import sync_playwright\n"
+            "with sync_playwright() as p:\n"
+            "    b = p.chromium.launch(headless=True)\n"
+            "    pg = b.new_page()\n    pg.goto('about:blank')\n"
+            "    pg.set_viewport_size({'width': 360, 'height': 640})\n"
+            "    pg.screenshot(path=sys.argv[1])\n    b.close()\nprint('ok')\n")
+        (self.ws / "band-work" / "private" / "probe").mkdir(exist_ok=True)
+        r = subprocess.run(["sh", str(SEAT), "probe", str(self.ws), str(kickoff), "-c",
+                            f"{py} {script} {shot}"], stdin=subprocess.DEVNULL, capture_output=True,
+                           text=True, timeout=120, env=self.env(FACTORY5_OPENCODE="/bin/sh"))
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        self.assertIn("ok", r.stdout)
+        self.assertGreater(shot.stat().st_size, 100)
+
     def test_docker_denied_by_default_and_allowed_on_request(self):
         sock = HOME / ".docker" / "run" / "docker.sock"
         if not sock.exists():
