@@ -405,3 +405,14 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
    - **Reason:** Ground rule 9 forbade what ADR-014 asks for. The shipped seeds and ids stay forbidden.
    - **Decision:** One exception in ground rule 9, identical in all five mandates.
    - **Backup:** If a seat copies shipped values, the Verifier's audit rejects the build, and the exception goes.
+
+## ADR-034: Give long check runs an explicit shell timeout
+
+- **Status:** Accepted and built on 18 December 2026. Not run live in a room yet.
+- **Evidence:** Strong. A sandboxed seat on `deepseek-v4.1-flash`, told to pass `timeout: 3600000`, ran `sleep 150` to completion in the foreground.
+- **Reference:**
+  - The OpenCode 2.5.1 shell tool's own description: the default timeout is 120000 ms, and when it expires "a foreground command moves to the background".
+  - The kickoff harness (`harness/cli.py`): a full stage-3 suite takes 800 to 900 s on a laptop, and a suite may run up to 3600 s (`SUITE_TIMEOUT`).
+- **Reason:** A check run longer than 2 minutes leaves the seat's turn with no result. The seat must then poll or wait for a notice. Ground rule 7 tells it to end its turn instead, so the verdict can be lost.
+- **Decision:** The Builder, Optimizer, Verifier and Evaluator pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes. One sentence in each mandate, at the step that runs the long command. The Conductor's ground rules stay identical in all five mandates, and the Conductor already does this for its own loop.
+- **Backup:** If a seat still loses a run in the background, the 15-minute stall nudge wakes it, and it reruns the check.

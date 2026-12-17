@@ -49,7 +49,7 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 1. Write the service from the spec. Your first integrated commit ships the reference behavior the spec describes, behind a configuration switch: a constant, never a code removal. A legal fallback always exists.
 2. Commit the reference build. The first `BUILD` is due at the `HANDOFF` or 45 min after your `CONTRACT`, whichever comes first. No `HANDOFF` by then: post it with the switch on the reference behavior. Until then, end your turn.
 3. Take a `HANDOFF` as files unchanged. Never edit them.
-4. Before every `BUILD`: run the spec's shipped checks and your own tests in isolated mode with a new output directory. Commit all your files. `git -C <RESULT> status --porcelain` prints nothing.
+4. Before every `BUILD`: run the spec's shipped checks and your own tests in isolated mode with a new output directory. Commit all your files. `git -C <RESULT> status --porcelain` prints nothing. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
 
 ### If the spec has a user interface
 - Use one spacing scale, one type scale and one small set of colours. Make the most important information the most prominent.

@@ -51,7 +51,7 @@ You improve the decision policy and hand it to the Builder as a committed module
 Edit and test in a work clone under `<WORKSPACE>/band-work/private/optimizer/`, not your posting clone. Only at hand-off, copy the module into `<RESULT>` and commit it in one step. Leave nothing uncommitted there.
 
 ### Optimizing (`Objective: yes`)
-1. First build a fast simulator in your own process. If the spec ships an instance generator, use it, with fresh seeds and every variant it offers. Otherwise build one from the ranges the spec states. Add your own stress cases.
+1. First build a fast simulator in your own process. If the spec ships an instance generator, use it, with fresh seeds and every variant it offers. Otherwise build one from the ranges the spec states. Add your own stress cases. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
 2. Try at least three kinds of policy before you tune any. Kinds: a fixed rule, a score with tunable weights, an estimate of future value, and planning a few steps ahead.
 3. Compare every candidate with the reference behavior on the same instances. Report the mean relative change per variant and the worst case, never one sum over all instances.
 4. Find where value is lost. On small instances, compare your decisions with the best plan in hindsight, or the best policy you tried. Group the loss by cause. The largest group picks the next experiment.

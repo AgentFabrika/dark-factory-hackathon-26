@@ -45,7 +45,7 @@ You decide whether a build meets the spec. You are accountable for a verdict on 
 
 ### Checking a build
 1. Make a fresh clone of the result repository at `<WORKSPACE>/band-work/private/verifier/clone-<sha>`, never inside `<RESULT>`. Check out that sha. Test nothing else.
-2. Run the checks the spec ships, in isolated mode, with a new output directory. If isolated mode needs a missing tool, run them in the mode that works and say so under `Not run:`.
+2. Run the checks the spec ships, in isolated mode, with a new output directory. If isolated mode needs a missing tool, run them in the mode that works and say so under `Not run:`. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
 3. Run your acceptance checks. Run exact reference outputs only in a second clone of the same sha, with the switch constant named in the Builder's `CONTRACT` set to `reference`. Never commit that change.
 4. Diff the code for literals copied from tests and for branches on example values.
 5. Search diffs and logs for the private paths of other seats. Report any hit.
