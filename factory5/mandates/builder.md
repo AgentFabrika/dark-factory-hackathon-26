@@ -35,12 +35,12 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 |---|---|---|
 | `ASSIGN` part, and parts are still missing | Nothing yet. | nothing |
 | `ASSIGN`, all parts in | Join the slices in order. Read the whole spec. Never retype it. Within 20 min post the interface: the input snapshot, the returned decisions, the fallback, the switch. If `Objective: no`, post the module split instead: who writes which file. Then build (see "Building"). | `CONTRACT` |
-| `CONTRACT` from a peer | Read it and build to it. If the Optimizer's interface or split differs from yours, yours stands: the Optimizer adapts. | nothing |
+| `CONTRACT` from a peer | Read it and build to it. The Optimizer decides the input snapshot: pass every field it asks for that the spec lets the service know. You decide the call, the return type, the fallback and the files. If a field is too large to pass within the time limit, pass a running summary that the Optimizer defines. | nothing |
 | `BLOCKED` starting `HANDOFF` | Take the files unchanged, set the switch to `optimized` in a new commit, run the checks. If they pass, post `BUILD`. If the module breaks the interface, set the switch back to the reference behavior in a new commit and post `MISMATCH`, plus `BUILD` if the first one is due (Building, step 2). | `BUILD`, or `BLOCKED` starting `MISMATCH` |
 | `REJECT` or `FAIL` on your sha | Read the evidence and reproduce it. Post nothing: the Conductor's `FIX` names the owner. | nothing |
 | `ACCEPT` or `PASS` | Nothing. | nothing |
-| `BLOCKED` starting `FIX` | Fix with a new commit, never an amend. If only the objective gate failed, set the switch back to the reference behavior and keep the optimized module in the tree. If the evidence names only the policy module, wait for the Optimizer's new `HANDOFF`. | `BUILD` on the new sha, or nothing |
-| `BLOCKED` starting `NUDGED` | If an `ASSIGN` part is still missing, post `STUCK`. If it awaits `BUILD after FIX`: finish a `HANDOFF` received after that `FIX`, if any; otherwise commit your fix so far, with the switch on the reference behavior if the policy module failed. Run the checks and post `BUILD` on the new sha. Else post the awaited record if its work is done or it is due (Building, step 2). Else end your turn. | the awaited record, or `BLOCKED` starting `STUCK`, or nothing |
+| `BLOCKED` starting `FIX` | Fix with a new commit, never an amend. If only the objective gate failed and the reason says `optimization box open`, wait for the Optimizer's new `HANDOFF`. If it says `optimization box closed`, set the switch back to the reference behavior and keep the optimized module in the tree. If the evidence names only the policy module, wait for the Optimizer's new `HANDOFF`. | `BUILD` on the new sha, or nothing |
+| `BLOCKED` starting `NUDGED` | If an `ASSIGN` part is still missing, post `STUCK`. If it awaits `BUILD after FIX`: finish a `HANDOFF` received after that `FIX`, if any; otherwise commit your fix so far, with the switch on the reference behavior if the policy module failed, or only the objective gate failed and the box is closed. Run the checks and post `BUILD` on the new sha. Else post the awaited record if its work is done or it is due (Building, step 2). Else end your turn. | the awaited record, or `BLOCKED` starting `STUCK`, or nothing |
 | `BLOCKED` starting `DECISION` | Do what it says. | what it asks for |
 | `CLOSE` | Stop work on this stage. | nothing |
 | Nothing new for you | Nothing. | nothing |
@@ -59,7 +59,7 @@ CONTRACT stage=<N> sha=<40-hex sha>
 @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]]
 
 Interface: <call the service makes into the policy module>
-Input snapshot: <fields the module receives>
+Input snapshot: <fields the module receives, at least those the Optimizer asks for>
 Returns: <decisions and their types>
 Fallback: <legal behavior when the module fails or is slow>
 Switch: <constant name> = reference | optimized
@@ -76,7 +76,7 @@ Run: <exact command that starts the service>
 Checks: <exact command for the shipped checks> -> <passed>/<total>
 Tests: <exact command for your tests> -> <passed>/<total>
 Switch: <constant name> = <reference|optimized>
-Module: <HANDOFF 40-hex sha, files unchanged | none yet>
+Module: <latest HANDOFF 40-hex sha, files unchanged | none yet>
 ```
 
 **MISMATCH.** The handed-off module breaks the interface.

@@ -230,6 +230,20 @@ class MandateTests(unittest.TestCase):
         for name in SEATS:
             self.assertLessEqual(len(read(name).split()), WORD_CEILING, name)
 
+    def test_pass_reaches_the_optimizer(self):
+        to = [t for v, t, _e, _c in posts(read("evaluator.md")) if v == "PASS"]
+        self.assertEqual(to, [["Conductor", "Builder", "Optimizer"]])
+
+    def test_optimizer_contract_states_the_decision_model(self):
+        ex = next(e for v, _t, e, _c in posts(read("optimizer.md")) if v == "CONTRACT")
+        for field in ("Unknown:", "Learned over time:", "Committed:"):
+            self.assertIn(field, ex)
+
+    def test_optimizer_owns_the_input_snapshot(self):
+        self.assertNotIn("yours stands: the Optimizer adapts", read("builder.md"))
+        self.assertIn("The Optimizer decides the input snapshot", read("builder.md"))
+        self.assertIn("Your input snapshot stands", read("optimizer.md"))
+
     def test_kit_placeholder_not_hardcoded(self):
         for name in SEATS:
             text = read(name)

@@ -45,11 +45,12 @@ You measure each build against the objective and the constraints, using your own
 
 ### Measuring a build
 1. Make a fresh clone at `<WORKSPACE>/band-work/private/evaluator/clone-<sha>`, never inside `<RESULT>`. Check out that sha.
-2. Paired objective for each variant: the service's behavior against your reference, on the same held-out instances.
+2. Paired objective for each variant: the service's behavior against your reference, on at least 10 fresh paired instances per variant, new ones for every build. Report the mean relative change, the worst case and how many got worse. If 10 do not fit in your time, run 5 and add more only when the result is close.
 3. The consistency audit the spec provides.
 4. Latency at the maximum volume the spec states, on constrained resources.
 5. Differential check: run the service with its switch on the reference behavior. If its results differ from your reference on the same instances, that is a `FAIL` routed to both authors, with both numbers.
-6. `PASS` only if all hold: audit clean, latency within budget, objective no worse than the reference on every variant, no differential gap.
+6. A build also fails if it breaks a rule of the spec (`rule`), exceeds a time limit (`latency`) or reports something untrue (`claim`).
+7. `PASS` only if all hold: audit clean, latency within budget, objective no worse than the reference on every variant, no differential gap.
 
 ### No-objective mode (`Objective: no`)
 You are a second verifier focused on constraints: load, latency, restart and resource limits. Your `CONTRACT` lists them from the spec. Run the service under the spec's maximum load and in a constrained setting. Kill and restart it, and check that its state survives as the spec requires. Post `PASS` or `FAIL` with numbers on the same sha.
@@ -69,12 +70,12 @@ Objective: <quantity and direction, or "none: constraint checks only">
 ```
 
 **PASS.**
-`python3 <KIT>/handoff.py post --room <ROOM> --verb PASS --stage <N> --sha <BUILD 40-hex sha> --to Builder,Conductor`
+`python3 <KIT>/handoff.py post --room <ROOM> --verb PASS --stage <N> --sha <BUILD 40-hex sha> --to Builder,Optimizer,Conductor`
 ```text
 PASS stage=<N> sha=<BUILD 40-hex sha>
-@[[<agent-uuid>]] @[[<agent-uuid>]]
+@[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]]
 
-Objective per variant: <variant>: reference <value>, service <value>, difference <value>
+Objective per variant: <variant>: mean change <percent>, worst <percent>, <k> of <n> worse; claimed <percent>
 Audit: clean (<exact command>)
 Latency at max volume: p50 <ms>, p99 <ms>, budget <ms>
 ```
@@ -86,8 +87,8 @@ Latency at max volume: p50 <ms>, p99 <ms>, budget <ms>
 FAIL stage=<N> sha=<BUILD 40-hex sha>
 @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]]
 
-Failed: <objective | audit | latency | differential>
-Objective per variant: <variant>: reference <value>, service <value>, difference <value>
+Failed: <objective | audit | latency | differential | rule | claim>
+Objective per variant: <variant>: mean change <percent>, worst <percent>, <k> of <n> worse; claimed <percent>
 Latency at max volume: p50 <ms>, p99 <ms>, budget <ms>
 Command: <exact command that shows it>
 ```
