@@ -45,7 +45,7 @@ The stronger model sits on two of MAST's main failure modes: unaware of terminat
 - **CONTRACT.** Builder and Optimizer post the interface (input, decisions, fallback, switch). The Verifier posts its acceptance list, written from the spec before any code exists. The Evaluator posts the decision model, never its held-out data.
 - **BUILD.** The Builder's first integrated commit ships the reference policy behind a configuration switch (the first `BUILD` may already carry the optimized module if a `HANDOFF` came first). The Optimizer hands its module over with a `BLOCKED` record whose evidence starts `HANDOFF`. The Builder switches to it in a new commit and posts a new `BUILD`.
 - **Verdicts.** Verifier and Evaluator judge the same sha in parallel. A verdict never carries over to a new sha.
-- **CLOSE.** From stage 2 on, the Conductor copies the closed folder forward (without `.git`) and opens the next spec. Earlier folders are never changed again.
+- **CLOSE.** From stage 2 on, the Conductor copies the closed folder forward (without `.git`) and opens the next spec. Earlier folders are never changed again. In an objective stage (`Objective: yes` in the `ASSIGN`) the Conductor does not close while optimization is pending: no `HANDOFF` yet and under 55 min since the Optimizer's `CONTRACT` (45 min box plus 10 min grace), or a `HANDOFF` under 30 min old whose sha the latest `BUILD` does not name. It waits, nudging the Builder once if the `HANDOFF` is older than 15 min.
 - **Time boxes** (ground rule 12): `CONTRACT` 20 min (mandate text only), optimization 45 min after a seat's `CONTRACT`, stall nudge 15 min, stage 2 h, at most 2 fix rounds.
 
 **Record format.** Every handoff is one room message posted by `handoff.py post`:
@@ -64,7 +64,7 @@ BUILD stage=2 sha=<40 hex>
 
 **Ledger.** One file per stage, `factory/ledger-<N>.md` in the result repository, from [`ledger-template.md`](ledger-template.md). Only the Conductor writes it. Every seat reads it first on wake. It holds the stage start time, `Objective: yes|no`, decisions with reasons (including `FIX sent for <sha>`), and the outcome.
 
-**The Conductor's next step is computed, not judged.** `python3 handoff.py next --room R --stage N --started T` reads the room and prints one action: `WAIT_CONTRACTS`, `WAIT_BUILD`, `WAIT_VERDICTS`, `NUDGE:<Seat>`, `FIX:<sha>`, `CLOSE:<sha>`, `SHIP_BEST:<sha|none>` or `NEXT_STAGE`. Joining verdicts by sha, counting fix rounds and measuring the budget is deterministic code ([`handoff.py`](handoff.py), `next_action`), because a cheap model doing that arithmetic risks "unaware of termination", 12.4% of the failures MAST labelled [A8] (V).
+**The Conductor's next step is computed, not judged.** `python3 handoff.py next --room R --stage N --started T` reads the room and prints one action: `WAIT_CONTRACTS`, `WAIT_BUILD`, `WAIT_VERDICTS`, `NUDGE:<Seat>`, `FIX:<sha>`, `CLOSE:<sha>`, `SHIP_BEST:<sha|none>` or `NEXT_STAGE`. Joining verdicts by sha, counting fix rounds (a build counts only if the previous sha had a final `REJECT` or `FAIL` when it was posted), choosing `SHIP_BEST` (the latest sha with final `ACCEPT` and `PASS`, else the latest with a final `ACCEPT` and no final `FAIL`, else `none`) and measuring the budget is deterministic code ([`handoff.py`](handoff.py), `next_action`), because a cheap model doing that arithmetic risks "unaware of termination", 12.4% of the failures MAST labelled [A8] (V).
 
 ## 4. Why this shape
 

@@ -23,6 +23,20 @@ def contracts(seats=("Builder", "Optimizer", "Verifier", "Evaluator")):
     return [rec("CONTRACT", s, minute=i) for i, s in enumerate(seats)]
 
 
+def objective():
+    """An objective stage: ASSIGN says so, and all four contracts are in by minute 3."""
+    return [rec("ASSIGN", "Conductor", None, 0, "@[[b0]]\n\npart 1/1\nObjective: yes\nspec")] + contracts()
+
+
+def good(sha, at, module="none yet"):
+    return [rec("BUILD", "Builder", sha, at, f"\n\nModule: {module}"),
+            rec("ACCEPT", "Verifier", sha, at + 1), rec("PASS", "Evaluator", sha, at + 2)]
+
+
+def handoff_rec(sha, at):
+    return rec("BLOCKED", "Optimizer", sha, at, "@[[b0]]\n\nHANDOFF module")
+
+
 def act(recs, now_min=5, started_min=0, stage=1):
     return next_action(recs, stage, T0 + timedelta(minutes=now_min),
                        T0 + timedelta(minutes=started_min))
@@ -55,7 +69,74 @@ class NextActionTests(unittest.TestCase):
         r += [rec("BUILD", "Builder", C, 11), rec("REJECT", "Verifier", C, 12)]
         self.assertEqual(act(r, 13)[0], "SHIP_BEST:none")
         r.insert(len(contracts()) + 1, rec("ACCEPT", "Verifier", A, 5))
-        self.assertEqual(act(r, 13)[0], f"SHIP_BEST:{A}")
+        self.assertEqual(act(r, 13)[0], "SHIP_BEST:none")
+
+    def test_objective_stage_waits_for_the_handoff(self):
+        r = objective() + good(A, 5)
+        self.assertEqual(act(r, 8)[0], "WAIT_BUILD")
+        self.assertEqual(act(r, 1 + 55)[0], "WAIT_BUILD")       # Optimizer CONTRACT is at minute 1
+        self.assertEqual(act(r, 1 + 56)[0], f"CLOSE:{A}")
+
+    def test_no_objective_closes_at_once(self):
+        r = [rec("ASSIGN", "Conductor", None, 0, "\n\npart 1/1\nObjective: no")] + contracts() + good(A, 5)
+        self.assertEqual(act(r, 8)[0], f"CLOSE:{A}")
+
+    def test_build_without_the_module_does_not_close(self):
+        r = objective() + [handoff_rec(C, 4)] + good(A, 5)
+        self.assertEqual(act(r, 8)[0], "WAIT_BUILD")
+        r += good(B, 9, module=f"{C}, files unchanged")
+        self.assertEqual(act(r, 12)[0], f"CLOSE:{B}")
+
+    def test_untaken_handoff_nudges_the_builder_then_lets_go(self):
+        r = objective() + good(A, 5) + [handoff_rec(C, 10)]
+        self.assertEqual(act(r, 10 + 15)[0], "WAIT_BUILD")
+        self.assertEqual(act(r, 10 + 16)[0], "NUDGE:Builder")
+        r.append(rec("BLOCKED", "Conductor", A, 27, "\n\nNUDGED Builder"))
+        self.assertEqual(act(r, 10 + 18)[0], "WAIT_BUILD")
+        self.assertEqual(act(r, 10 + 31)[0], f"CLOSE:{A}")
+
+    def test_only_the_latest_handoff_counts(self):
+        r = objective() + [handoff_rec(C, 4)] + good(A, 5, module=C) + [handoff_rec("d" * 40, 9)]
+        self.assertEqual(act(r, 10)[0], "WAIT_BUILD")
+
+    def test_budget_ends_the_wait(self):
+        r = objective() + good(A, 5) + [handoff_rec(C, 110)]
+        self.assertEqual(act(r, 121, 0)[0], f"CLOSE:{A}")
+
+    def test_optimization_build_is_not_a_fix_round(self):
+        r = contracts() + good(A, 5) + [rec("BUILD", "Builder", B, 10), rec("FAIL", "Evaluator", B, 11),
+                                        rec("BUILD", "Builder", C, 12), rec("FAIL", "Evaluator", C, 13)]
+        action, reason = act(r, 14)
+        self.assertEqual(action, f"FIX:{C}")
+        self.assertIn("fix round 2 of 2", reason)
+        d = "d" * 40
+        r += [rec("BUILD", "Builder", d, 15), rec("FAIL", "Evaluator", d, 16)]
+        self.assertEqual(act(r, 17)[0], f"SHIP_BEST:{A}")
+
+    def test_late_failure_on_an_old_build_is_not_a_fix_round(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("BUILD", "Builder", B, 6),
+                           rec("FAIL", "Evaluator", A, 7), rec("REJECT", "Verifier", B, 8)]
+        self.assertIn("fix round 1 of 2", act(r, 9)[1])
+
+    def test_ship_best_prefers_accept_and_pass(self):
+        r = contracts() + good(A, 5) + [rec("BUILD", "Builder", B, 50), rec("ACCEPT", "Verifier", B, 55),
+                                        rec("FAIL", "Evaluator", B, 56)]
+        self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
+
+    def test_ship_best_never_ships_a_failed_or_withdrawn_build(self):
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
+                           rec("FAIL", "Evaluator", A, 7)]
+        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
+                           rec("REJECT", "Verifier", A, 7)]
+        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+
+    def test_fix_reason_names_the_optimization_box(self):
+        r = objective() + [handoff_rec(C, 4), rec("BUILD", "Builder", A, 5, f"Module: {C}"),
+                           rec("FAIL", "Evaluator", A, 6)]
+        self.assertIn("optimization box open", act(r, 7)[1])
+        self.assertIn("optimization box closed", act(r, 1 + 46)[1] if act(r, 1 + 46)[0].startswith("FIX")
+                      else act(r + [rec("BLOCKED", "Conductor", A, 22, "\n\nNUDGED Builder")], 1 + 46)[1])
 
     def test_nudge_once(self):
         r = contracts(("Builder", "Optimizer", "Verifier"))

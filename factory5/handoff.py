@@ -211,6 +211,7 @@ def wait(room: str, timeout: int = WAIT_TIMEOUT, names: dict | None = None) -> s
 CONTRACT_SEATS = ("Builder", "Optimizer", "Verifier", "Evaluator")
 STALL = timedelta(minutes=15)
 OPTIMIZATION = timedelta(minutes=45)
+HANDOFF_GRACE = timedelta(minutes=10)
 STAGE_BUDGET = timedelta(hours=2)
 MAX_FIX_ROUNDS = 2
 
@@ -271,17 +272,9 @@ def next_action(recs: list[Record], stage: int, now: datetime,
     if any(r.verb == "CLOSE" for r in progress):
         return "NEXT_STAGE", "CLOSE recorded"
 
-    shas: list[str] = []
-    for r in builds:
-        if r.sha not in shas:
-            shas.append(r.sha)
-    fix_rounds = max(len(shas) - 1, 0)
-    over_budget = now - started > STAGE_BUDGET
-    latest = shas[-1] if shas else None
-
-    def verdicts(sha):
+    def verdicts(sha, upto=None):
         v = {}
-        for r in progress:
+        for r in progress[:upto]:
             if r.sha == sha:
                 if r.sender_id == "Verifier" and r.verb in ("ACCEPT", "REJECT"):
                     v["Verifier"] = r.verb
@@ -289,14 +282,54 @@ def next_action(recs: list[Record], stage: int, now: datetime,
                     v["Evaluator"] = r.verb
         return v
 
+    def is_failed(v):
+        return v.get("Verifier") == "REJECT" or v.get("Evaluator") == "FAIL"
+
+    # A build is a fix round only if the previous distinct sha had a failing final verdict when it was posted.
+    shas: list[str] = []
+    fix_rounds = 0
+    for i, r in enumerate(progress):
+        if r.verb == "BUILD" and r.sha and r.sha not in shas:
+            if shas and is_failed(verdicts(shas[-1], i)):
+                fix_rounds += 1
+            shas.append(r.sha)
+    over_budget = now - started > STAGE_BUDGET
+    latest = shas[-1] if shas else None
+
     def ship_best(why):
-        built = set(shas)
-        acc = [r.sha for r in progress if r.verb == "ACCEPT" and r.sha in built]
-        return (f"SHIP_BEST:{acc[-1] if acc else 'none'}", why)
+        final = {sha: verdicts(sha) for sha in shas}
+        best = [s for s in shas if final[s].get("Verifier") == "ACCEPT" and final[s].get("Evaluator") == "PASS"]
+        best = best or [s for s in shas if final[s].get("Verifier") == "ACCEPT" and final[s].get("Evaluator") != "FAIL"]
+        return (f"SHIP_BEST:{best[-1] if best else 'none'}", why)
+
+    # Objective stage: the Optimizer's module may still be on its way. The box runs from its CONTRACT.
+    objective = any(r.verb == "ASSIGN" and "Objective: yes" in r.body.splitlines() for r in progress)
+    opt_contract = max((_parse_time(r.at) for r in progress
+                        if r.verb == "CONTRACT" and r.sender_id == "Optimizer"), default=None)
+    box_open = objective and opt_contract is not None and now - opt_contract <= OPTIMIZATION
+    handoffs = [r for r in progress if r.verb == "BLOCKED" and r.sender_id == "Optimizer"
+                and _first_evidence(r).startswith("HANDOFF")]
+    handoff = handoffs[-1] if handoffs else None
+    handoff_at = _parse_time(handoff.at) if handoff else None
+    optimization_pending = False
+    if objective and not over_budget:
+        if handoff is None:
+            optimization_pending = (opt_contract is not None
+                                    and now - opt_contract <= OPTIMIZATION + HANDOFF_GRACE)
+        elif handoff_at is not None and handoff.sha:
+            taken = bool(builds) and handoff.sha in builds[-1].body
+            optimization_pending = not taken and now - handoff_at <= 2 * STALL
 
     v = verdicts(latest) if latest else {}
-    failed = latest is not None and (v.get("Verifier") == "REJECT" or v.get("Evaluator") == "FAIL")
+    failed = latest is not None and is_failed(v)
     if latest and v.get("Verifier") == "ACCEPT" and v.get("Evaluator") == "PASS":
+        if optimization_pending:
+            if handoff is None:
+                return "WAIT_BUILD", "waiting for the Optimizer's HANDOFF before closing"
+            since = rs[rs.index(handoff) + 1:]
+            if now - handoff_at > STALL and not any(_nudged_seat(r) == "Builder" for r in since):
+                return "NUDGE:Builder", f"Builder has not taken the HANDOFF on {handoff.sha} for over 15 min"
+            return "WAIT_BUILD", f"waiting for the Builder to take the HANDOFF on {handoff.sha}"
         return f"CLOSE:{latest}", "ACCEPT and PASS on the latest BUILD"
     if over_budget:
         return ship_best("stage budget of 2h exceeded")
@@ -314,7 +347,10 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         since = rs[rs.index(base) + 1:]
         if base_at is not None and now - base_at > STALL and not any(_nudged_seat(r) == "Builder" for r in since):
             return "NUDGE:Builder", f"no BUILD for over 15 min after the failing verdict or HANDOFF on {latest}"
-        return f"FIX:{latest}", f"rejected or failed; fix round {fix_rounds + 1} of {MAX_FIX_ROUNDS}"
+        reason = f"rejected or failed; fix round {fix_rounds + 1} of {MAX_FIX_ROUNDS}"
+        if objective:
+            reason += f"; optimization box {'open' if box_open else 'closed'}"
+        return f"FIX:{latest}", reason
 
     if latest is None:
         have = {r.sender_id for r in progress if r.verb == "CONTRACT"}
