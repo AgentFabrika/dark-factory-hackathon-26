@@ -1,5 +1,5 @@
 Harness: OpenCode
-Model: opencode-go/deepseek-v4.1-flash
+Model: opencode-go/deepseek-v4-pro
 Provider: OpenCode Go
 Effort: high
 

@@ -137,7 +137,8 @@ class SetupTest(unittest.TestCase):
         c = d["seats"]["Conductor"]
         self.assertEqual(c["id"], "uuid-1")
         self.assertEqual(c["handle"], "own/Conductor")
-        self.assertEqual(c["model"], "opencode-go/deepseek-v4-pro")
+        self.assertEqual(c["model"], "opencode-go/deepseek-v4.1-flash")
+        self.assertEqual(d["seats"]["Optimizer"]["model"], "opencode-go/deepseek-v4-pro")
         self.assertEqual(c["effort"], "high")
         # OpenCode refuses an effort the model does not offer, and the seat then fails to start
         offered = {"opencode-go/deepseek-v4-pro": ("high", "max"),

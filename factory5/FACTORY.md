@@ -16,13 +16,13 @@ All seats run in OpenCode with the OpenCode Go provider. Each mandate starts wit
 
 | Seat | Model, effort | Role | Writes (only writer) | Reads | Never |
 |---|---|---|---|---|---|
-| Conductor | `opencode-go/deepseek-v4-pro`, high | Opens stages, routes fixes, closes | The stage ledger; the stage folder copy after `CLOSE` | Dispatch, specs, records, `next` output, git state | Writes product code; judges evidence quality |
+| Conductor | `opencode-go/deepseek-v4.1-flash`, high | Opens stages, routes fixes, closes | The stage ledger; the stage folder copy after `CLOSE` | Dispatch, specs, records, `next` output, git state | Writes product code; judges evidence quality |
 | Builder | `opencode-go/deepseek-v4.1-flash`, high | Builds the service | `stage-<N>/` except the policy module | Spec, ledger, `CONTRACT`s, the files a `HANDOFF` names | Edits the policy module; reads tests except to run them |
-| Optimizer | `opencode-go/deepseek-v4.1-flash`, high | Improves the policy behind the agreed interface | The policy module and its interface tests; its private training harness | Spec, ledger, `CONTRACT`s, service code | Reads the Verifier's or Evaluator's private folder |
-| Verifier | `opencode-go/deepseek-v4-pro`, high | Correctness from the spec | Its acceptance list and checks (private folder) | Spec, code at the sha under test, shipped test sources (audit only) | Reads code before writing the acceptance list; fixes code |
+| Optimizer | `opencode-go/deepseek-v4-pro`, high | Improves the policy behind the agreed interface | The policy module and its interface tests; its private training harness | Spec, ledger, `CONTRACT`s, service code | Reads the Verifier's or Evaluator's private folder |
+| Verifier | `opencode-go/deepseek-v4.1-flash`, high | Correctness from the spec | Its acceptance list and checks (private folder) | Spec, code at the sha under test, shipped test sources (audit only) | Reads code before writing the acceptance list; fixes code |
 | Evaluator | `opencode-go/deepseek-v4.1-flash`, high | Objective, latency and consistency gates | Decision model, independent reference policy, held-out instance ids, scorer (private folder) | Spec and its evaluation material, code at the sha under test | Posts held-out ids or scorer; reads the Builder's code to write its reference |
 
-The stronger model sits on two of MAST's main failure modes: unaware of termination (12.4% of labelled failures) and incorrect verification (9.1%); the largest are step repetition (15.7%) and reasoning-action mismatch (13.2%) [A8] (V). See ADR-010.
+The stronger model sits on the Optimizer, because policy search is the open-ended reasoning task and has the smallest context. The Conductor's next step is computed by `handoff.py`, and verdicts rest on executable checks. The Verifier must read screenshots, which `deepseek-v4-pro` does not accept (text only). This placement is a judgement, not a measured gain: no source or test of ours shows that pro optimizes better. If pro reaches its limit, move the Optimizer to flash; if the Conductor skips steps on flash, return that seat to pro. See ADR-026 and ADR-020.
 
 **Without a quantitative objective** the Optimizer becomes a second module author plus performance work, and the Evaluator a second verifier for load, latency and restarts. The Conductor states `Objective: yes|no` in every `ASSIGN` part. This mode is untested on any planned run.
 

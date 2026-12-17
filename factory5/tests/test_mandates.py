@@ -1,4 +1,5 @@
 """Mandate tests. They enforce docs/superpowers/specs/2026-12-17-mandate-format.md, rules 1-7."""
+import json
 import os
 import re
 import sys
@@ -14,10 +15,10 @@ sys.path.insert(0, str(FACTORY))
 from handoff import _ROLES, CONTRACT_SEATS, VERBS  # noqa: E402  single source for the role map
 
 SEATS = {
-    "conductor.md": ("Conductor", "deepseek-v4-pro", "high"),
+    "conductor.md": ("Conductor", "deepseek-v4.1-flash", "high"),
     "builder.md": ("Builder", "deepseek-v4.1-flash", "high"),
-    "optimizer.md": ("Optimizer", "deepseek-v4.1-flash", "high"),
-    "verifier.md": ("Verifier", "deepseek-v4-pro", "high"),
+    "optimizer.md": ("Optimizer", "deepseek-v4-pro", "high"),
+    "verifier.md": ("Verifier", "deepseek-v4.1-flash", "high"),
     "evaluator.md": ("Evaluator", "deepseek-v4.1-flash", "high"),
 }
 SEAT_NAMES = [s for s, _m, _e in SEATS.values()]
@@ -101,6 +102,12 @@ class MandateTests(unittest.TestCase):
             self.assertEqual(lines[3], f"Effort: {effort}", name)
             self.assertEqual(lines[4], "", name)
             self.assertEqual(lines[5], f"# {seat}", name)
+
+    def test_example_seats_match_headers(self):
+        seats = json.loads((FACTORY / "seats.example.json").read_text())["seats"]
+        for name, (seat, model, effort) in SEATS.items():
+            self.assertEqual(seats[seat]["model"], f"opencode-go/{model}", seat)
+            self.assertEqual(seats[seat]["effort"], effort, seat)
 
     # Rule 2
     def test_sections_in_order(self):
