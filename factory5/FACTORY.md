@@ -211,6 +211,6 @@ _(empty: fill from the first room. For each entry: what the room log shows, what
 
 - Mandates: [`mandates/`](mandates/). Tool: [`handoff.py`](handoff.py). Setup: [`setup.sh`](setup.sh), [`RUNBOOK.md`](RUNBOOK.md). Dispatch: [`TASK.md`](TASK.md). Outcome: [`metrics.py`](metrics.py).
 - Design: [`../docs/superpowers/specs/2026-12-17-five-seat-factory-design.md`](../docs/superpowers/specs/2026-12-17-five-seat-factory-design.md) (section 10 holds the post-review decisions).
-- Decisions: [`../docs/adr/2026-12-17-five-seat-factory-adrs.md`](../docs/adr/2026-12-17-five-seat-factory-adrs.md) (ADR-001 to ADR-032).
+- Decisions: [`../docs/adr/2026-12-17-five-seat-factory-adrs.md`](../docs/adr/2026-12-17-five-seat-factory-adrs.md) (ADR-001 to ADR-033).
 - Research: [`../docs/research/2026-12-17-factory-and-optimizer-research.md`](../docs/research/2026-12-17-factory-and-optimizer-research.md); citations with marks in [`../docs/research/references.md`](../docs/research/references.md) (V verified first-hand, S secondhand, M from memory); liveness: [`../docs/research/2026-12-17-agent-liveness-stalls.md`](../docs/research/2026-12-17-agent-liveness-stalls.md).
 - Simplicity audit: [`../docs/review/2026-12-17-simplicity-audit.md`](../docs/review/2026-12-17-simplicity-audit.md).

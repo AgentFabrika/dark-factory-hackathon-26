@@ -378,3 +378,30 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
 1. Which factory becomes the judged run. Each factory is judged on its own outcome efficiency (stages claimed, interventions, wall-clock time, spend, objective gain), not on a head-to-head comparison.
 2. When to freeze.
 3. Whether to port specific `advance.py` checks (delivery reconciliation, ancestry checks) into `handoff.py`.
+
+## ADR-033: Close five gaps the reviews found in the changes above
+
+- **Status:** Accepted and built on 17 December 2026. Not run live yet.
+- **Evidence:** Strong for 1 to 3 (replays of `next_action`, a scratch Git repository). Medium for 4 and 5 (read from the mandates).
+- **Reference:** Our own code and mandates. The guide gives the starting policy a score of 0 and requires a run without human input [F1].
+
+1. **Restore the judged folder before `CLOSE`.**
+   - **Reason:** A stage can close on an older build while unjudged commits sit on top. The next stage's check of earlier folders then fails for ever, and later stages never open.
+   - **Decision:** The Conductor restores the folder from the judged sha, commits, and closes on that commit.
+   - **Backup:** If the restore goes wrong live, move it into `handoff.py`.
+2. **The first build is due 45 minutes after the Builder's `CONTRACT`, even if another seat is silent.**
+   - **Reason:** One seat that never posted its `CONTRACT` cost the whole stage.
+   - **Decision:** `next_action` nudges the Builder. If only the Evaluator is silent, the Conductor also tells the Optimizer to continue.
+   - **Backup:** The 2-hour stage budget.
+3. **One retry for the Optimizer, then the reference policy.**
+   - **Reason:** If the first build was already an optimized one, three failures on the objective ended the stage with nothing to ship.
+   - **Decision:** The Optimizer owns an objective-only failure in fix round 1 while its time box is open. After that the Builder switches back to the reference.
+   - **Backup:** If good second retries are lost, raise the number of fix rounds.
+4. **A check that cannot run is reported, not failed.**
+   - **Reason:** Without a browser, the Verifier could neither accept nor reject, and a good build ended as a failed stage.
+   - **Decision:** The Conductor answers `judge without <tool>`. The `ACCEPT`, the ledger and the `CLOSE` name what was not run.
+   - **Backup:** The operator runs the browser test before each run (`RUNBOOK.md`, step 1).
+5. **The Optimizer and the Evaluator may read and run a shipped instance generator or simulator, with their own seeds.**
+   - **Reason:** Ground rule 9 forbade what ADR-014 asks for. The shipped seeds and ids stay forbidden.
+   - **Decision:** One exception in ground rule 9, identical in all five mandates.
+   - **Backup:** If a seat copies shipped values, the Verifier's audit rejects the build, and the exception goes.
