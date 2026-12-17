@@ -16,6 +16,9 @@ Compare policies one simulated world at a time. Keep the initial state, daily ca
 | [Dev 3.3](bench/dev33/README.md) | Which changes survived independent review? | [Stage 1 handoff](bench/dev33/closure.json) · [Stage 2 replay](bench/dev33/stage2/README.md) |
 | [Exposure 3.5 and 3.6](bench/reports/Exposure-35-36.md) | How did the unattended build perform against the previous service? | Twelve paired 90-day quarters, deadline failures and shared maintenance slots |
 | [Exposure 3.7 and 3.8](bench/reports/Exposure-37-38.md) | Does waiting for the next maintenance window change which updates should come first? | Six paired 90-day quarters and an independent evaluation |
+| [Cachet](bench/reports/Factory5-Cachet.md) | Why did stage 2 save nothing? | [Two ledgers and 36 replay rows](../runs/traces/factory5/cachet/) |
+| [Exposure 3.9](bench/reports/Exposure-39.md) | Why did reviewers disagree on the same code? | [Role outputs, instructions and matched losses](../runs/traces/factory5/exposure/) |
+| [Factory5 handoffs](bench/reports/Factory5-Handoffs.md) | When is it valid to close on a failed build? | [15 synthetic histories and a budget counterexample](../runs/traces/factory5/handoffs/) |
 
 ## Test an idea
 

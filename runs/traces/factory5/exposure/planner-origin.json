@@ -1,0 +1,60 @@
+[
+  {
+    "action": "flow",
+    "finished_utc": "2026-12-17T08:57:13.358515+00:00",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "input_sha256": "b0e2189d6f3447a9cc883efa57df37c8d64bb1599d003c6618e18ace9af5d95d",
+    "output": {
+      "hypothesis": "defer = base + unit×1,000,000×(gap + 4×max(0, gap−max(due,0))) micro-units: each deferred day adds one unit-day, plus four more after fix_by; existing bundler capacity normalization applies.",
+      "risk": "Linear due-day pricing may overvalue long freezes or compound base opportunity loss.",
+      "acceptance": "Always positive integer; monotone in gap and unit; charges 4-unit overdue delta only after due; remains capacity-normalized and comparable to one-day introduced risk."
+    }
+  },
+  {
+    "action": "tune0",
+    "finished_utc": "2026-12-17T08:57:42.725820+00:00",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "input_sha256": "1cc404c7703eaa5990918decb0d25e3ab856e393d3779963cd2cbef179506dfc",
+    "output": "def defer(base, unit, due, gap):\n    overdue = max(0, gap - max(due, 0))\n    return max(1, int(round(base + unit * 1000000 * (gap + 4 * overdue))))"
+  },
+  {
+    "action": "proof",
+    "finished_utc": "2026-12-17T08:58:38.181233+00:00",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "input_sha256": "bbf57ca6731e0c1f206b290ee4774420ffa72aee987182f7a79e2c3721b2ffe2",
+    "output": {
+      "verdict": "REJECT",
+      "defect": "Off-by-one overdue boundary. With due=0 and gap=1, only today's normal unit cost applies, but overdue becomes 1 and the formula charges 5 units. Overdue days should be days after fix_by within the gap: gap for due<0, otherwise max(0, gap-due-1).",
+      "limitation": "Models only fixed daily risk cost; it omits bundler capacity normalization, likelihood/proximity weighting, accepted risk, expiry, and future events, so it is at best a causal lower-bound estimate."
+    }
+  },
+  {
+    "action": "repair",
+    "finished_utc": "2026-12-17T08:58:45.993908+00:00",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "input_sha256": "7965c0224aead1da4be800cdbb0105634d1f28a0a4afe94991ad965dd56a1bc4",
+    "output": "def defer(base, unit, due, gap):\n    if due < 0:\n        overdue = gap\n    else:\n        overdue = max(0, gap - due - 1)\n    return max(1, int(round(base + unit * 1000000 * (gap + 4 * overdue))))"
+  },
+  {
+    "action": "proof2",
+    "finished_utc": "2026-12-17T08:59:12.850565+00:00",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "input_sha256": "750dad09529d411bdb3a9807868b8ea5c586da77af37e130e219eb0d7a477676",
+    "output": {
+      "verdict": "REJECT",
+      "defect": "Off-by-one overdue transition: max(0, gap - due - 1) undercounts post-fix_by days. With due=0 and gap=1, deferring one day is overdue at 5*unit, but overdue=0, so it returns unit*1000000 instead of 5*unit*1000000 (missing 4*unit*1000000). It should be max(0, gap - due) when due>=0.",
+      "limitation": "No team failure, future events, or actual bundler capacity are modeled; it assumes execution exactly at gap. The max(1, round(...)) floor can mask zero or underflow."
+    }
+  },
+  {
+    "action": "core-review",
+    "finished_utc": "2026-12-17T09:02:43.040168+00:00",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "input_sha256": "421f4d16a480bb370dddd41764a5cf60f1dda3bb821636462d7820457d99cbd0",
+    "output": {
+      "verdict": "ACCEPT",
+      "reason": "The incremental interval is correctly the gap days from today after-action through the day before the next feasible window: overdue days are gap when already past due, else max(0,gap-due-1), giving unit*1e6*(gap+4*overdue), added to the already-scaled base. next_gap advances to the next team window and skips inclusive freezes; no future exploitation transition is assumed. No concrete interface error found.",
+      "limitation": "Unverified against fixtures; assumes dep['windows'] and freeze keys match existing schemas, unit already includes current exploited multiplier, and deferral is from an allowed day. Blind measurement still needed."
+    }
+  }
+]
