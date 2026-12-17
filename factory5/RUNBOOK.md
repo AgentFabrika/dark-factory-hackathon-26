@@ -74,6 +74,17 @@ Rehearsal only, never in the submitted run. Each line: inject, observe, and add 
 8. Inject a `STUCK` and check that `wait` prints it (the Conductor's inbox scope is per working directory).
 9. Kill the Optimizer after `CONTRACT` (listed above; rehearsal only).
 
+## When the run ends
+
+You do this, not the seats. OpenCode records tokens and times by itself while a seat works, so nothing extra runs during the run.
+
+1. **Before the dispatch:** note the OpenCode Go usage page (time, spend, percentage) and take a screenshot. Use that account for nothing else until the run ends.
+2. **After the last `CLOSE`:** note the same page again. The difference is the run's spend. OpenCode itself records a cost of 0 on this plan.
+3. Stop the seats. Keep `<WORKSPACE>/band-work/private`: it is the only record of the seats' tokens. Never publish it: it holds copies of your login.
+4. `python3 factory5/seat_usage.py <WORKSPACE>` prints model, tokens and active time per seat. Paste it into `FACTORY.md`, section 8, and add the spend.
+5. `cd <KICKOFF> && .venv/bin/python -m harness usage <WORKSPACE> --out <RESULT-CLONE>/usage.json`. OpenCode seats do not appear in it; commit it anyway. It lists the sessions it counted: leave out your own with `--exclude <session id>`. The file holds the full path of the workspace, including your macOS user name.
+6. Download the room as `room.json`. Pick one handoff and fill "One handoff, start to finish" in `FACTORY.md`: time, from and to, sha, what was checked, result. Use it in the presentation and the video too.
+
 ## Submission (after the judged run)
 
 - The result repo root needs `README.md`, `FACTORY.md`, `mandates/` (the repo templates with placeholders, not the rendered copies), `room.json` and `usage.json`.

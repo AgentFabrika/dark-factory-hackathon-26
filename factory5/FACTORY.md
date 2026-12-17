@@ -144,15 +144,15 @@ Full steps: [`RUNBOOK.md`](RUNBOOK.md). In short:
 3. In Band Desktop, per seat: grant room-text-history read and peer messaging; set no git author: the launcher sets one for each seat. (Printed as a checklist by `setup.sh`.) Do not grant files outside the workspace unless a seat reports a permission prompt.
 4. Create a room; `band team add --room <ROOM> "Five-seat factory"`; write the room id into `seats.json`.
 5. Fill a copy of [`TASK.md`](TASK.md) and send it once, mentioning the Conductor. Then hands off.
-6. The Conductor's last `CLOSE` is its final report (its evidence lists every stage's outcome). Then run `python3 factory5/metrics.py --room <ROOM>` and `<KICKOFF>/.venv/bin/python -m harness usage <WORKSPACE> --out <WORKSPACE>/band-work/result/usage.json` for `usage.json`.
+6. The Conductor's last `CLOSE` is its final report (its evidence lists every stage's outcome). Then collect the evidence: RUNBOOK, "When the run ends".
 
 ## 8. Cost and time
 
-Fill this from the rehearsal. Nothing here is measured yet.
+Fill these tables from the submitted run. Only the practice run below is measured yet.
 
 | Per stage | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Source |
 |---|---|---|---|---|---|
-| Stage minutes, `ASSIGN` to `CLOSE` | TBD (fill from metrics.py and usage.json after the rehearsal) | TBD | TBD | TBD | `metrics.py` |
+| Stage minutes, `ASSIGN` to `CLOSE` | TBD | TBD | TBD | TBD | `metrics.py` |
 | Outcome (closed / shipped best / failed) | TBD | TBD | TBD | TBD | ledger |
 
 | Whole run | Value | Source |
@@ -162,12 +162,30 @@ Fill this from the rehearsal. Nothing here is measured yet.
 | Human messages after the dispatch (must be 0) | TBD | `metrics.py` |
 | Records per seat | TBD | `metrics.py` |
 
-| Seat | Model | Tokens | Time | Spend | Source |
-|---|---|---|---|---|---|
-| each of the five | as in section 2 | TBD | TBD | TBD | OpenCode Go provider usage, entered by hand |
-| Total | | TBD | TBD | TBD | same |
+**Submitted run, per seat:** TBD. Paste the table that `python3 factory5/seat_usage.py <WORKSPACE>` prints, and enter the spend from the OpenCode Go usage page (reading before the run, reading after it, difference).
 
-`metrics.py` reads only room messages: no tokens, no per-seat time. `harness usage` reads only Claude Code and Codex logs, so `usage.json` will not contain the OpenCode seats.
+`usage.json` cannot show these seats: `harness usage` reads only Claude Code and Codex logs. It still goes into the repository. `metrics.py` reads only room messages.
+
+**Practice run (Cachet, both stages, 17 December 2026), per seat.** Before ADR-026, so the Conductor and the Verifier were still on the stronger model:
+
+| Seat | Model | New input | Cache read | Cache write | Output | Reasoning | Active time | Spend |
+|---|---|---|---|---|---|---|---|---|
+| Conductor | `opencode-go/deepseek-v4-pro` | 466,386 | 9,795,612 | 13,127 | 14,602 | 41,348 | 40 min | not recorded |
+| Builder | `opencode-go/deepseek-v4.1-flash` | 122,660 | 8,676,864 | 15,200 | 42,973 | 32,647 | 15 min | not recorded |
+| Optimizer | `opencode-go/deepseek-v4.1-flash` | 109,703 | 4,481,024 | 29,947 | 28,474 | 29,296 | 15 min | not recorded |
+| Verifier | `opencode-go/deepseek-v4-pro` | 506,009 | 10,104,380 | 14,999 | 38,577 | 71,357 | 24 min | not recorded |
+| Evaluator | `opencode-go/deepseek-v4.1-flash` | 153,657 | 5,066,624 | 15,180 | 26,937 | 22,561 | 11 min | not recorded |
+| Total | | 1,358,415 | 38,124,504 | 88,453 | 151,563 | 197,209 | 105 min | not recorded |
+
+Active time is the sum of each seat's model turns, including the tools and waits inside them. Seats work in parallel, so the total is not the length of the run.
+
+### One handoff, start to finish
+
+TBD. Take one real handoff from the submitted run's `room.json`, preferably one where a check changed the work (`REJECT` or `FAIL`, then a new `BUILD` that passes). If the run has none, use `HANDOFF`, `BUILD`, `PASS`. Use the same example in the presentation and the video.
+
+| Time (UTC) | From → to | Record and sha | What was checked | Result |
+|---|---|---|---|---|
+| TBD | TBD | TBD | TBD | TBD |
 
 ## 9. What we cut and why
 
