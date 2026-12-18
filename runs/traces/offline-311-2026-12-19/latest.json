@@ -45,10 +45,61 @@
     },
     {
       "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T14:41:17.305844+00:00",
+      "finish": "2026-12-18T14:48:37.444623+00:00",
+      "seconds": 440.14,
+      "steps": 24,
+      "tokens": {
+        "input": 32037,
+        "output": 12143
+      },
+      "id": "s1-r0-tune",
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
       "role": "core",
-      "start": "2026-12-18T14:41:17.304731+00:00",
+      "start": "2026-12-18T14:48:14.228703+00:00",
+      "finish": "2026-12-18T15:12:05.482484+00:00",
+      "seconds": 1431.25,
+      "steps": 86,
+      "tokens": {
+        "input": 137098,
+        "output": 41052
+      },
       "id": "s1-r0-core",
-      "status": "process_present",
+      "status": "reported",
+      "failed_attempts": 1,
+      "failures": [
+        {
+          "start": "2026-12-18T14:41:17.304731+00:00",
+          "finish": "2026-12-18T14:47:59.227178+00:00",
+          "seconds": 401.92,
+          "exit_code": 0,
+          "stop": "length"
+        }
+      ],
+      "cutoffs": 1,
+      "compact_retry": true
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T15:12:05.533886+00:00",
+      "finish": "2026-12-18T15:20:17.999754+00:00",
+      "seconds": 492.47,
+      "steps": 34,
+      "tokens": {
+        "input": 220315,
+        "output": 10693
+      },
+      "id": "s1-r0-integration",
+      "status": "reported",
       "failed_attempts": 0,
       "failures": [],
       "cutoffs": 0,
@@ -57,8 +108,26 @@
     {
       "stage": 1,
       "role": "tune",
-      "start": "2026-12-18T14:41:17.305844+00:00",
-      "id": "s1-r0-tune",
+      "start": "2026-12-18T15:20:18.033474+00:00",
+      "finish": "2026-12-18T15:33:05.495113+00:00",
+      "seconds": 767.46,
+      "steps": 46,
+      "tokens": {
+        "input": 102869,
+        "output": 30774
+      },
+      "id": "s1-r0-measure",
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "proof",
+      "start": "2026-12-18T15:33:05.506407+00:00",
+      "id": "s1-r0-review",
       "status": "process_present",
       "failed_attempts": 0,
       "failures": [],
@@ -85,6 +154,52 @@
       "at": "2026-12-18T14:41:17.300276+00:00",
       "role": "proof",
       "decision": "probe_ready"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:12:05.514365+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "cbfe17f2f98541573ff223d420244d66cfc4c3b2",
+      "files": 14
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:12:05.524302+00:00",
+      "role": "tune",
+      "decision": "integrate",
+      "revision": "e2a0d45ba01bb39d614702333870ecd9c55fcb4e",
+      "files": 1
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:20:18.016621+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6",
+      "files": 2
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:20:18.016857+00:00",
+      "role": "core",
+      "decision": "BUILD",
+      "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:33:05.495687+00:00",
+      "role": "tune",
+      "decision": "REPAIR",
+      "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:33:05.496337+00:00",
+      "role": "runner",
+      "decision": "passed",
+      "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6",
+      "checks": 8
     }
   ],
   "measured": 0,
