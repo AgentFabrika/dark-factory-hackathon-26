@@ -89,3 +89,7 @@ No Evaluator verdict or stage 3 CLOSE had been recorded. Latency remains unverif
 [Decisions through 16:31:38 UTC on 18 December](exposure-stage-3-ship-best.json). The Conductor flagged a blocker at 15:37 and closed with SHIP_BEST at 16:28:30 when the two-hour budget expired. The Verifier accepted `1ffb2e6` and all 26 isolated checks passed. The ledger records no Evaluator verdict on that revision by closure. Latency remains unknown. The operator found no verified close for stages 1–3. The separate UI check and comparison remain gated.
 
 Stage 4 started with an identical copy of stage 3 in `516d397`. The inherited guide still targeted stage 3 at copy time. Both Builder and Optimizer posted contracts on `7650081`. No stage 4 BUILD was recorded at this checkpoint. The operator checked the receipts and tree hashes without intervening.
+
+## Exposure stage 4 · observation interrupted
+
+On 18 December at 17:31 UTC the operator could not reach the guest, even with a 30-second connection timeout. The guest kernel had reported ten tasks blocked for over 122 seconds. This does not establish why they blocked or whether the team stopped. No new build, verdict or closure could be verified beyond the contracts on `7650081`. The operator preserved the dispatch markers and left the room and processes untouched.
