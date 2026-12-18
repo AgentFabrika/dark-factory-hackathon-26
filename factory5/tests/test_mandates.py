@@ -17,7 +17,7 @@ from handoff import _ROLES, CONTRACT_SEATS, VERBS  # noqa: E402  single source f
 SEATS = {
     "conductor.md": ("Conductor", "deepseek-v4.1-flash", "high"),
     "builder.md": ("Builder", "deepseek-v4.1-flash", "high"),
-    "optimizer.md": ("Optimizer", "deepseek-v4-pro", "high"),
+    "optimizer.md": ("Optimizer", "deepseek-v4.1-flash", "high"),
     "verifier.md": ("Verifier", "deepseek-v4.1-flash", "high"),
     "evaluator.md": ("Evaluator", "deepseek-v4.1-flash", "high"),
 }

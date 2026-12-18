@@ -476,3 +476,11 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
   5. Select on one seed set, keep only what also wins on fresh seeds beyond noise on every variant; within noise keep the simpler; never change the evaluator to pass a candidate.
   6. The HANDOFF reports headroom and the families tried.
 - **Backup:** If headroom estimates prove misleading, drop step 2 and keep the rest.
+
+## ADR-039: The Optimizer runs deepseek-v4.1-flash, like every other seat
+
+- **Status:** Accepted and built on 18 December 2026. Takes effect from exposure-run2's restart.
+- **Evidence:** Medium. Ata's comparison (18 Dec): on OpenCode Go, V4.1 Flash (version 1214, updated 14 December) is cheaper than V4 Pro (version 0813, updated 13 August) and stronger on most agentic coding benchmarks. Both have a 1M context and 384K maximum output; only Flash reads images. On the operator's plan, the Pro seat used the limit fastest.
+- **Reason:** The ADR-026 placement of Pro on the Optimizer was a judgement, never a measured gain (FACTORY.md said so). With a newer, cheaper and stronger model available, the judgement no longer holds.
+- **Decision:** `optimizer.md` and `seats.example.json` name `opencode-go/deepseek-v4.1-flash`, effort high. All five seats now share one model.
+- **Backup:** If the Optimizer's hand-offs get worse on flash (headroom unmeasured, no family tried beyond the reference), compare one stage on each model before switching back.
