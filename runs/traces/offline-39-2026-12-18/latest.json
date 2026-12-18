@@ -127,15 +127,59 @@
       "stage": 1,
       "role": "core",
       "start": "2026-12-18T10:04:47.493543+00:00",
+      "finish": "2026-12-18T10:09:04.100078+00:00",
+      "seconds": 256.61,
       "model": "opencode-go/deepseek-v4.1-flash",
       "prompt_hash": "299bf3fb475a6f5c8f21c433faf5782acabea5d1eac633d71257bf53b099eddf",
+      "steps": 18,
+      "tokens": {
+        "input": 56204,
+        "output": 6642
+      },
       "id": "s1-r0-integration",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "8a9566dc54be72b91828f6a23451509294d7bab15f92f75537460dc7f2354a52",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "299bf3fb475a6f5c8f21c433faf5782acabea5d1eac633d71257bf53b099eddf"
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T10:09:04.129171+00:00",
+      "finish": "2026-12-18T10:20:17.464556+00:00",
+      "seconds": 673.34,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "04ff136744c54d961ce2cf29c9474c3a2e3a1c6f74b36863347b802565bd2903",
+      "steps": 15,
+      "tokens": {
+        "input": 88728,
+        "output": 9830
+      },
+      "id": "s1-r0-measure",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "244da4d5c2f4d844025c606362215e143c3666dfce0610c096d99bb35af7fa89",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "04ff136744c54d961ce2cf29c9474c3a2e3a1c6f74b36863347b802565bd2903"
+    },
+    {
+      "stage": 1,
+      "role": "proof",
+      "start": "2026-12-18T10:20:17.469418+00:00",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "3042b4f1b6009cdaf4f9f5ea4efce7cf0e5903588e9272d127321e63bc05a9a5",
+      "id": "s1-r0-review",
       "status": "process_present",
       "failed_attempts": 0,
       "failures": [],
       "cutoffs": 0,
       "compact_retry": false,
-      "request_hash": "299bf3fb475a6f5c8f21c433faf5782acabea5d1eac633d71257bf53b099eddf"
+      "request_hash": "3042b4f1b6009cdaf4f9f5ea4efce7cf0e5903588e9272d127321e63bc05a9a5"
     }
   ],
   "records": [
@@ -168,6 +212,39 @@
       "decision": "integrate",
       "revision": "7eb728e4d18a7c65e869af31d02c6305a31ecb3f",
       "files": 1
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T10:09:04.112249+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa",
+      "files": 1
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T10:09:04.112485+00:00",
+      "role": "core",
+      "decision": "BUILD",
+      "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa",
+      "report_hash": "8a9566dc54be72b91828f6a23451509294d7bab15f92f75537460dc7f2354a52"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T10:20:17.465145+00:00",
+      "role": "tune",
+      "decision": "REPAIR",
+      "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa",
+      "report_hash": "244da4d5c2f4d844025c606362215e143c3666dfce0610c096d99bb35af7fa89"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T10:20:17.465560+00:00",
+      "role": "runner",
+      "decision": "passed",
+      "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa",
+      "failure": null,
+      "checks": 8
     }
   ],
   "measured": 0,
