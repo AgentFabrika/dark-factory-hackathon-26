@@ -170,13 +170,21 @@
     {
       "stage": 1,
       "role": "proof",
-      "start": "2026-12-18T10:20:17.469418+00:00",
+      "start": "2026-12-18T10:28:49.340952+00:00",
       "model": "opencode-go/deepseek-v4.1-flash",
       "prompt_hash": "3042b4f1b6009cdaf4f9f5ea4efce7cf0e5903588e9272d127321e63bc05a9a5",
       "id": "s1-r0-review",
       "status": "process_present",
-      "failed_attempts": 0,
-      "failures": [],
+      "failed_attempts": 1,
+      "failures": [
+        {
+          "start": "2026-12-18T10:20:17.469418+00:00",
+          "finish": "2026-12-18T10:28:34.339593+00:00",
+          "seconds": 496.87,
+          "exit_code": 1,
+          "stop": "tool-calls"
+        }
+      ],
       "cutoffs": 0,
       "compact_retry": false,
       "request_hash": "3042b4f1b6009cdaf4f9f5ea4efce7cf0e5903588e9272d127321e63bc05a9a5"

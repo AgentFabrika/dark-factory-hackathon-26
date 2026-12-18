@@ -13,6 +13,10 @@ Tune reported two separate observations on the integrated service.
 
 These figures come from Tune's local measurements. The isolated checks do not independently replicate them. No quarter from the matched 3.5 comparison has run. UI quality remains unassessed.
 
+## Stage 1 review interrupted
+
+Proof's first review of `3a049a4` exited with code 1 at 10:28:34 UTC after 497 seconds. No review decision was recorded. The cause remains unknown. The relay retried the same review 15 seconds later. At this checkpoint the second attempt had no verdict. The latency failure still stands and no product repair has been verified.
+
 ## How the first blocker cleared
 
 Proof and Core each reached the model's output limit twice. All four incomplete processes returned zero. The operator changed the retry instructions to persist smaller edits and resume from local files. The assigned tasks and acceptance conditions stayed fixed. Both roles delivered on the next attempt. Proof prepared its checks in 8 min and Core supplied the service in 33 min 18 s on those attempts. These durations overlap.
