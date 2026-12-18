@@ -85,7 +85,20 @@ class Transport(Protocol):
 
 
 class BandTransport:
+    def __init__(self, seats: dict | None = None):
+        self.handles = {v["id"]: v.get("handle", "") for v in (seats or {}).values()}
+
     def send(self, room: str, body_file: Path) -> None:
+        # The CLI resolves handles. Room history stores immutable mention IDs.
+        first, mentions, evidence = body_file.read_text().split("\n", 2)
+        wire = []
+        for token in mentions.split():
+            match = re.fullmatch(r"@\[\[([^]]+)\]\]", token)
+            handle = self.handles.get(match[1]) if match else None
+            if not isinstance(handle, str) or not re.fullmatch(r"@?[^@/\s]+/[^@/\s]+", handle):
+                raise HandoffError("missing or invalid seat handle")
+            wire.append("@" + handle.removeprefix("@"))
+        body_file.write_text("\n".join((first, " ".join(wire), evidence)))
         r = subprocess.run(["band", "send", room, "--body-file", str(body_file)],
                            capture_output=True, text=True)
         if r.returncode != 0:
@@ -130,7 +143,6 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
          mention_ids: list[str], evidence: str, *, tries: int = 5, wait: float = 3.0) -> str:
     """Send one record, then confirm it in room history. Never resends."""
     body = format_record(verb, stage, sha, mention_ids, evidence)
-    first = body.split("\n", 1)[0]
     fd, name = tempfile.mkstemp(prefix="handoff-", suffix=".txt", dir="/tmp")
     try:
         os.fchmod(fd, 0o600)
@@ -152,7 +164,7 @@ def post(transport, room: str, verb: str, stage: int, sha: str | None,
         for m in msgs:
             content = m.get("content") or ""
             at = _parse_time(m.get("inserted_at", ""))
-            if content.startswith(first) and at is not None and at >= floor:
+            if content.strip() == body.strip() and at is not None and at >= floor:
                 return "RECORDED"
         if i < tries - 1 and wait:
             time.sleep(wait)
@@ -419,7 +431,7 @@ def main(argv: list[str] | None = None, transport=None) -> int:
             raise HandoffError(f"{a.verb} requires --sha")
         if sha:
             sha = check_sha(Path.cwd(), sha)
-        status = post(transport or BandTransport(), a.room, a.verb, a.stage, sha, ids,
+        status = post(transport or BandTransport(seats), a.room, a.verb, a.stage, sha, ids,
                       sys.stdin.read())
     except (HandoffError, KeyError, TypeError) as e:
         print(f"refused: {e if isinstance(e, HandoffError) else 'malformed seats file: ' + repr(e)}".replace("\n", " "), file=sys.stderr)

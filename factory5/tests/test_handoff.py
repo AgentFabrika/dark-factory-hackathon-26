@@ -239,5 +239,38 @@ class CliTests(unittest.TestCase):
             self.assertEqual(r.returncode, 2)
 
 
+class WireMentionTests(unittest.TestCase):
+    def test_band_cli_uses_handles_and_history_uses_ids(self):
+        import io
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            seats = Path(folder) / "test-seats.json"
+            seats.write_text(json.dumps({"seats": {
+                "Builder": {"handle": "team/build", "id": "b1"},
+                "Optimizer": {"handle": "team/tune", "id": "t2"},
+            }}))
+            def cli(cmd, **kw):
+                if cmd[1] == "send":
+                    wire = Path(cmd[-1]).read_text()
+                    self.assertEqual(wire.splitlines()[1], "@team/build @team/tune")
+                    self.assertEqual(wire.splitlines()[-1], "part 2")
+                    return subprocess.CompletedProcess(cmd, 0, "", "")
+                body = handoff.format_record("ASSIGN", 1, None, ["b1", "t2"], "part 2")
+                msg = dict(content=body, inserted_at=datetime.now(timezone.utc).isoformat())
+                return subprocess.CompletedProcess(cmd, 0, json.dumps([msg]), "")
+            with patch.object(handoff.subprocess, "run", cli), patch("sys.stdin", io.StringIO("part 2")):
+                result = handoff.main(["post", "--room", "R", "--stage", "1", "--verb",
+                                       "ASSIGN", "--to", "Builder,Optimizer", "--seats", str(seats)])
+            self.assertEqual(result, 0)
+
+    def test_different_part_with_same_header_is_not_a_receipt(self):
+        tr = FakeTransport()
+        earlier = handoff.format_record("ASSIGN", 1, None, ["b1"], "part 1")
+        tr.history = lambda _: [dict(content=earlier, inserted_at=datetime.now(timezone.utc).isoformat())]
+        state = handoff.post(tr, "R", "ASSIGN", 1, None, ["b1"], "part 2", tries=1)
+        self.assertEqual(state, "UNCONFIRMED")
+        self.assertEqual(len(tr.sent), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
