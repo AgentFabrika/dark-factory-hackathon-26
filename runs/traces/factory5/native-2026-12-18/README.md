@@ -75,3 +75,11 @@ The Conductor requested the first repair. A new build needs both verdicts on the
 On `40db6c0`, the Evaluator recorded p99 of 1,335.9 and 1,313.0 ms across two bursts of 21 concurrent plan requests, down from 7,612.8 ms on `6048ce7`. Mixed traffic reached 7,833.7 and 5,497.1 ms. Both workloads exceeded the 1,000 ms limit. The service waits for earlier plans before committing and can repeat computation after a state change. Their timing contributions remain unknown.
 
 At 14:27:39 UTC the Conductor used SHIP_BEST. Stage 3 started from an identical copy of stage 2 and received contracts on `fffe5bd`. No stage 3 BUILD was recorded at this checkpoint. Neither stage 1 nor 2 has a verified closure. The separate UI check and twelve-case comparison remain gated. No further operator intervention occurred.
+
+## Exposure stage 3 · first builds and launch guide repair
+
+[Eight events through 15:20:33 UTC on 18 December](exposure-stage-3-first-builds.json). The operator validated 26/26 isolated checks on the first build `9f817a4`. The Optimizer then changed the policy and tests and reported BLOCKED twice on `890ff86`. The Builder submitted that revision. No separate isolated receipt was found for it.
+
+The Verifier rejected `890ff86` because the inherited guide still launched stage 2. The Builder changed only the guide in `1ffb2e6`. The Verifier accepted the correction and the operator validated 26/26 isolated checks on the new revision. This repeated the stale stage 2 handoff problem. A pre-build check of both documented launch targets against the current stage would catch it.
+
+No Evaluator verdict or stage 3 CLOSE had been recorded. Latency remains unverified. Stages 1 and 2 still lack verified closures, so the separate UI check and comparison remain pending. The operator made no changes to the team or product.

@@ -1,0 +1,96 @@
+{
+  "human_messages": 1,
+  "attention": 0,
+  "events": [
+    {
+      "utc": "2026-12-18T14:35:19.395235Z",
+      "role": "Verifier",
+      "event": "CONTRACT",
+      "stage": 3,
+      "sha": "fffe5bd1ebe32faa65e8c6ff68f5e2653e444409"
+    },
+    {
+      "utc": "2026-12-18T14:57:23.813299Z",
+      "role": "Builder",
+      "event": "BUILD",
+      "stage": 3,
+      "sha": "9f817a46c0857cb468f28664d6284cf3e797f21c"
+    },
+    {
+      "utc": "2026-12-18T15:04:28.089309Z",
+      "role": "Optimizer",
+      "event": "BLOCKED",
+      "stage": 3,
+      "sha": "890ff86c3dcd5c5aa55f9d5cc36dac0c5a79e1d4"
+    },
+    {
+      "utc": "2026-12-18T15:04:57.304440Z",
+      "role": "Optimizer",
+      "event": "BLOCKED",
+      "stage": 3,
+      "sha": "890ff86c3dcd5c5aa55f9d5cc36dac0c5a79e1d4"
+    },
+    {
+      "utc": "2026-12-18T15:05:00.109137Z",
+      "role": "Builder",
+      "event": "BUILD",
+      "stage": 3,
+      "sha": "890ff86c3dcd5c5aa55f9d5cc36dac0c5a79e1d4"
+    },
+    {
+      "utc": "2026-12-18T15:16:59.031699Z",
+      "role": "Verifier",
+      "event": "REJECT",
+      "stage": 3,
+      "sha": "890ff86c3dcd5c5aa55f9d5cc36dac0c5a79e1d4"
+    },
+    {
+      "utc": "2026-12-18T15:17:44.091577Z",
+      "role": "Builder",
+      "event": "BUILD",
+      "stage": 3,
+      "sha": "1ffb2e621c07bc18a93a21c1dd4a4dcdde108cdc"
+    },
+    {
+      "utc": "2026-12-18T15:20:33.842952Z",
+      "role": "Verifier",
+      "event": "ACCEPT",
+      "stage": 3,
+      "sha": "1ffb2e621c07bc18a93a21c1dd4a4dcdde108cdc"
+    }
+  ],
+  "checks": [
+    {
+      "stage": 3,
+      "sha": "9f817a46c0857cb468f28664d6284cf3e797f21c",
+      "passed": 26,
+      "total": 26
+    },
+    {
+      "stage": 3,
+      "sha": "890ff86c3dcd5c5aa55f9d5cc36dac0c5a79e1d4",
+      "receipt": "not_found"
+    },
+    {
+      "stage": 3,
+      "sha": "1ffb2e621c07bc18a93a21c1dd4a4dcdde108cdc",
+      "passed": 26,
+      "total": 26
+    }
+  ],
+  "results": [
+    {
+      "stage": 3,
+      "sha": "890ff86c3dcd5c5aa55f9d5cc36dac0c5a79e1d4",
+      "launch_instructions_passed": false,
+      "verifier": "REJECT"
+    },
+    {
+      "stage": 3,
+      "sha": "1ffb2e621c07bc18a93a21c1dd4a4dcdde108cdc",
+      "launch_instructions_passed": true,
+      "verifier": "ACCEPT",
+      "verified": false
+    }
+  ]
+}
