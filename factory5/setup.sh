@@ -48,13 +48,52 @@ if [ -e "$SEATS_JSON" ]; then
   exit 1
 fi
 
+# an earlier run's team makes step 4 fail after the agents exist: refuse before creating anything
+if ! teams=$(band team list --json 2>&1); then
+  echo "refusing: cannot list Band teams: $teams" >&2
+  exit 1
+fi
+if ! printf '%s' "$teams" | "$PY" -c '
+import json, sys
+def names(o):
+    if isinstance(o, dict):
+        if isinstance(o.get("name"), str):
+            yield o["name"]
+        for v in o.values():
+            yield from names(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from names(v)
+raw = sys.stdin.read()
+try:
+    d = json.loads(raw)
+except ValueError:
+    sys.exit(0 if sys.argv[1] not in raw else 1)
+sys.exit(1 if sys.argv[1] in names(d) else 0)
+' "$TEAM"; then
+  echo "refusing: a Band team named \"$TEAM\" already exists. Delete it and its agents first:" >&2
+  echo "  band team list; band team delete <id>; band rm --as <handle> --agent-id <id> for each seat" >&2
+  exit 1
+fi
+
 TMP=$(mktemp -d)
 : > "$TMP/creds"     # seat state folders that got a copy of the login in this run
+: > "$TMP/done"      # steps finished after the first agent create
 cleanup() {
   rc=$?
   if [ "$rc" -ne 0 ] && [ -s "$TMP/creds" ]; then
-    while IFS= read -r st; do rm -rf "$st"; done < "$TMP/creds"
-    echo "removed the OpenCode login copies this run made (band-work/private/<seat>/.seat)" >&2
+    if [ -e "$TMP/agents" ]; then
+      # agents may exist and need their login: keep the copies, say what is missing
+      echo "kept the OpenCode login copies (band-work/private/<seat>/.seat): agents may exist." >&2
+      missing=""
+      for step in seats.json mandates team delegation; do
+        grep -qx "$step" "$TMP/done" || missing="$missing $step"
+      done
+      echo "Setup is incomplete. Steps not done:$missing" >&2
+    else
+      while IFS= read -r st; do rm -rf "$st"; done < "$TMP/creds"
+      echo "removed the OpenCode login copies this run made (band-work/private/<seat>/.seat)" >&2
+    fi
   fi
   rm -rf "$TMP"
 }
@@ -111,10 +150,12 @@ fi
 report_created() {
   echo "Agents created so far:" >&2
   cat "$TMP/created" >&2
-  echo "Delete these agents in Band Desktop, remove $SEATS_JSON and rerun." >&2
+  echo "Delete these agents in Band Desktop (and the team \"$TEAM\" if it exists), remove $SEATS_JSON" >&2
+  echo "and rerun with a fresh workspace." >&2
 }
 
-# 1. create the five agents
+# 1. create the five agents (from here on an agent may exist: keep the login copies)
+: > "$TMP/agents"
 for s in $SEATS; do
   lower=$(printf '%s' "$s" | tr 'A-Z' 'a-z')
   if [ "$SANDBOX" = 1 ]; then
@@ -194,6 +235,7 @@ with open(sys.argv[3], "w") as f:
     f.write("\n")
 ' "$EXAMPLE" "$TMP/created" "$SEATS_JSON"
 echo "wrote $SEATS_JSON"
+echo seats.json >> "$TMP/done"
 
 # 3. install a copy of each mandate (stdin, not live-linked)
 while IFS='	' read -r seat id handle; do
@@ -215,6 +257,7 @@ sys.stdout.write(t)
     exit 1
   fi
 done < "$TMP/created"
+echo mandates >> "$TMP/done"
 
 # 4. team
 set -- team create "$TEAM"
@@ -224,6 +267,7 @@ if ! err=$(band "$@" 2>&1); then
   report_created
   exit 1
 fi
+echo team >> "$TMP/done"
 
 # 5. let the Conductor start the peers' conversations anew at each stage (handoff.py fresh).
 # Not fatal: without it `fresh` reports a failure and the run goes on with one conversation.

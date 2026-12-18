@@ -35,6 +35,9 @@ if [ "$1 $2" = "agent create" ]; then
   else
     echo "{\"id\":\"uuid-$n\",\"handle\":\"own/$name\"}"
   fi
+elif [ "$1 $2" = "team list" ]; then
+  [ -n "${FAKE_BAND_TEAMS_FAIL:-}" ] && { echo "$FAKE_BAND_TEAMS_FAIL" >&2; exit 5; }
+  printf '%s\n' "${FAKE_BAND_TEAMS:-[]}"
 elif [ "$1 $2 $3" = "agent instructions set" ]; then
   echo "STDIN-BEGIN" >> "$LOG"; cat >> "$LOG"; echo "STDIN-END" >> "$LOG"
 fi
@@ -89,6 +92,10 @@ class SetupTest(unittest.TestCase):
         if not self.log.exists():
             return []
         return [l for l in self.log.read_text().splitlines() if l.startswith("CALL")]
+
+    def changing_calls(self):
+        # every band call but the read-only team check that runs before anything is created
+        return [c for c in self.calls() if not c.startswith("CALL|team|list")]
 
     def test_installs_instructions(self):
         r = self.run_setup(str(self.ws))
@@ -207,7 +214,7 @@ class SetupTest(unittest.TestCase):
         self.assertIn("uuid-1", out)
         self.assertIn("uuid-2", out)
         self.assertEqual(sum(c.startswith("CALL|agent|create") for c in self.calls()), 3)
-        self.assertFalse(any("team" in c for c in self.calls()))
+        self.assertFalse(any("team" in c for c in self.changing_calls()))
 
     def test_missing_mandate_aborts_without_empty_instructions(self):
         (self.kit / "mandates" / "builder.md").unlink()
@@ -218,7 +225,7 @@ class SetupTest(unittest.TestCase):
         self.assertIn("Delete these agents", r.stderr)
         text = self.log.read_text()
         self.assertEqual(text.count("STDIN-BEGIN"), 1)  # only the conductor, never empty
-        self.assertFalse(any(c.startswith("CALL|team") for c in self.calls()))
+        self.assertFalse(any(c.startswith("CALL|team") for c in self.changing_calls()))
 
     def test_empty_mandate_aborts_without_instructions(self):
         (self.kit / "mandates" / "conductor.md").write_text("")
@@ -275,7 +282,7 @@ class SetupTest(unittest.TestCase):
             self.assertEqual(r.returncode, 1, link)
             self.assertIn("refusing symlink", r.stderr, link)
             self.assertIn("fresh workspace", r.stderr, link)
-            self.assertEqual(self.calls(), [], link)
+            self.assertEqual(self.changing_calls(), [], link)
             self.assertEqual(list(target.iterdir()), [], link)  # nothing written through the link
 
     def test_refuses_reused_workspace(self):
@@ -283,16 +290,50 @@ class SetupTest(unittest.TestCase):
         r = self.run_setup(str(self.ws))
         self.assertEqual(r.returncode, 1)
         self.assertIn("fresh workspace", r.stderr)
-        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.changing_calls(), [])
         self.assertFalse((self.ws / "band-work" / "private" / "builder" / ".seat").exists())
 
-    def test_failure_removes_login_copies(self):
+    def test_failure_after_agents_exist_keeps_login_copies(self):
+        # run2: removing the copies left the created agents without a login
         r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_FAIL_AT="3"))
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("removed the OpenCode login copies", r.stderr)
+        self.assertNotIn("removed the OpenCode login copies", r.stderr)
+        self.assertIn("kept the OpenCode login copies", r.stderr)
+        self.assertIn("Steps not done: seats.json mandates team delegation", r.stderr)
         for seat in LOWER:
-            self.assertFalse((self.ws / "band-work" / "private" / seat / ".seat").exists(), seat)
-            self.assertTrue((self.ws / "band-work" / "private" / seat).is_dir(), seat)
+            f = self.ws / "band-work" / "private" / seat / ".seat" / "data" / "imported"
+            self.assertTrue(f.exists(), seat)
+
+    def test_refuses_existing_team_before_creating_anything(self):
+        teams = json.dumps([{"id": "t-1", "name": "Other"}, {"id": "t-2", "name": "Five-seat factory"}])
+        r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_TEAMS=teams))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('team named "Five-seat factory" already exists', r.stderr)
+        self.assertIn("band team delete", r.stderr)
+        self.assertEqual(self.changing_calls(), [])
+        self.assertEqual([c for c in self.calls()], ["CALL|team|list|--json"])
+        self.assertFalse(self.ws.exists())
+        self.assertFalse((self.kit / "seats.json").exists())
+
+    def test_existing_team_found_in_nested_json(self):
+        teams = json.dumps({"teams": [{"team": {"name": "Five-seat factory", "members": []}}]})
+        r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_TEAMS=teams))
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(self.changing_calls(), [])
+
+    def test_other_teams_do_not_block(self):
+        teams = json.dumps({"teams": [{"name": "Five-seat factory 2"}, {"name": "Other"}]})
+        r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_TEAMS=teams))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Setup done", r.stdout)
+
+    def test_refuses_when_teams_cannot_be_listed(self):
+        r = self.run_setup(str(self.ws), env=dict(self.env, FAKE_BAND_TEAMS_FAIL="daemon down"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("cannot list Band teams", r.stderr)
+        self.assertIn("daemon down", r.stderr)
+        self.assertEqual(self.changing_calls(), [])
+        self.assertFalse(self.ws.exists())
 
     def test_failed_import_removes_earlier_copies(self):
         oc = self.opencode.read_text().replace(
@@ -303,7 +344,7 @@ class SetupTest(unittest.TestCase):
         self.assertIn("removed the OpenCode login copies", r.stderr)
         for seat in LOWER:
             self.assertFalse((self.ws / "band-work" / "private" / seat / ".seat").exists(), seat)
-        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.changing_calls(), [])
 
     def test_checklist_grants_no_outside_files(self):
         r = self.run_setup(str(self.ws))
@@ -364,6 +405,11 @@ class SetupTest(unittest.TestCase):
         self.assertIn("daemon unreachable", r.stderr)
         self.assertIn("uuid-5", r.stderr)
         self.assertIn("remove", r.stderr)
+        # the agents exist and need their login: keep the copies, name the missing steps
+        self.assertIn("kept the OpenCode login copies", r.stderr)
+        self.assertIn("Steps not done: team delegation", r.stderr)
+        for seat in LOWER:
+            self.assertTrue((self.ws / "band-work" / "private" / seat / ".seat").exists(), seat)
 
 
 if __name__ == "__main__":
