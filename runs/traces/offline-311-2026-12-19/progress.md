@@ -18,3 +18,7 @@ This demonstrates automatic recovery from a truncated delivery. Product improvem
 - **Operator.** Confirmed the empty starter `60c55c4`, checked isolation for all four roles and sealed both comparison panels before opening the stage. The twelve reference quarters passed the completeness check. The new run inherited the original cutoff of 05:41:38 UTC on 19 December. No old service, planner or agent workspace was supplied.
 - **Agents.** Work began at 14:40:33 UTC on 18 December. Proof delivered one syntax-checked probe in 37.34 seconds. Flow delivered the shared interface in 43.93 seconds. Both completed without retry. The relay released Core and Tune together at 14:41:17 UTC. No manual follow-up was sent.
 - **Interpretation.** The missing precheck that blocked 3.10 is resolved for this stage. The probe receipt established file delivery only. This trial does not establish memory-failure recovery on BAND or a competition score.
+
+## Stage 1 · observation interrupted
+
+On 18 December at 17:32 UTC the operator could not retrieve a fresh snapshot. The guest connection timed out before the check could run. The guest kernel had reported ten tasks blocked for over 122 seconds. The cause and the state of the repair round are unknown. The last archived snapshot remains unchanged. No replacement build, measurement or freeze is inferred from this outage. The operator made no changes to the run.
