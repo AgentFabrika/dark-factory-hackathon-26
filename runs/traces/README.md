@@ -6,6 +6,8 @@
 
 [Later rehearsal · Exposure 3.6](Exposure-36.md) closed all four stages after one dispatch. Its separate review found four issues that the sample checks missed.
 
+[18 Dec · BAND results and failure traces](overnight-2026-12-18/) · 3.5 won all completed pairs. 3.7 closed four stages but timed out on replay. 3.8 stalled at startup.
+
 [Factory5 logs and measurements](factory5/) · [Assisted Exposure through stage 4](factory5/cold-start/) · [Cachet evidence](factory5/cachet/)
 
 ## Start with a rejected build

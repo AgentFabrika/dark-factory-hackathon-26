@@ -4,6 +4,8 @@ Four coding agents work together in BAND to build and test a service in four sta
 
 [Hackathon](https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon) · [Participant guide](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md) · [Stage 1 specification](experiments/lab/stage-1.md)
 
+[18 Dec · BAND results and failure traces](runs/traces/overnight-2026-12-18/) · 3.5 won all completed pairs. 3.7 closed four stages but timed out on replay. 3.8 stalled at startup.
+
 [Factory5 logs and measurements](runs/traces/factory5/) · [Assisted Exposure through stage 4](runs/traces/factory5/cold-start/) · [Cachet evidence](runs/traces/factory5/cachet/)
 
 ## Follow a real build
