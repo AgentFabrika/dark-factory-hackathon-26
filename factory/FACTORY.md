@@ -1,6 +1,23 @@
-# Memory Leak · development candidate 3.6
+# Memory Leak · four-seat mandate candidate
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
+
+## How to evaluate this candidate
+
+This is an opt-in change to the four-seat kit based on the [five-seat mandate format](https://github.com/atacolak/dark-factory/blob/irem/docs/superpowers/specs/2026-12-17-mandate-format.md). [Issue 19](../experiments/bench/reports/Comparison-19.md) proposes a measurement procedure for two different factories. Neither branch requires the other's roles. Never replace mandates in a running room or import records, historical code or private cases into a seat.
+
+- All four files follow the same section order. Nine identical rules come first after the role summary. Each received record has an action and a response. The role tool remains responsible for sender, revision, delivery and closure checks. Effort defaults to the harness setting in this proposal. Confirm the actual model and setting before binding a new seat.
+- MLCore checks a runnable baseline early where one exists. An early local check cannot advance the chain. This kit requires an integrated BUILD because it has no separate event protecting a later optimizer handoff from premature closure.
+- MLTune checks feasibility and time limits before comparing methods. It estimates attainable improvement where practical and rechecks HEAD between short batches. MLProof exercises a fresh comparison on independently chosen cases. It still shares a machine with the authors. A mandate alone cannot isolate a dataset.
+- The reviewer's negative decision can precede measurement. A positive one still requires the same BUILD, MEASURE and isolated report. A post retry with different evidence now fails without sending again. An unresolved delivery stays unresolved.
+
+### Evidence and limits
+
+Against the archive at `acc127b`, retrying changed BUILD, MEASURE, ACCEPT and REJECT evidence returned RECORDED for each in the simulated transport. The candidate refuses all four. The tests cover replay of an unchanged receipt, altered evidence and truncated history. They do not show that a real room lost evidence. The old and candidate mandates both passed the organizer's static mandate checks for Exposure and Toy at kickoff `4c87496`. The four new structure tests enforce local conventions only.
+
+The candidate has 3,629 whitespace-delimited words across four files, up from 3,393. This is a potential context cost. No model spend, latency reduction or product improvement has been measured for these instructions. The previous deployment history below describes earlier kits only.
+
+For a future authorized comparison, pin the tool revision on both sides and vary only the four mandate files. Use separate fresh rooms, identical model and limits, the same stage briefs and the same sealed evaluation inputs. Keep the trial owner out of the room after dispatch. Preserve early stops and broken quarters. Compare accepted delivery time, complete stage chain, independent defects caught, measured loss per profile, slow calls and spend. A quicker preliminary build alone cannot justify adoption. If results conflict, keep the current kit. A comparison between four and five seats cannot attribute gains to formatting.
 
 ## Division of work
 
@@ -175,7 +192,7 @@ If a review arrives after the bounded wait, the reviewer mentions both MLFlow an
 
 ## Local check
 
-The 75 local tests cover room delivery, recovery, revision checks and detection of owner contact. A separate replay checked all four original toy revisions and their cumulative isolated reports against the new Git checks. That replay exercises historical evidence and cannot demonstrate a new live four-stage completion.
+The local tests cover room delivery, recovery, revision checks and detection of owner contact. A separate replay checked all four original toy revisions and their cumulative isolated reports against the new Git checks. That replay exercises historical evidence and cannot demonstrate a new live four-stage completion.
 
 Run `python3 -B -m unittest -v` here using Linux, Python 3.11+ and Git. The tests use disposable Git history and a simulated BAND transport. test_chain.py launches the command as a new process with a local BAND stand-in on PATH. Four invented briefs, four Git trees, 12-message pages, three process failures after delivery, and a final replay exercise the handoff. The run must reconstruct every byte and issue exactly one closure for each revision. The exercise never runs the product or later official suites.
 

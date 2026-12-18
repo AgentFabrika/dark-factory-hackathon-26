@@ -1,5 +1,7 @@
 # Memory Leak · Dark Factory
 
+**Opt-in mandate candidate.** [What changed and what is still unmeasured](factory/FACTORY.md#how-to-evaluate-this-candidate) · [Proposed shared comparison](experiments/bench/reports/Comparison-19.md). No live session uses this change as part of this review.
+
 Four coding agents work together in BAND to build and test a service in four stages. **Exposure** is the service. It decides which software updates a fleet should install each day. **Toy** is a counter app we used to rehearse the same workflow. The **lab** compares patching policies on identical sequences of events.
 
 [Hackathon](https://starfieldlabs.ai/ai-hackathons/dark-factory-hackathon) · [Participant guide](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md) · [Stage 1 specification](experiments/lab/stage-1.md)
@@ -81,7 +83,7 @@ The coordinator checks BAND sender identities, a common commit across the three 
 | Exposure 3.3 · archived stage 1 | Operator-assisted closure at `ab64767`. Passed 8/8 isolated tests, 1,174 behavior checks and 62 persistence checks. | [Closure](experiments/bench/dev33/closure.json) · [198 simulations and service measurements](experiments/bench/dev33/README.md) |
 | Stage 2 lab · `ea10a55` | One paired run went from 265.72 to 16.51 seconds. A copy with only a network setting changed passed 6/6 audits and averaged 60.68 points. Long IDs caused horizontal overflow on phones. | [Limits and replay](experiments/bench/dev33/stage2/README.md) |
 | Stage 3 · development room 3.3 · `1ed42aa` | 26/26 cumulative published checks. In a separate replay, three fresh 90-day worlds passed the audit. Mean raw score 65.7 against a local baseline. | [Inputs, scores and replay](experiments/bench/dev33/stage3/README.md) |
-| Factory v3.6 candidate | 75 local tests cover stage transitions, role handoffs, recovery and duplicate suppression. These test the factory itself. | [Test scope](factory/FACTORY.md) |
+| Four-seat mandate candidate | Offline tests cover stage transitions, role handoffs, recovery and duplicate suppression. These test the factory itself. | [Test scope](factory/FACTORY.md) |
 | Planner · 36 fresh 90-day scenarios | v3 **54.78**, v4 **56.43**, v4+ **56.57**. Optimistic upper bound **70.29**. | [72 scenarios](experiments/ascent/Exposure-72.csv) |
 | Long runs · 12 separate 120/180-day scenarios | v4+ **63.12**, adjusted policy **63.60**. Loss fell in 11 of 12 scenarios. | [Paired results](experiments/horizon/holdout.csv) |
 

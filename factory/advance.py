@@ -342,7 +342,8 @@ def history(room, channel="text"):
         args = ["--cursor", c]
 
 
-def receipt(cfg, events, repo, reports, request, evidence):
+def receipt(cfg, messages, repo, reports, request, evidence):
+    events = index(messages, cfg)
     kind, n, revision = request
     head = command("git", "rev-parse", "HEAD", cwd=repo)
     need(re.fullmatch(r"[a-f0-9]{7,40}", revision) and head.startswith(revision)
@@ -352,7 +353,19 @@ def receipt(cfg, events, repo, reports, request, evidence):
          and 0 < len(evidence) <= 4000 and not re.search(r"@|(?m:^V3 )|\x00", evidence),
          "use plain evidence without mentions or protocol headers (1-4000 characters)")
     existing = {k for k, i, rev in events if i == n and rev == head}
+    owner = AUTHORS[kind]
+    names = recipients(cfg, tuple(r for r in ROLES if r != owner))
+    header = f"V3 {kind} {n} {head}"
+    body = f"{header}\n{names}\n{evidence}"
     if kind in existing:
+        # A retried post must confirm these exact observations, even after
+        # reconciliation has cleared the pending intent. Never send a correction here.
+        recorded = {
+            m["content"].strip() for m in messages
+            if m["message_type"] == "text" and m["sender_id"] == cfg["ids"][owner]
+            and m["content"].strip().partition("\n")[0] == header
+        }
+        need(recorded == {body}, "recorded evidence differs, do not resend")
         return "RECORDED", None
     need(not existing.intersection({"ACCEPT", "REJECT"}), "review already decided")
     need(kind == "BUILD" or "BUILD" in existing, "wait for BUILD on the checked commit")
@@ -361,8 +374,7 @@ def receipt(cfg, events, repo, reports, request, evidence):
     check_tree(repo, n, head, frozen)
     if kind == "ACCEPT":
         proof(reports, n, head, cfg.get("track", "exposure"))
-    names = recipients(cfg, tuple(r for r in ROLES if r != AUTHORS[kind]))
-    return "POST", f"V3 {kind} {n} {head}\n{names}\n{evidence}"
+    return "POST", body
 
 
 def correction(cfg, messages, head, action, expired):
@@ -571,10 +583,9 @@ def main():
 
         if a.post:
             need(action == "VERIFIED", "incomplete or inactive assignment")
-            events = index(messages, cfg)
             if kind == "BUILD" and cfg.get("starter"):
-                check_lineage(repo, cfg["starter"], int(stage), head, events)
-            return receipt(cfg, events, repo, reports, (kind, int(stage), revision), evidence)
+                check_lineage(repo, cfg["starter"], int(stage), head, index(messages, cfg))
+            return receipt(cfg, messages, repo, reports, (kind, int(stage), revision), evidence)
         if a.deliver and action in ("WAIT_AUTHORS", "WAIT_REVIEW", "REPAIR"):
             return correction(cfg, messages, head, action,
                               bool(a.watch) and time.monotonic() >= deadline)

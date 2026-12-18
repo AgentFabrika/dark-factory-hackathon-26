@@ -198,6 +198,35 @@ class Transport(TestCase):
         with self.assertRaises(ValueError):
             self.as_role("MLProof","--post","ACCEPT","1","a"*40)
 
+    def test_replay_must_match_full_evidence(self):
+        self.invoke("--deliver")
+        for role, verb in (("MLCore", "BUILD"), ("MLTune", "MEASURE"), ("MLProof", "REJECT")):
+            with self.subTest(verb=verb):
+                args = ("--post", verb, "1", "a" * 7)
+                body = "first observation\nsecond observation"
+                self.assertEqual(self.as_role(role, *args, evidence=body), "RECORDED")
+                count = len(self.rows)
+                self.assertEqual(self.as_role(role, *args, evidence=body), "RECORDED")
+                with self.assertRaisesRegex(ValueError, "evidence differs"):
+                    self.as_role(role, *args, evidence=body + " changed")
+                self.rows[-1]["content"] = self.rows[-1]["content"].split("second observation")[0]
+                with self.assertRaisesRegex(ValueError, "evidence differs"):
+                    self.as_role(role, *args, evidence=body)
+                self.assertEqual(len(self.rows), count)
+
+    def test_accept_cannot_attest_to_changed_coverage_on_retry(self):
+        self.invoke("--deliver")
+        self.as_role("MLCore", "--post", "BUILD", "1", "a" * 7)
+        self.as_role("MLTune", "--post", "MEASURE", "1", "a" * 7)
+        args = ("--post", "ACCEPT", "1", "a" * 7)
+        with patch.object(a, "proof") as report:
+            self.assertEqual(self.as_role("MLProof", *args, evidence="two checks"), "RECORDED")
+            report.assert_called()
+        count = len(self.rows)
+        with self.assertRaisesRegex(ValueError, "evidence differs"):
+            self.as_role("MLProof", *args, evidence="three checks")
+        self.assertEqual(len(self.rows), count)
+
     def test_no_post_on_invalid_revision_actor_stage_or_evidence(self):
         self.invoke("--deliver")
         count=len(self.rows)
