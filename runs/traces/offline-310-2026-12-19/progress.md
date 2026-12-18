@@ -2,9 +2,17 @@
 
 [Opening record](opening.json) · [Latest evidence](latest.json) · [Controller and tests](../../../infra/vm/offline310/README.md)
 
-**Stage 1 open, awaiting Core and Tune.** The integrated tree was still the empty starter `9ed42a1` at 14:02 UTC on 18 December. No BUILD, product test verdict or measured repair yet.
+**Stage 1 blocked before independent review.** At 14:33 UTC on 18 December the only integrated revision was the empty starter `9ed42a1`. No BUILD or performance comparison had been recorded.
 
-## Delivery risk
+## Precheck timeout and author delivery
+
+- At 14:12:46 UTC Proof reached the 1,550-second turn limit on its second attempt. It exited on SIGTERM after 1,550.09 seconds with 17 check files but no delivery receipt. The opening process failed. The relay permits a third attempt only after two output cutoffs. A cutoff followed by a timeout does not qualify.
+- Tune delivered its first turn at 14:22:24 UTC after 58 steps. By 14:31 UTC Core had seven product files and thirteen check files. No Core receipt was present. File counts establish activity only.
+- The main cycle was still active. Even if integration succeeds, the cycle requires Proof’s missing precheck before independent measurement. The failure occurred before any product verdict. No operator intervention occurred.
+
+For the next trial, require a small executable precheck and its receipt before expanding coverage. Keep every final acceptance check in place.
+
+## Earlier delivery risk
 
 Core's first two responses hit the output limit at 13:52:46 and 13:57:38 UTC. Both exited with code zero and neither delivered. The relay began its third and last attempt for this turn at 13:57:38 UTC. At 14:02:17, Core had no product files. Tune had one product file and seven check files. Proof had ten check files. These counts describe work in progress only.
 
