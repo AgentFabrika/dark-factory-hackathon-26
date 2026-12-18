@@ -1,6 +1,6 @@
 # Optimizer role and an unblocked stage: working design, 18 December 2026
 
-Status: in discussion (Irem, with Claude). Nothing here is built yet. Tracked in #14, #15, #16, #17 and #18.
+Status: decisions 1, 2 and 4 of section 4 and the generic Optimizer rules are built as ADR-036 (#14), ADR-037 (#15) and ADR-038 (#17), not run live yet. #16 (latency under load) and #18 (delivery confirmation) are open.
 
 ## 1. Why we are revisiting this
 
