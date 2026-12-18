@@ -37,3 +37,16 @@ The agents closed both stages in 1 h 37 min 42 s after one operator assignment a
 ## Exposure started
 
 After both Cachet closures and an idle check on all five seats, the operator sent one task to the new team at 10:33:06 UTC. The [opening events](exposure-start.json) confirm delivery. The Conductor assigned stage 1 work and the Evaluator, Optimizer and Builder returned contracts on `e08d72f`. That revision opens the ledger. The first six events contain no BUILD, independent test result or stage closure. No follow-up intervention was recorded.
+
+## Exposure stage 1 · two rejections
+
+The [next ten decisions and check counts](exposure-stage-1-rejections.json) continue the opening trace through 11:27:41 UTC on 18 December. The operator verified the isolated receipts for both builds. The agents issued both verdicts independently of those checks. The room still had one operator assignment and zero attention events.
+
+| Builder revision | Isolated checks passed | Evaluator p99 at 50 concurrent requests | Evaluator | Verifier |
+| --- | ---: | ---: | --- | --- |
+| `cecd212` · reference | 8 | 1,729.1 ms | FAIL | REJECT |
+| `7cf7995` · optimized | 8 | 8,051.6 ms | FAIL | REJECT |
+
+Both builds exceeded the 1,000 ms request limit. The Evaluator reported 431 ms for a single sequential plan on the second build. The p99 values come from the Evaluator's load runs. The Verifier independently found concurrent requests over the limit. The operator did not rerun those workloads.
+
+The Conductor requested a fix. The Optimizer changed selection under limited capacity in `7cd22eb` and reported BLOCKED. That change had no BUILD or latency verdict at this checkpoint. The second build holds the shared write lock during planning, so writes can queue. The time spent waiting for the lock has not been measured. The next build needs fresh concurrent measurements and matching approvals before stage 1 can close.

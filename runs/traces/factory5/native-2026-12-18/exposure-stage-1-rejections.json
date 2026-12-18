@@ -1,0 +1,88 @@
+{
+  "human_messages": 1,
+  "attention": 0,
+  "events": [
+    {
+      "utc": "2026-12-18T10:48:37.233400Z",
+      "role": "Verifier",
+      "event": "CONTRACT",
+      "stage": 1,
+      "sha": "e08d72f11feb5efece70fbe7cfb03860d914014c"
+    },
+    {
+      "utc": "2026-12-18T11:07:21.890182Z",
+      "role": "Optimizer",
+      "event": "BLOCKED",
+      "stage": 1,
+      "sha": "0ebe30f6a8a1876a0fb55c238935c03bf65a6b47"
+    },
+    {
+      "utc": "2026-12-18T11:12:17.942205Z",
+      "role": "Builder",
+      "event": "BUILD",
+      "stage": 1,
+      "sha": "cecd2128ac35b24f88ea959f20631984d343fdf4"
+    },
+    {
+      "utc": "2026-12-18T11:15:35.429693Z",
+      "role": "Builder",
+      "event": "BUILD",
+      "stage": 1,
+      "sha": "7cf79952e2aa8632d964c8702297cc3059bf37d0"
+    },
+    {
+      "utc": "2026-12-18T11:17:46.659562Z",
+      "role": "Evaluator",
+      "event": "FAIL",
+      "stage": 1,
+      "sha": "cecd2128ac35b24f88ea959f20631984d343fdf4"
+    },
+    {
+      "utc": "2026-12-18T11:22:24.856166Z",
+      "role": "Evaluator",
+      "event": "FAIL",
+      "stage": 1,
+      "sha": "7cf79952e2aa8632d964c8702297cc3059bf37d0"
+    },
+    {
+      "utc": "2026-12-18T11:24:44.720383Z",
+      "role": "Conductor",
+      "event": "BLOCKED",
+      "stage": 1,
+      "sha": "7cf79952e2aa8632d964c8702297cc3059bf37d0"
+    },
+    {
+      "utc": "2026-12-18T11:27:04.723185Z",
+      "role": "Verifier",
+      "event": "REJECT",
+      "stage": 1,
+      "sha": "cecd2128ac35b24f88ea959f20631984d343fdf4"
+    },
+    {
+      "utc": "2026-12-18T11:27:21.049784Z",
+      "role": "Verifier",
+      "event": "REJECT",
+      "stage": 1,
+      "sha": "7cf79952e2aa8632d964c8702297cc3059bf37d0"
+    },
+    {
+      "utc": "2026-12-18T11:27:41.716192Z",
+      "role": "Optimizer",
+      "event": "BLOCKED",
+      "stage": 1,
+      "sha": "7cd22ebe6e9f1a4d33f1314142025ebefaa4f889"
+    }
+  ],
+  "checks": [
+    {
+      "stage": 1,
+      "sha": "cecd2128ac35b24f88ea959f20631984d343fdf4",
+      "passed": 8
+    },
+    {
+      "stage": 1,
+      "sha": "7cf79952e2aa8632d964c8702297cc3059bf37d0",
+      "passed": 8
+    }
+  ]
+}
