@@ -62,3 +62,5 @@ python3 -B runs/traces/dev33/http/replay.py
 ```
 
 The first command checks ordering and ties the 14 recorded closures to matching revisions and reports. The second replays 65 HTTP exchanges plus a forced process restart against four pinned Python implementations. The examples were created after the room built the code. They were never used to steer the agents.
+
+[18 Dec · empty-start 3.9 outside BAND](offline-39-2026-12-18/) · separate from the earlier prebuilt-service comparison.

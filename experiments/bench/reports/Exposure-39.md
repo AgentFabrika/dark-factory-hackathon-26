@@ -34,3 +34,5 @@ Stages [1](../../../runs/traces/factory5/exposure/parity-stage-1.json), [2](../.
 - **Five roles.** The operator imposed the [kit’s per-variant rule](https://github.com/atacolak/dark-factory/blob/50305e7b32c1c85d09b56c505896b66611114fdd/factory5/mandates/evaluator.md#L46-L52) against a frozen predecessor. Verifier accepted the checks. Evaluator identified the staggered regression and voted FAIL. [The handoff logic returned FIX](../../../runs/traces/factory5/exposure/five-role-records.json#L405-L445). The operator stopped the comparison there to preserve the build.
 
 The [stage 4 model turns](../../../runs/traces/factory5/exposure/stage-4-turns.json) show the reviewers applying the supplied instructions. The experiment cannot rank autonomous factories or attribute the planner gain to the number of roles.
+
+[18 December follow-up · 3.9 from an empty repository](../../../runs/traces/offline-39-2026-12-18/)

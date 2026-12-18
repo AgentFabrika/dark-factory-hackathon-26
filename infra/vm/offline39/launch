@@ -1,0 +1,198 @@
+#!/usr/bin/python3
+"""Development launch template for the disposable x86-64 Linux guest."""
+
+import ctypes as c
+import json
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parent
+name = Path(sys.argv[0]).name
+if name not in ("flow", "core", "tune", "proof"):
+    raise SystemExit("launch via a seat symlink")
+state = root / "state" / name
+state.mkdir(parents=True, exist_ok=True)
+temp = state / "tmp"
+temp.mkdir(exist_ok=True)
+os.environ.update(
+    TMPDIR=str(temp),
+    TMP=str(temp),
+    TEMP=str(temp),
+    PLAYWRIGHT_BROWSERS_PATH="/home/lab/.cache/ms-playwright",
+    XDG_DATA_HOME=str(state / "data"),
+    XDG_STATE_HOME=str(state / "local"),
+    XDG_CACHE_HOME=str(state / "cache"),
+    PYTHONDONTWRITEBYTECODE="1",
+)
+work = root / "band-work" / name
+rules = {
+    "*": "deny",
+    "read": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "edit": "allow",
+    "write": "allow",
+    "apply_patch": "allow",
+    "external_directory": {
+        str(work) + "/*": "allow",
+        str(root / "factory") + "/*": "allow",
+        str(root / "starfield-buildathon-2026") + "/*": "allow",
+        str(temp) + "/*": "allow",
+    },
+}
+rules["bash"] = {"*": "allow"}
+for pattern in (
+    "*band *",
+    "*opencode *",
+    "*docker*",
+    "*sudo *",
+    "*ssh *",
+    "*git push*",
+    "*git fetch*",
+    "*git pull*",
+    "*git clone*",
+    "*git commit*",
+    "*git reset*",
+    "*git clean*",
+    "*git config*",
+    "*curl http*://*.*.*.*.*",
+    "*~/.config*",
+    "*/proc/*",
+    "*printenv*",
+    "*env |*",
+    "*pip install*",
+):
+    rules["bash"][pattern] = "deny"
+os.environ["OPENCODE_CONFIG_CONTENT"] = json.dumps(
+    {"permission": rules, "share": "disabled", "autoupdate": False}
+)
+lib = c.CDLL(None, use_errno=True)
+
+
+def checked(value):
+    if value < 0:
+        err = c.get_errno()
+        raise OSError(err, os.strerror(err))
+    return value
+
+
+# Landlock filesystem rights through ABI 3 including truncate.
+mask = c.c_uint64((1 << 15) - 1)
+CREATE_RULESET, ADD_RULE, RESTRICT_SELF = 444, 445, 446
+rs = checked(lib.syscall(CREATE_RULESET, c.byref(mask), 8, 0))
+
+
+def allow(path, mode):
+    if not Path(path).exists():
+        return
+    fd = os.open(path, os.O_PATH | os.O_CLOEXEC)
+    rule = (c.c_uint64 * 2)(mode, fd)
+    checked(lib.syscall(ADD_RULE, rs, 1, c.byref(rule), 0))
+    os.close(fd)
+
+
+for d in (
+    "/usr",
+    "/etc",
+    "/sys",
+    "/proc",
+    "/opt",
+    "/var/lib/dpkg",
+    "/var/cache/fontconfig",
+    "/home/lab/.config/opencode",
+    "/run",
+    "/home/lab/.cache/ms-playwright",
+    root / "factory",
+    root / "launch",
+):
+    allow(d, 13 if Path(d).is_dir() else 5)
+kickoff = root / "starfield-buildathon-2026"
+allow(kickoff, 13)
+for d in ("/dev", state, work):
+    allow(d, mask.value)
+checked(lib.prctl(38, 1, 0, 0, 0))
+checked(lib.syscall(RESTRICT_SELF, rs, 0))
+os.close(rs)
+if sys.argv[1:] == ["--test"]:
+    import subprocess
+
+    for old in (
+        root.parent,
+        *(root / "state" / r for r in ("flow", "core", "tune", "proof") if r != name),
+    ):
+        # Only the seat's own state and explicitly shared paths should be visible.
+        try:
+            os.listdir(old)
+        except (FileNotFoundError, PermissionError):
+            pass
+        else:
+            raise SystemExit("prior work visible")
+    for p in (root / "factory/TASK.txt", root / "starfield-buildathon-2026/README.md"):
+        try:
+            fd = os.open(p, os.O_WRONLY)
+        except PermissionError:
+            pass
+        else:
+            os.close(fd)
+            raise SystemExit("read-only file writable")
+    # Check a child as well as the launcher. Probe access without printing
+    # fixture data. A broader ancestor grant would make this test fail.
+    prior = (
+        root.parent / "df36-operator" / "kickoff" / "challenges" / "exposure" / "test"
+    )
+    for item in (
+        "fixtures.py",
+        "conftest.py",
+        "world_1.py",
+        *(f"stage_{i}/test_sample.py" for i in range(1, 5)),
+    ):
+        try:
+            with (prior / item).open("rb"):
+                raise SystemExit("official material readable")
+        except PermissionError:
+            pass
+    subprocess.run(
+        [".venv/bin/python", "-B", "-c", "import httpx, pytest, playwright"],
+        cwd=kickoff,
+        check=True,
+    )
+    assert not (kickoff / "challenges/exposure/test").exists()
+    assert not (kickoff / ".git").exists()
+    denied = subprocess.run(
+        [
+            "python3",
+            "-B",
+            "-c",
+            "import sys; open(sys.argv[1])",
+            str(prior / "fixtures.py"),
+        ],
+        capture_output=True,
+    )
+    assert denied.returncode and b"PermissionError" in denied.stderr
+    print("official samples and simulator inaccessible in parent and child", flush=True)
+    for folder in [
+        root / "band-work" / r
+        for r in ("flow", "core", "tune", "proof", "result")
+        if r != name
+    ] + [
+        root.parent / "f5-cachet-01",
+        root.parent / "exposure-dev35",
+        root.parent / "offline39",
+        root.parent / "df36-operator",
+    ]:
+        try:
+            os.listdir(folder)
+        except PermissionError:
+            pass
+        else:
+            raise SystemExit("cross-workspace access")
+    import tempfile
+
+    with tempfile.TemporaryFile(dir=temp) as f:
+        f.write(b"ok")
+    print("other seats, previous work and operator denied", flush=True)
+    subprocess.run(["opencode", "--version"], check=True)
+    sys.exit(0)
+os.execv("/usr/local/bin/opencode", ["opencode", *sys.argv[1:]])
