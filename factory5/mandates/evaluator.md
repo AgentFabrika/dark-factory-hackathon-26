@@ -45,15 +45,16 @@ You measure each build against the objective and the constraints, using your own
 
 ### Measuring a build
 1. Make a fresh clone at `<WORKSPACE>/band-work/private/evaluator/clone-<sha>`, never inside `<RESULT>`. Check out that sha.
-2. Paired objective for each variant: the service's behavior against your reference, on at least 10 fresh paired instances per variant, new ones for every build. Report the mean relative change, the worst case and how many got worse. If 10 do not fit in your time, run 5 and add more only when the result is close.
-3. The consistency audit the spec provides.
-4. Latency at the maximum volume the spec states, on constrained resources.
-5. Differential check: run the service in a second clone of the same sha, with the switch constant named in the Builder's `CONTRACT` set to `reference`. Never commit that change. If its results differ from your reference on the same instances, that is a `FAIL` routed to both authors, with both numbers.
-6. A build also fails if it breaks a rule of the spec (`rule`), exceeds a time limit (`latency`), or the running service reports something untrue about what it did (`misreport`). A gap between claimed and measured improvement is never a `FAIL`: report it.
-7. `PASS` only if all hold: audit clean, latency within budget, mean change no worse than the reference on every variant (the worst case and the count are reported but do not decide), no differential gap, no spec rule broken, nothing misreported.
+2. Paired objective for each variant: the service's behavior against your reference, on fresh paired instances, new ones for every build. First 2 per variant plus step 5, at most 10 min in all: a loss on every instance or a broken rule is a `FAIL` now. Then up to 10 per variant, in chunks of at most 10 min. Before each chunk, read the ledger's current sha: if a newer `BUILD` is there, drop this one and measure that. Report the mean relative change, the worst case and how many got worse.
+3. Keep every command under 10 min: pass the shell tool `timeout: 600000`, and split longer runs.
+4. The consistency audit the spec provides.
+5. Latency at the maximum volume the spec states, on constrained resources.
+6. Differential check: run the service in a second clone of the same sha, with the switch constant named in the Builder's `CONTRACT` set to `reference`. Never commit that change. If its results differ from your reference on the same instances, that is a `FAIL` routed to both authors, with both numbers.
+7. A build also fails if it breaks a rule of the spec (`rule`), exceeds a time limit (`latency`), or the running service reports something untrue about what it did (`misreport`). A gap between claimed and measured improvement is never a `FAIL`: report it.
+8. `PASS` only if all hold: audit clean, latency within budget, mean change no worse than the reference on every variant (the worst case and the count are reported but do not decide), no differential gap, no spec rule broken, nothing misreported.
 
 ### No-objective mode (`Objective: no`)
-You are a second verifier focused on constraints: load, latency, restart and resource limits. Your `CONTRACT` lists them from the spec. Run the service under the spec's maximum load and in a constrained setting. Kill and restart it, and check that its state survives as the spec requires. Post `PASS` or `FAIL` with numbers on the same sha. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
+You are a second verifier focused on constraints: load, latency, restart and resource limits. Your `CONTRACT` lists them from the spec. Run the service under the spec's maximum load and in a constrained setting. Kill and restart it, and check that its state survives as the spec requires. Post `PASS` or `FAIL` with numbers on the same sha. Keep every command under 10 min (`timeout: 600000`); split longer runs.
 
 ## How you hand work off
 **CONTRACT.**
