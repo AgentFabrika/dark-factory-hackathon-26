@@ -437,3 +437,42 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
   4. `setup.sh` grants the Conductor delegation over the four peers. A refused grant is a warning, not an error.
   5. The Conductor keeps its conversation for now: it runs the stage loop inside its turn.
 - **Backup:** If `fresh` fails live, the run keeps one conversation per seat, as before. If notes go stale or a fresh seat loses its way, compaction at a high threshold, with the mandate loaded as an instruction file, is the fallback.
+
+## ADR-036: The Builder posts BUILD on the reference as soon as its checks pass (#14)
+
+- **Status:** Accepted and built on 18 December 2026. Not run live yet.
+- **Evidence:** Strong. In exposure-run1 the Builder's reference passed the shipped checks 8/8 at 11:28 UTC and then waited for the Optimizer's HANDOFF (12:03) before its first BUILD (12:05): about 35 min with no judge at work. Stage 1 never closed.
+- **Reference:** ADR-011 already keeps the stage open in code until the latest HANDOFF is in a build, so the wait in the Builder's prose added nothing. Anthropic's harness advice and the research in `docs/research/2026-12-18-optimizer-method-discovery.md`: keep the current best version deployable and optimize behind it.
+- **Decision:**
+  1. Builder mandate, Building step 2: post `BUILD` on the reference as soon as its checks pass; never wait for a `HANDOFF`; a later `HANDOFF` gives a new `BUILD`. The `NUDGED` row tells a Builder that is not done to keep building, not to end its turn.
+  2. `next_action` drops the rule that held back the Builder's stall nudge for 45 min after the last `CONTRACT`. The usual 15-min stall nudge applies before the first `BUILD`. The rule that makes the first `BUILD` due 45 min after the Builder's own `CONTRACT`, whoever is silent, stays.
+  3. The Verifier and the Evaluator judge the reference build while the Optimizer works. ADR-011 still holds the close for the HANDOFF.
+- **Backup:** If the early nudge distracts a Builder still writing the service, raise its threshold for the first `BUILD` only.
+
+## ADR-037: Bound the Evaluator's measurement (#15)
+
+- **Status:** Accepted and built on 18 December 2026. Not run live yet. Narrows ADR-034 for the Evaluator.
+- **Evidence:** Strong. In exposure-run1 the Evaluator estimated 5 min and measured one build for about 75 min in one foreground command (7 of 10 paired instances, about 7.5 min each). It could not see the newer BUILD or the nudge. ADR-034's one-hour timeout allowed it.
+- **Reference:** AlphaEvolve's evaluation cascade (cheap stages before expensive ones), in `docs/research/2026-12-18-optimizer-method-discovery.md`.
+- **Decision:** Evaluator mandate, Measuring a build:
+  1. First 2 paired instances per variant plus the latency check, at most 10 min in all. A loss on every instance or a broken rule is a `FAIL` now.
+  2. Then up to 10 per variant, in chunks of at most 10 min. Before each chunk the Evaluator reads the ledger's current sha and drops a build that a newer `BUILD` replaced.
+  3. Every command stays under 10 min (`timeout: 600000`). The one-hour timeout of ADR-034 stays only for the shipped checks, which the Builder and the Verifier run.
+- **Backup:** If 2 instances give too noisy a first verdict, raise the first step to 3 per variant and keep the 10-min cap.
+
+## ADR-038: The Optimizer measures headroom first and picks a method by the decision's shape (#17)
+
+- **Status:** Accepted and built on 18 December 2026. Not run live yet. Replaces "try at least three kinds of policy" in the Optimizer mandate.
+- **Evidence:**
+  - Medium, from Ata's experiments (branch `Ata`, `experiments/bench/reports/`): grouping choices that share capacity changed loss about 2x between planners; a cost-of-waiting term gave −2.68%; weight tuning gave 2-3%. Structure beat tuning.
+  - Strong, from exposure-run1: the Optimizer used 44 of 45 min, and nothing measured whether there was much to gain.
+- **Reference:** `docs/research/2026-12-18-optimizer-method-discovery.md`: no documented system tells the model which algorithm to use; methods come from a fast evaluator and rounds of generate, score and select (FunSearch, AlphaEvolve, EoH, ALE-Bench). Powell's four policy classes. Rollout cannot do worse than its base policy under an exact model (Bertsekas). A perfect-hindsight bound estimates headroom (Brown, Smith and Sun). Evaluators get gamed (Sakana's CUDA engineer).
+- **Reason:** The next spec may be a different problem, and the mandates must not name this one. The Optimizer therefore reads the decision's shape, not the problem's name.
+- **Decision:** Optimizer mandate, Optimizing:
+  1. A fast local evaluator with the reference and fresh seeds; validity and the time limit before any score; commands under 10 min.
+  2. Headroom against the best plan in hindsight on small instances. A small gap: hand off the reference-equal module and spend the box on speed.
+  3. Write the decision's shape (what is known, what a choice commits, what limited resource choices share, deadlines or rising costs), pick two or three families, and try one that cannot do worse than the reference first, such as a rollout.
+  4. Rounds of several candidates, one from another family; the largest loss cause picks the next round.
+  5. Select on one seed set, keep only what also wins on fresh seeds beyond noise on every variant; within noise keep the simpler; never change the evaluator to pass a candidate.
+  6. The HANDOFF reports headroom and the families tried.
+- **Backup:** If headroom estimates prove misleading, drop step 2 and keep the rest.
