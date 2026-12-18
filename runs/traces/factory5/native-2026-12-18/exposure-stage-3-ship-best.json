@@ -1,0 +1,72 @@
+{
+  "human_messages": 1,
+  "attention": 0,
+  "events": [
+    {
+      "utc": "2026-12-18T15:37:21.721742Z",
+      "role": "Conductor",
+      "stage": 3,
+      "event": "BLOCKED",
+      "sha": "1ffb2e621c07bc18a93a21c1dd4a4dcdde108cdc"
+    },
+    {
+      "utc": "2026-12-18T16:28:30.030131Z",
+      "role": "Conductor",
+      "stage": 3,
+      "event": "CLOSE",
+      "sha": "1ffb2e621c07bc18a93a21c1dd4a4dcdde108cdc"
+    },
+    {
+      "utc": "2026-12-18T16:28:55.699125Z",
+      "role": "Conductor",
+      "stage": 4,
+      "event": "ASSIGN",
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T16:28:57.276113Z",
+      "role": "Conductor",
+      "stage": 4,
+      "event": "ASSIGN",
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T16:30:44.253651Z",
+      "role": "Optimizer",
+      "stage": 4,
+      "event": "CONTRACT",
+      "sha": "7650081f224897a5dec83450e33d44cd3e7108e2"
+    },
+    {
+      "utc": "2026-12-18T16:31:38.468060Z",
+      "role": "Builder",
+      "stage": 4,
+      "event": "CONTRACT",
+      "sha": "7650081f224897a5dec83450e33d44cd3e7108e2"
+    }
+  ],
+  "checks": [
+    {
+      "stage": 3,
+      "sha": "1ffb2e621c07bc18a93a21c1dd4a4dcdde108cdc",
+      "passed": 26,
+      "total": 26
+    }
+  ],
+  "results": [
+    {
+      "stage": 3,
+      "sha": "1ffb2e621c07bc18a93a21c1dd4a4dcdde108cdc",
+      "verifier": "ACCEPT",
+      "evaluator": "no_verdict_at_close",
+      "decision": "SHIP_BEST",
+      "verified": false
+    },
+    {
+      "stage": 4,
+      "sha": "516d39746823bd2b8c51047a125066a60069abfd",
+      "matches_stage_3_tree": true,
+      "guide_targets_stage": 3
+    }
+  ]
+}

@@ -83,3 +83,9 @@ At 14:27:39 UTC the Conductor used SHIP_BEST. Stage 3 started from an identical 
 The Verifier rejected `890ff86` because the inherited guide still launched stage 2. The Builder changed only the guide in `1ffb2e6`. The Verifier accepted the correction and the operator validated 26/26 isolated checks on the new revision. This repeated the stale stage 2 handoff problem. A pre-build check of both documented launch targets against the current stage would catch it.
 
 No Evaluator verdict or stage 3 CLOSE had been recorded. Latency remains unverified. Stages 1 and 2 still lack verified closures, so the separate UI check and comparison remain pending. The operator made no changes to the team or product.
+
+## Exposure stage 3 · time limit reached without an Evaluator verdict
+
+[Decisions through 16:31:38 UTC on 18 December](exposure-stage-3-ship-best.json). The Conductor flagged a blocker at 15:37 and closed with SHIP_BEST at 16:28:30 when the two-hour budget expired. The Verifier accepted `1ffb2e6` and all 26 isolated checks passed. The ledger records no Evaluator verdict on that revision by closure. Latency remains unknown. The operator found no verified close for stages 1–3. The separate UI check and comparison remain gated.
+
+Stage 4 started with an identical copy of stage 3 in `516d397`. The inherited guide still targeted stage 3 at copy time. Both Builder and Optimizer posted contracts on `7650081`. No stage 4 BUILD was recorded at this checkpoint. The operator checked the receipts and tree hashes without intervening.
