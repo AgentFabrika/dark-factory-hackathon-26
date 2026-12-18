@@ -31,6 +31,19 @@ Core changed the service in `c38870d` and Tune changed the planner in `f4d467a`.
 
 Proof started its independent review. Flow has yet to decide. The operator requires MEASURE on this revision even if Proof accepts it. This was the last allowed repair, so the current decisions block stage 2 and the paired comparison. No acceptance rule or repair budget changed.
 
+## Where the last repair missed the one-second limit
+
+Tune ran two service checks during the measurement turn for `f4d467a`. The operator checked the aggregate timing counters and matched the server and planner in Tune's workspace to the Git blobs. The probes used copies of that workspace. They did not record executable digests at launch. These are development observations, separate from the isolated runner and the reserved 90-day comparisons.
+
+| UTC on 18 Dec | Calls | Call failures | Over 1 s | Slowest response | Plan response times |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 12:25:45 · original stress probe | 3,904 | 0 | 0 | 219.9 ms | 89.6 and 69.2 ms |
+| 12:29:29 · varied workload | 3,904 | 0 | 1 | 2,504.2 ms | 2,504.2 ms |
+
+The slow plan returned successfully but exceeded the deadline by 1,504.2 ms. The summary calls around it took 26.6 and 28.4 ms. Equal call counts do not imply equal work. Core built candidate lists before ranking. Tune reused scores when candidate lists were shared. No phase timings establish which operation dominated. Measure preparation, ranking and commit separately on both workload types before choosing a fix.
+
+The controller allowed three builds. For context, [3.6](../Exposure-36.md) needed four and [3.7](../overnight-2026-12-18/) needed five to close stage 1. This difference limits comparisons of autonomous recovery. It does not establish that more attempts would fix 3.9. Stage 1 has no cross-deployment slot sharing, so this trial never reached that part of the grouping hypothesis.
+
 ## How the first blocker cleared
 
 Proof and Core each reached the model's output limit twice. All four incomplete processes returned zero. The operator changed the retry instructions to persist smaller edits and resume from local files. The assigned tasks and acceptance conditions stayed fixed. Both roles delivered on the next attempt. Proof prepared its checks in 8 min and Core supplied the service in 33 min 18 s on those attempts. These durations overlap.
