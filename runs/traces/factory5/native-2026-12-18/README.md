@@ -50,3 +50,11 @@ The [next ten decisions and check counts](exposure-stage-1-rejections.json) cont
 Both builds exceeded the 1,000 ms request limit. The Evaluator reported 431 ms for a single sequential plan on the second build. The p99 values come from the Evaluator's load runs. The Verifier independently found concurrent requests over the limit. The operator did not rerun those workloads.
 
 The Conductor requested a fix. The Optimizer changed selection under limited capacity in `7cd22eb` and reported BLOCKED. That change had no BUILD or latency verdict at this checkpoint. The second build holds the shared write lock during planning, so writes can queue. The time spent waiting for the lock has not been measured. The next build needs fresh concurrent measurements and matching approvals before stage 1 can close.
+
+## Exposure stage 1 · latency improved, acceptance still blocked
+
+[Decisions through 12:32:54 UTC](exposure-stage-1-ship-best.json) cover the last repair and stage 2 handoff. The Builder moved plan computation outside the shared write lock in `a4e9b80`. The Verifier accepted 18/18 checks. At 50 concurrent requests the Evaluator reported overall p99 down from 8,051.6 to 1,154.5 ms, still above 1,000 ms in three runs. Plan requests alone took 1,111.5 ms at the median and 1,192.8 ms at p99. One dispatcher waits for each computation before taking the next. Its contribution to latency is unmeasured.
+
+After two repair rounds the Conductor issued CLOSE under SHIP_BEST despite the Evaluator's FAIL. Stage 2 started from an identical tree in `060cb9a` and received assignments. No stage 2 BUILD had arrived at this checkpoint.
+
+The operator verified eight isolated checks and withheld stage 1 acceptance because the matching PASS was missing. The 12-scenario comparison requires all four verified stages. No further human messages or overrides occurred.

@@ -1,0 +1,106 @@
+{
+  "human_messages": 1,
+  "attention": 0,
+  "events": [
+    {
+      "utc": "2026-12-18T11:43:03.223051Z",
+      "role": "Conductor",
+      "event": "BLOCKED",
+      "stage": 1,
+      "sha": "7cf79952e2aa8632d964c8702297cc3059bf37d0"
+    },
+    {
+      "utc": "2026-12-18T12:10:11.686050Z",
+      "role": "Builder",
+      "event": "BUILD",
+      "stage": 1,
+      "sha": "a4e9b80d071742538e258cc7d56b138784aff062"
+    },
+    {
+      "utc": "2026-12-18T12:14:14.372244Z",
+      "role": "Verifier",
+      "event": "ACCEPT",
+      "stage": 1,
+      "sha": "a4e9b80d071742538e258cc7d56b138784aff062"
+    },
+    {
+      "utc": "2026-12-18T12:25:38.043390Z",
+      "role": "Evaluator",
+      "event": "FAIL",
+      "stage": 1,
+      "sha": "a4e9b80d071742538e258cc7d56b138784aff062"
+    },
+    {
+      "utc": "2026-12-18T12:26:53.729910Z",
+      "role": "Conductor",
+      "event": "CLOSE",
+      "stage": 1,
+      "sha": "a4e9b80d071742538e258cc7d56b138784aff062"
+    },
+    {
+      "utc": "2026-12-18T12:27:33.269169Z",
+      "role": "Conductor",
+      "event": "ASSIGN",
+      "stage": 2,
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T12:27:34.631604Z",
+      "role": "Conductor",
+      "event": "ASSIGN",
+      "stage": 2,
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T12:27:35.938727Z",
+      "role": "Conductor",
+      "event": "ASSIGN",
+      "stage": 2,
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T12:29:49.877441Z",
+      "role": "Builder",
+      "event": "CONTRACT",
+      "stage": 2,
+      "sha": "5e1a7e154fed31fa8570a2cab0b6370bb0e875bd"
+    },
+    {
+      "utc": "2026-12-18T12:30:05.935064Z",
+      "role": "Optimizer",
+      "event": "CONTRACT",
+      "stage": 2,
+      "sha": "5e1a7e154fed31fa8570a2cab0b6370bb0e875bd"
+    },
+    {
+      "utc": "2026-12-18T12:32:54.087430Z",
+      "role": "Evaluator",
+      "event": "CONTRACT",
+      "stage": 2,
+      "sha": "5e1a7e154fed31fa8570a2cab0b6370bb0e875bd"
+    }
+  ],
+  "checks": [
+    {
+      "stage": 1,
+      "sha": "a4e9b80d071742538e258cc7d56b138784aff062",
+      "passed": 8
+    }
+  ],
+  "results": [
+    {
+      "stage": 1,
+      "sha": "a4e9b80d071742538e258cc7d56b138784aff062",
+      "verifier_passed": 18,
+      "verifier_total": 18,
+      "concurrency": 50,
+      "p99_ms": 1154.5,
+      "plan_p50_ms": 1111.5,
+      "plan_p99_ms": 1192.8,
+      "limit_ms": 1000,
+      "fix_rounds": 2,
+      "decision": "SHIP_BEST",
+      "verified": false
+    }
+  ]
+}
