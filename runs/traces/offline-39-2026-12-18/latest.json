@@ -171,11 +171,19 @@
       "stage": 1,
       "role": "proof",
       "start": "2026-12-18T10:28:49.340952+00:00",
+      "finish": "2026-12-18T10:49:32.817725+00:00",
+      "seconds": 1243.48,
       "model": "opencode-go/deepseek-v4.1-flash",
       "prompt_hash": "3042b4f1b6009cdaf4f9f5ea4efce7cf0e5903588e9272d127321e63bc05a9a5",
+      "steps": 38,
+      "tokens": {
+        "input": 131740,
+        "output": 20094
+      },
       "id": "s1-r0-review",
-      "status": "process_present",
+      "status": "reported",
       "failed_attempts": 1,
+      "output_sha256": "c54f598a85bfae063bb5040a8fe5143cb57c55a92c74b1de940b846200b6cc98",
       "failures": [
         {
           "start": "2026-12-18T10:20:17.469418+00:00",
@@ -188,6 +196,64 @@
       "cutoffs": 0,
       "compact_retry": false,
       "request_hash": "3042b4f1b6009cdaf4f9f5ea4efce7cf0e5903588e9272d127321e63bc05a9a5"
+    },
+    {
+      "stage": 1,
+      "role": "flow",
+      "start": "2026-12-18T10:49:32.819658+00:00",
+      "finish": "2026-12-18T10:49:48.656210+00:00",
+      "seconds": 15.84,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "cbbb94ee214c29185eb8eb0676d4cf7d8e0e8a58c50dd1f1e634888d61ff0d4d",
+      "steps": 1,
+      "tokens": {
+        "input": 5310,
+        "output": 382
+      },
+      "id": "s1-r0-flow",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "a43f569352204e9a9044b08efccbd2c0aa3a6b63280d18e04f6e55a9b885aeb6",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "cbbb94ee214c29185eb8eb0676d4cf7d8e0e8a58c50dd1f1e634888d61ff0d4d"
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T10:49:48.661727+00:00",
+      "finish": "2026-12-18T10:58:37.648761+00:00",
+      "seconds": 528.99,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "db84799ad98196d52920fd9ff174a0fa710da2fc41fe79b1c9e25b2b1f952497",
+      "steps": 24,
+      "tokens": {
+        "input": 90176,
+        "output": 6875
+      },
+      "id": "s1-r1-tune",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "e80f61679eb494f4cd19137ad6af1bde49c98af65d064bfa32bb51a3b33f8611",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "db84799ad98196d52920fd9ff174a0fa710da2fc41fe79b1c9e25b2b1f952497"
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T10:49:48.661867+00:00",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "0143eae434434631c11dbe6ee307b9363a377b649dfb8e1cf429abc24da0e103",
+      "id": "s1-r1-core",
+      "status": "process_present",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "0143eae434434631c11dbe6ee307b9363a377b649dfb8e1cf429abc24da0e103"
     }
   ],
   "records": [
@@ -253,6 +319,29 @@
       "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa",
       "failure": null,
       "checks": 8
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T10:49:32.818580+00:00",
+      "role": "proof",
+      "decision": "REJECT",
+      "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa",
+      "report_hash": "c54f598a85bfae063bb5040a8fe5143cb57c55a92c74b1de940b846200b6cc98"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T10:49:48.656651+00:00",
+      "role": "flow",
+      "decision": "REPAIR",
+      "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa",
+      "report_hash": "a43f569352204e9a9044b08efccbd2c0aa3a6b63280d18e04f6e55a9b885aeb6"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T10:49:48.656828+00:00",
+      "role": "relay",
+      "decision": "repair",
+      "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa"
     }
   ],
   "measured": 0,
