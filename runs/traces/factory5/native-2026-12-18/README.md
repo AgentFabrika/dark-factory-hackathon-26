@@ -67,3 +67,11 @@ The operator verified eight isolated checks and withheld stage 1 acceptance beca
 - The Verifier rejected the launch instructions. The operator confirmed that the stage 2 guide was identical to the stage 1 guide. Both the Docker build and the local startup instructions target stage 1.
 
 The Conductor requested the first repair. A new build needs both verdicts on the same revision. The operator left the room untouched and did not run the separate UI check on this rejected build.
+
+## Exposure stage 2 · repaired guide, latency still over budget
+
+[Repair decisions and checks through 14:31:39 UTC on 18 December](exposure-stage-2-ship-best.json). The Builder corrected the stage 2 launch guide. The Verifier accepted both `618a923` and `40db6c0`. The operator validated 20 isolated passes on each revision. The Evaluator reported FAIL on both. The audit parser missed both failure headers, so the results are listed separately. Neither build earned a PASS.
+
+On `40db6c0`, the Evaluator recorded p99 of 1,335.9 and 1,313.0 ms across two bursts of 21 concurrent plan requests, down from 7,612.8 ms on `6048ce7`. Mixed traffic reached 7,833.7 and 5,497.1 ms. Both workloads exceeded the 1,000 ms limit. The service waits for earlier plans before committing and can repeat computation after a state change. Their timing contributions remain unknown.
+
+At 14:27:39 UTC the Conductor used SHIP_BEST. Stage 3 started from an identical copy of stage 2 and received contracts on `fffe5bd`. No stage 3 BUILD was recorded at this checkpoint. Neither stage 1 nor 2 has a verified closure. The separate UI check and twelve-case comparison remain gated. No further operator intervention occurred.

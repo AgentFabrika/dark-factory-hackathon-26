@@ -1,0 +1,144 @@
+{
+  "human_messages": 1,
+  "attention": 0,
+  "events": [
+    {
+      "utc": "2026-12-18T13:38:25.927779Z",
+      "role": "Conductor",
+      "event": "BLOCKED",
+      "stage": 2,
+      "sha": "6048ce72ea8eb863fe864388c3818935952eeaa6"
+    },
+    {
+      "utc": "2026-12-18T14:04:46.694429Z",
+      "role": "Optimizer",
+      "event": "BLOCKED",
+      "stage": 2,
+      "sha": "9025bed3bb2c5a4a61f3ff5a9a138bd990377d4f"
+    },
+    {
+      "utc": "2026-12-18T14:08:03.864570Z",
+      "role": "Builder",
+      "event": "BUILD",
+      "stage": 2,
+      "sha": "618a923738a6e148673f0d7ee2d71e8d0a79ac1f"
+    },
+    {
+      "utc": "2026-12-18T14:11:21.166381Z",
+      "role": "Verifier",
+      "event": "ACCEPT",
+      "stage": 2,
+      "sha": "618a923738a6e148673f0d7ee2d71e8d0a79ac1f"
+    },
+    {
+      "utc": "2026-12-18T14:19:22.992984Z",
+      "role": "Builder",
+      "event": "BUILD",
+      "stage": 2,
+      "sha": "40db6c00803a5a69f514bbccaf5bc920e5dacb81"
+    },
+    {
+      "utc": "2026-12-18T14:20:14.722296Z",
+      "role": "Verifier",
+      "event": "ACCEPT",
+      "stage": 2,
+      "sha": "40db6c00803a5a69f514bbccaf5bc920e5dacb81"
+    },
+    {
+      "utc": "2026-12-18T14:27:39.768446Z",
+      "role": "Conductor",
+      "event": "CLOSE",
+      "stage": 2,
+      "sha": "40db6c00803a5a69f514bbccaf5bc920e5dacb81"
+    },
+    {
+      "utc": "2026-12-18T14:28:02.726857Z",
+      "role": "Conductor",
+      "event": "ASSIGN",
+      "stage": 3,
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T14:28:04.177895Z",
+      "role": "Conductor",
+      "event": "ASSIGN",
+      "stage": 3,
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T14:28:49.280054Z",
+      "role": "Builder",
+      "event": "CONTRACT",
+      "stage": 3,
+      "sha": "fffe5bd1ebe32faa65e8c6ff68f5e2653e444409"
+    },
+    {
+      "utc": "2026-12-18T14:29:11.602457Z",
+      "role": "Optimizer",
+      "event": "CONTRACT",
+      "stage": 3,
+      "sha": "fffe5bd1ebe32faa65e8c6ff68f5e2653e444409"
+    },
+    {
+      "utc": "2026-12-18T14:31:39.563044Z",
+      "role": "Evaluator",
+      "event": "CONTRACT",
+      "stage": 3,
+      "sha": "fffe5bd1ebe32faa65e8c6ff68f5e2653e444409"
+    }
+  ],
+  "checks": [
+    {
+      "stage": 2,
+      "sha": "618a923738a6e148673f0d7ee2d71e8d0a79ac1f",
+      "passed": 20
+    },
+    {
+      "stage": 2,
+      "sha": "40db6c00803a5a69f514bbccaf5bc920e5dacb81",
+      "passed": 20
+    }
+  ],
+  "results": [
+    {
+      "utc": "2026-12-18T14:13:28.667339Z",
+      "role": "Evaluator",
+      "stage": 2,
+      "sha": "618a923738a6e148673f0d7ee2d71e8d0a79ac1f",
+      "event": "FAIL",
+      "parsed_in_audit": false,
+      "verified": false
+    },
+    {
+      "utc": "2026-12-18T14:22:37.851079Z",
+      "role": "Evaluator",
+      "stage": 2,
+      "sha": "40db6c00803a5a69f514bbccaf5bc920e5dacb81",
+      "event": "FAIL",
+      "parsed_in_audit": false,
+      "verified": false,
+      "limit_ms": 1000,
+      "plan_burst_requests": 21,
+      "plan_burst_p99_ms": [
+        1335.9,
+        1313.0
+      ],
+      "mixed_p99_ms": [
+        7833.7,
+        5497.1
+      ],
+      "launch_guide_targets_stage_2": true
+    },
+    {
+      "stage": 2,
+      "sha": "40db6c00803a5a69f514bbccaf5bc920e5dacb81",
+      "decision": "SHIP_BEST",
+      "verified": false
+    },
+    {
+      "stage": 3,
+      "sha": "d638e142d05afbfa1b85f2e3c8632045554dbc40",
+      "matches_stage_2_tree": true
+    }
+  ]
+}
