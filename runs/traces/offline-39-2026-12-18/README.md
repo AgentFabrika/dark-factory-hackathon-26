@@ -21,3 +21,14 @@ Proof's first turn ended after 427.14 seconds. Core's first turn ended after 444
 A revision needs a build, measured behavior, independent acceptance, a matching isolated pass and a coordinator close. Each stage has an initial build and up to two repair rounds. Failed attempts remain in the record. Earlier stage trees must stay identical. A process being present is only evidence that the process exists.
 
 After four closures, compare against 3.5 on the same [twelve 90-day inputs](../overnight-2026-12-18/). The second set of twelve inputs was committed by hash before any stage closed. Only if the candidate completes the first panel and reduces total loss will both unchanged services see that fresh panel. Raw loss is a screening measure. Check each workload, the worst request times, UI behavior and validation failures separately. No automatic submission or replacement of the incumbent is enabled.
+
+## One decision that changed with the next opportunity
+
+The operator saved [Tune's stage 1 planner](ranking/draft.py) during development. Its SHA-256 matches the integrated planner at local revision `7eb728e`. Flow described sorting by immediate net benefit first, using avoided deferral as a tiebreaker. Tune instead adds the two quantities before sorting. The operator wrote [a two-case probe](ranking/probe.py) against the frozen module and reversed the order of the candidates in each case.
+
+| One slot, two groups | Group A today | Group B today | A and B summed values | Today first | Implemented |
+|---|---:|---:|---|---|---|
+| Both can return tomorrow | 10 | 9 | 20 and 18 | A | A |
+| B must wait five days | 10 | 9 | 20 and 54 | A | B |
+
+[Recorded decisions](ranking/observations.json) establish that the timing signal can change the choice in the planner. They do not establish that this choice lowers total loss, or that every HTTP request reaches this planner. The synthetic cases stay outside the agent workspaces. Reproduce with `python3 -IB ranking/probe.py` from this directory.

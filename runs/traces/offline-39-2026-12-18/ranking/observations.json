@@ -1,0 +1,21 @@
+{
+  "draft_sha256": "7ccb1b60fd1930f836e9c4461861479a38362330fbb0d8c57973a5abb0487d9b",
+  "observations": [
+    {
+      "next_window_gap_b": 1,
+      "today_first": "a",
+      "draft": "a",
+      "reversed_order": "a",
+      "group_a_sum": 20,
+      "group_b_sum": 18
+    },
+    {
+      "next_window_gap_b": 5,
+      "today_first": "a",
+      "draft": "b",
+      "reversed_order": "b",
+      "group_a_sum": 20,
+      "group_b_sum": 54
+    }
+  ]
+}
