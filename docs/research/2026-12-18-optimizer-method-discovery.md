@@ -118,3 +118,21 @@ These are domain-free rules. Each names its source.
 12. **Leave a progress log a fresh session can resume from.** Keep a structured log of baseline score, bound, candidates tried, scores per seed set and the current incumbent. *(Anthropic progress file / JSON feature list)*
 
 Unverified items in this file: FunSearch's exact train/test protocol (Nature paper blocked), OPRO's train/test split, ReEvo loop details and figures, EoH-S and Microsoft numbers (secondary sources only), and the claim that Powell recommends simulation-based tuning (from general knowledge, not quoted).
+
+---
+
+## Addendum: should the author measure load before handing off? (#16, 18 Dec)
+
+Question: is there a reference for the Builder running the spec's maximum load itself before `BUILD`? Short web search, same tags as above.
+
+- **Own evidence (strong, direct).** All three live runs hit latency on stage 1, each found only by a judge and each costing a fix round: exposure-run1 (one REJECT, fixed in about 10 min), Ata's native Factory5 run (p99 1.7-8 s, then 1.15 s), Ata's offline 3.9 (one 2.5 s plan call).
+- **LLM-written code and performance (medium).**
+  - arXiv 2510.15494, "Do AI Models Dream of Faster Code?": real bottlenecks are often concurrency, API use and memory, not algorithms; LLMs apply micro-optimizations that miss the root cause and lack the runtime profiling autonomous optimization needs [S, search summary]. https://arxiv.org/pdf/2510.15494
+  - ENAMEL (ICLR 2025): 30 LLMs fall well short of expert-level efficient code [S]. https://arxiv.org/html/2406.06647v4
+  - EffiBench-X: the best model reaches about 62% of human expert efficiency on average [S]. https://arxiv.org/pdf/2505.13004
+- **Shift-left performance testing (weak to medium; mostly vendor or practitioner material, no controlled study found).**
+  - Red Hat moved OpenShift performance tests into the PR and pre-merge pipeline after nightly runs let regressions pile up [S]. https://developers.redhat.com/articles/2025/10/15/how-red-hat-has-redefined-continuous-performance-testing
+  - Gatling, Forrester, DZone: small load tests early, smoke-level checks per change [S]. https://gatling.io/blog/shift-left-testing-what-why-and-how-to-get-started , https://www.forrester.com/blogs/its-time-for-shift-left-performance-testing , https://dzone.com/articles/how-to-shift-left-performance-testing-across-your
+- **Limits.** Anthropic's harness design post: agents praise their own work, so an author's self-check never replaces the separate evaluator [V]. https://anthropic.com/engineering/harness-design-long-running-apps . AlphaEvolve's cascade argues for a short smoke check, not a full load test. The guide warns that parallel checks overload the machine.
+
+**Decision (Irem, 18 Dec):** no factory change. On `irem` the existing loop caught and fixed the one latency failure in about 10 min, so latency did not block the stage. #16 stays open as a watch item.
