@@ -1,0 +1,18 @@
+# Factory5 in BAND · development rehearsal · 18 December
+
+[Opening room events](cachet-start.json) · [First isolated smoke receipt](cachet-smoke.json) · [Earlier local experiments](../README.md)
+
+The opening snapshot ends after the first build. A stage has **no verified closure** at that point. Eight typed records cover three parts of the assignment, four contracts and one build. The untyped message and the single operator dispatch are included in the count of ten messages. The export excludes message bodies, private identifiers and operator credentials.
+
+## Who supplied what
+
+- İrem's [kit at b255489](https://github.com/atacolak/dark-factory/tree/b2554891c739357e99b74179da14efe89a9c6388/factory5) supplied five roles, handoffs, decision rules and the two-stage Cachet task. The earlier local relay and this run are separate experiments.
+- The operator adapted the launch, directory permissions and instructions for a Linux guest, selected five existing BAND seats with fresh sessions, set DeepSeek V4.1 Flash, and sent one task to the Conductor. The first problem used an empty Git repository. Only the Evaluator had access to the supplied Cachet measurement library. Smoke checks ran outside the agent workspace. No feedback was sent to the active room.
+- The room split the assignment and produced its own contracts and service. The Builder posted `6c25eed` at 08:48 UTC, 16 min 19 s after dispatch. The independent smoke worker returned 4/4 on that revision. The four samples cover basic wiring. They cannot establish objective quality.
+- The operator reproduced a transport failure during the first assignment. The sender passed the saved mention syntax to a CLI expecting handles. Despite rejected sends, the team delivered all four contracts. The [separate transport change](https://github.com/atacolak/dark-factory/commit/fe0af28ae276d4d7248dfb675ffe1ec7aae6b416) resolves the handle and checks the entire message before confirming delivery. The duplicate-header case was a regression test. No duplicate delivery was established here. The patch passed 112 portable tests and was kept out of this active run.
+
+## Progress and selection
+
+The queue checks [paired decisions](../../../../infra/vm/promotion.py) on the latest build, a matching isolated receipt, unchanged trees, one dispatch, zero attention events and reciprocal mentions. A budget close with an unapproved product cannot qualify. Once both Cachet stages qualify and all five seats are dormant, a fresh Exposure room can start from an empty repository. It receives the transport correction and operator guidance on cold startup, timeouts, shared capacity and [populated UI checks](../../overnight-2026-12-18/Dashboard.md). This changes several conditions. It cannot isolate the effect of one prompt or organizational choice.
+
+Four confirmed Exposure stages qualify for the same [12-input development panel](../../overnight-2026-12-18/README.md) as 3.5. An incomplete panel cannot produce a winning total. Inspect the workload deltas even when the sum improves. The raw loss sum is a diagnostic. The organizer normalizes by the starting policy and weights the stages 1, 2, 3 and 4. A final recommendation also needs fresh workloads, visual review, an audit of team contributions and a clean package check. This queue never submits an entry.

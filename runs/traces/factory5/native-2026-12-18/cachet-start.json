@@ -1,0 +1,78 @@
+{
+  "track": "cachet",
+  "checked_utc": "2026-12-18T08:48:11.727904+00:00",
+  "state": "running",
+  "dispatch_utc": "2026-12-18T08:31:41.814449Z",
+  "human_messages": 1,
+  "attention": 0,
+  "reciprocal": true,
+  "active_roles": [
+    "Conductor",
+    "Builder",
+    "Optimizer",
+    "Verifier",
+    "Evaluator"
+  ],
+  "messages": 10,
+  "events": [
+    {
+      "utc": "2026-12-18T08:33:24.745526Z",
+      "role": "Conductor",
+      "stage": 1,
+      "event": "ASSIGN",
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T08:33:28.929701Z",
+      "role": "Conductor",
+      "stage": 1,
+      "event": "ASSIGN",
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T08:33:32.941646Z",
+      "role": "Conductor",
+      "stage": 1,
+      "event": "ASSIGN",
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T08:35:37.637933Z",
+      "role": "Evaluator",
+      "stage": 1,
+      "event": "CONTRACT",
+      "sha": "916a1202fd5cb04eed1aa40a44fabbcdd71da378"
+    },
+    {
+      "utc": "2026-12-18T08:37:01.736508Z",
+      "role": "Verifier",
+      "stage": 1,
+      "event": "CONTRACT",
+      "sha": "916a1202fd5cb04eed1aa40a44fabbcdd71da378"
+    },
+    {
+      "utc": "2026-12-18T08:38:32.222434Z",
+      "role": "Optimizer",
+      "stage": 1,
+      "event": "CONTRACT",
+      "sha": "916a1202fd5cb04eed1aa40a44fabbcdd71da378"
+    },
+    {
+      "utc": "2026-12-18T08:44:39.841564Z",
+      "role": "Builder",
+      "stage": 1,
+      "event": "CONTRACT",
+      "sha": "916a1202fd5cb04eed1aa40a44fabbcdd71da378"
+    },
+    {
+      "utc": "2026-12-18T08:48:00.900722Z",
+      "role": "Builder",
+      "stage": 1,
+      "event": "BUILD",
+      "sha": "6c25eedac7073f5f76c9fd993fe107a14920c1ba"
+    }
+  ],
+  "verified": {},
+  "checks": [],
+  "issues": []
+}

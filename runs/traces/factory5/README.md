@@ -17,3 +17,5 @@ The operator in these reports is the coordinating assistant. These are local Dee
 - Logs retain operational events. Stack traces, local paths, credentials, personal messages, internal reasoning and private test inputs are excluded. ISO timestamps with +00:00 are UTC. Bare clock times in Cachet and the shared Exposure run use Melbourne time (UTC+11). The cold-start ledger and recovery actions use UTC. The initial model timing lines use Melbourne time.
 - Build IDs refer to the individual result repositories. A contract describes an intention. Check the measurement files for executed work. The field closed_at in the shared-run summary records when a decision was saved, even for FIX.
 - The [Factory5 source snapshot](https://github.com/atacolak/dark-factory/tree/50305e7b32c1c85d09b56c505896b66611114fdd/factory5) supplies the handoff logic and Cachet specification. The local relay changes execution and model assignments. These records cannot establish native BAND behavior.
+
+[Follow-up · 18 December · native BAND room with five fresh sessions](native-2026-12-18/README.md)

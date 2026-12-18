@@ -46,3 +46,5 @@ Before testing another planner, have the team check that a fresh service starts 
 The CSV files contain selected role events and measurement fields. The diagnostic file includes the input commitment, with the actual inputs kept outside the rooms. These records support checking the arithmetic and chronology. They omit personal messages, room identifiers, test fixtures and private paths.
 
 [Follow-up with two container replays and two simulated quarters](Recovery.md)
+
+[Dashboard behavior across three builds and four widths](Dashboard.md)

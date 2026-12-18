@@ -47,3 +47,7 @@ The operator keeps [evaluate.py](vm/evaluate.py) next to a copy of [advance.py](
 The operator's local room loop imports [is_stop](vm/room_state.py) and tests `m["sender_id"] == lead_id and is_stop(m["content"])` on text messages. Sender verification belongs to the caller. The private comparison driver reads [quarter.py](vm/quarter.py) as text and passes it to the isolated runner on stdin with URL, stage, profile and seed arguments. Mount the organizer simulation modules only inside the runner. Keep its inputs out of all agent workspaces.
 
 From the repository root run `python3 -B -m unittest -q infra.vm.test_rehearsal`. The [incident replay](../runs/traces/overnight-2026-12-18/Recovery.md) documents the separate container checks.
+
+For five-seat decision checks, run `python3 -B -m unittest -q infra.vm.test_promotion`. Feed chronologically parsed role records to `accepted_revision`. Verify the room roster, unique owner dispatch, matching proof and frozen trees separately. Run `compare_pairs` only on two panels with the same input commitment. Its `improved` field refers to total development loss only.
+
+For the [browser probe](vm/check_ui.py), use the guest's Chromium and Playwright environment with the pinned checkout at `~/df36-operator/kickoff` and its public simulator modules in `~/df36-operator/comparison/sim`. Run `python3 -B check_ui.py REPOSITORY FULL_SHA OUTPUT.json` on a trusted rehearsal commit inside the disposable guest. The dashboard is bound to guest loopback. The probe creates synthetic data and outputs aggregate measurements only.

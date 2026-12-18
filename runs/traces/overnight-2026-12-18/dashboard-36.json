@@ -1,0 +1,79 @@
+{
+  "revision": "e2f5adeb55013001af91c0d832fcfe94c8ed83f6",
+  "stage": 2,
+  "simulated_days": 10,
+  "viewports": [
+    {
+      "width": 320,
+      "initial_hidden": true,
+      "initial_overflow_px": 0,
+      "populated_overflow_px": 0,
+      "rows": 50,
+      "offscreen_states": 0,
+      "matching_filters": {
+        "all": true,
+        "plain": true,
+        "heron": true,
+        "wren": true,
+        "crane": true
+      },
+      "refresh_preserves_filter": true,
+      "invalid_hides_fleet": true,
+      "page_errors": 0
+    },
+    {
+      "width": 390,
+      "initial_hidden": true,
+      "initial_overflow_px": 0,
+      "populated_overflow_px": 0,
+      "rows": 50,
+      "offscreen_states": 0,
+      "matching_filters": {
+        "all": true,
+        "plain": true,
+        "heron": true,
+        "wren": true,
+        "crane": true
+      },
+      "refresh_preserves_filter": true,
+      "invalid_hides_fleet": true,
+      "page_errors": 0
+    },
+    {
+      "width": 768,
+      "initial_hidden": true,
+      "initial_overflow_px": 0,
+      "populated_overflow_px": 0,
+      "rows": 50,
+      "offscreen_states": 0,
+      "matching_filters": {
+        "all": true,
+        "plain": true,
+        "heron": true,
+        "wren": true,
+        "crane": true
+      },
+      "refresh_preserves_filter": true,
+      "invalid_hides_fleet": true,
+      "page_errors": 0
+    },
+    {
+      "width": 1440,
+      "initial_hidden": true,
+      "initial_overflow_px": 0,
+      "populated_overflow_px": 0,
+      "rows": 50,
+      "offscreen_states": 0,
+      "matching_filters": {
+        "all": true,
+        "plain": true,
+        "heron": true,
+        "wren": true,
+        "crane": true
+      },
+      "refresh_preserves_filter": true,
+      "invalid_hides_fleet": true,
+      "page_errors": 0
+    }
+  ]
+}
