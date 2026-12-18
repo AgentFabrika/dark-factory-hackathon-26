@@ -58,3 +58,12 @@ The Conductor requested a fix. The Optimizer changed selection under limited cap
 After two repair rounds the Conductor issued CLOSE under SHIP_BEST despite the Evaluator's FAIL. Stage 2 started from an identical tree in `060cb9a` and received assignments. No stage 2 BUILD had arrived at this checkpoint.
 
 The operator verified eight isolated checks and withheld stage 1 acceptance because the matching PASS was missing. The 12-scenario comparison requires all four verified stages. No further human messages or overrides occurred.
+
+## Exposure stage 2 · first build rejected
+
+[Six decisions through 13:27:27 UTC on 18 December](exposure-stage-2-first-build.json) cover the Optimizer's policy handoff and the Builder's integrated service and dashboard at `6048ce7`. The operator verified 20 isolated passes, eight from stage 1 and twelve from stage 2. Two independent checks blocked acceptance.
+
+- The Evaluator measured 243–365 ms for a single plan. In a burst of 21 concurrent plan requests, 16 exceeded one second. Median latency reached 3,926.6 ms and p99 reached 7,612.8 ms. The service can re-enter planning under the write lock after 800 ms while the original worker is still running. The time attributable to this fallback is unknown.
+- The Verifier rejected the launch instructions. The operator confirmed that the stage 2 guide was identical to the stage 1 guide. Both the Docker build and the local startup instructions target stage 1.
+
+The Conductor requested the first repair. A new build needs both verdicts on the same revision. The operator left the room untouched and did not run the separate UI check on this rejected build.
