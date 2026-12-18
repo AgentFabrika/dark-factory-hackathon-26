@@ -373,8 +373,33 @@
       "stage": 1,
       "role": "proof",
       "start": "2026-12-18T12:31:35.325603+00:00",
+      "finish": "2026-12-18T12:56:57.865903+00:00",
+      "seconds": 1522.54,
+      "steps": 50,
+      "tokens": {
+        "input": 143951,
+        "output": 16875
+      },
       "id": "s1-r2-review",
-      "status": "process_present",
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "flow",
+      "start": "2026-12-18T12:56:57.867646+00:00",
+      "finish": "2026-12-18T12:57:25.968287+00:00",
+      "seconds": 28.1,
+      "steps": 4,
+      "tokens": {
+        "input": 7049,
+        "output": 646
+      },
+      "id": "s1-r2-flow",
+      "status": "reported",
       "failed_attempts": 0,
       "failures": [],
       "cutoffs": 0,
@@ -572,6 +597,27 @@
       "decision": "passed",
       "revision": "f4d467ae7825693e5e171ae311dde16ff8d9fee7",
       "checks": 8
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T12:56:57.866587+00:00",
+      "role": "proof",
+      "decision": "REJECT",
+      "revision": "f4d467ae7825693e5e171ae311dde16ff8d9fee7"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T12:57:25.968766+00:00",
+      "role": "flow",
+      "decision": "REPAIR",
+      "revision": "f4d467ae7825693e5e171ae311dde16ff8d9fee7"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T12:57:25.968905+00:00",
+      "role": "relay",
+      "decision": "repair",
+      "revision": "f4d467ae7825693e5e171ae311dde16ff8d9fee7"
     }
   ],
   "measured": 0,

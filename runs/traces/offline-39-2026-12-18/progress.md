@@ -2,6 +2,12 @@
 
 [Opening snapshot](opening.json) · [Latest role and revision records](latest.json) · [Ranking probe](ranking/observations.json)
 
+## Final outcome · stopped at stage 1
+
+Proof rejected `f4d467a` at 12:56:57 UTC on 18 December. Flow requested repair at 12:57:25 UTC. The relay preserved the failed build and stopped after the initial attempt and both permitted repairs. The time limit had not expired.
+
+All three builds passed eight isolated checks each. None received both MEASURE and ACCEPT. No stage closed or froze. Stage 2, UI review, the 12 paired quarters and the fresh comparison never ran. The varied workload exceeded the deadline, but the decision counters do not establish Proof's specific reason for rejection.
+
 ## First working build, stage 1 still open
 
 Core integrated the service and planner at 10:04:47 UTC. At 10:09:04 UTC, 53 min 42 s after assignment, Core recorded BUILD on `3a049a4`. The isolated runner passed eight checks on that revision. At 10:20:17 UTC Tune requested REPAIR. The required MEASURE decision is missing, so this revision cannot close. Proof began its independent review.
@@ -23,13 +29,13 @@ Tune reported after 8 min 49 s and Core after 46 min 4 s, working in parallel. T
 
 Tune requested REPAIR at 11:48:31 UTC on `2656f80`. The relay confirmed the eight isolated passes. Proof returned REJECT at 11:59:23 UTC and Flow requested REPAIR at 11:59:42 UTC. The decision records establish that this revision lacks both MEASURE and ACCEPT. They do not identify whether the original latency problem recurred.
 
-Core and Tune started the second and last allowed repair round at 11:59:42 UTC. The previous repair took 48 minutes to reach BUILD and another 22 minutes to reach a decision. The operator left the budget and acceptance rules unchanged. Stage 2 and the paired comparison remain pending.
+Core and Tune started the second and last allowed repair round at 11:59:42 UTC. The previous repair took 48 minutes to reach BUILD and another 22 minutes to reach a decision. The operator left the budget and acceptance rules unchanged. Stage 2 still required a verified stage 1 closure.
 
 ## Stage 1 · last repair build lacks MEASURE
 
 Core changed the service in `c38870d` and Tune changed the planner in `f4d467a`. The relay integrated both. Core issued BUILD at 12:23:20 UTC. The isolated runner passed eight checks on `f4d467a`. At 12:31:35 UTC Tune again returned REPAIR. The decision record does not establish why.
 
-Proof started its independent review. Flow has yet to decide. The operator requires MEASURE on this revision even if Proof accepts it. This was the last allowed repair, so the current decisions block stage 2 and the paired comparison. No acceptance rule or repair budget changed.
+Proof started its independent review at 12:31:35 UTC. The operator left the acceptance rules and repair budget unchanged.
 
 ## Where the last repair missed the one-second limit
 
