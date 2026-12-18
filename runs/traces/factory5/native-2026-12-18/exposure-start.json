@@ -1,0 +1,49 @@
+{
+  "dispatch_utc": "2026-12-18T10:33:06.025195Z",
+  "human_messages": 1,
+  "attention": 0,
+  "events": [
+    {
+      "utc": "2026-12-18T10:35:17.195989Z",
+      "role": "Conductor",
+      "stage": 1,
+      "event": "ASSIGN",
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T10:35:18.244767Z",
+      "role": "Conductor",
+      "stage": 1,
+      "event": "ASSIGN",
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T10:35:19.353700Z",
+      "role": "Conductor",
+      "stage": 1,
+      "event": "ASSIGN",
+      "sha": null
+    },
+    {
+      "utc": "2026-12-18T10:37:26.880306Z",
+      "role": "Evaluator",
+      "stage": 1,
+      "event": "CONTRACT",
+      "sha": "e08d72f11feb5efece70fbe7cfb03860d914014c"
+    },
+    {
+      "utc": "2026-12-18T10:37:42.877802Z",
+      "role": "Optimizer",
+      "stage": 1,
+      "event": "CONTRACT",
+      "sha": "e08d72f11feb5efece70fbe7cfb03860d914014c"
+    },
+    {
+      "utc": "2026-12-18T10:38:23.208530Z",
+      "role": "Builder",
+      "stage": 1,
+      "event": "CONTRACT",
+      "sha": "e08d72f11feb5efece70fbe7cfb03860d914014c"
+    }
+  ]
+}

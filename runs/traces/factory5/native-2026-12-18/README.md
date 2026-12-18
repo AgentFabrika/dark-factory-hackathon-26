@@ -33,3 +33,7 @@ The [decision history](cachet-closures.json) pairs each build with the Evaluator
 | 2 | `4ff765f` | 09:47:18 | 09:55:17 | 10:09:23 |
 
 The agents closed both stages in 1 h 37 min 42 s after one operator assignment and zero attention events. The early latency rejection remains in the record. The second close completes Cachet. Exposure requires all five seats to become dormant before dispatch. These checks give no Exposure score.
+
+## Exposure started
+
+After both Cachet closures and an idle check on all five seats, the operator sent one task to the new team at 10:33:06 UTC. The [opening events](exposure-start.json) confirm delivery. The Conductor assigned stage 1 work and the Evaluator, Optimizer and Builder returned contracts on `e08d72f`. That revision opens the ledger. The first six events contain no BUILD, independent test result or stage closure. No follow-up intervention was recorded.
