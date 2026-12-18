@@ -2,7 +2,13 @@
 
 [Opening record](opening.json) · [Latest evidence](latest.json) · [Controller and tests](../../../infra/vm/offline310/README.md)
 
-**Stage 1 open.** At 13:49 UTC on 18 December 2026 the only integrated commit was the empty starter `9ed42a1`. No BUILD, accepted stage, latency gain or comparison had been recorded.
+**Stage 1 open, awaiting Core and Tune.** The integrated tree was still the empty starter `9ed42a1` at 14:02 UTC on 18 December. No BUILD, product test verdict or measured repair yet.
+
+## Delivery risk
+
+Core's first two responses hit the output limit at 13:52:46 and 13:57:38 UTC. Both exited with code zero and neither delivered. The relay began its third and last attempt for this turn at 13:57:38 UTC. At 14:02:17, Core had no product files. Tune had one product file and seven check files. Proof had ten check files. These counts describe work in progress only.
+
+The relay needs both author deliveries before integration. If Core exhausts this turn, the running policy has no fourth attempt. The operator has made no changes to the running trial.
 
 ## Opening
 
