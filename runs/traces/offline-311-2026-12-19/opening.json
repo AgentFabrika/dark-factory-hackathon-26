@@ -1,0 +1,92 @@
+{
+  "trial": "3.11, empty start, offline",
+  "state": "incomplete",
+  "starter": "60c55c4e68bb3d39a1632a566efba9b1e939759b",
+  "opened": [
+    1
+  ],
+  "verified": {},
+  "turns": [
+    {
+      "stage": 1,
+      "role": "flow",
+      "start": "2026-12-18T14:40:33.368281+00:00",
+      "finish": "2026-12-18T14:41:17.299639+00:00",
+      "seconds": 43.93,
+      "steps": 3,
+      "tokens": {
+        "input": 9213,
+        "output": 1224
+      },
+      "id": "s1-plan",
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "proof",
+      "start": "2026-12-18T14:40:33.368381+00:00",
+      "finish": "2026-12-18T14:41:10.710418+00:00",
+      "seconds": 37.34,
+      "steps": 5,
+      "tokens": {
+        "input": 11032,
+        "output": 1092
+      },
+      "id": "s1-precheck",
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T14:41:17.304731+00:00",
+      "id": "s1-r0-core",
+      "status": "process_present",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T14:41:17.305844+00:00",
+      "id": "s1-r0-tune",
+      "status": "process_present",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    }
+  ],
+  "records": [
+    {
+      "at": "2026-12-18T14:40:24.020035+00:00",
+      "decision": "sealed",
+      "matched": "ffb4184f31740182dfc700a28a09836ebfc31f816aeab5ecd6f33932ab2708c4",
+      "fresh": "7c871044cc29e8fef63218a065861d4c599a62532bdc563f58bcb3e3ef3f27b2"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T14:40:33.366180+00:00",
+      "role": "relay",
+      "decision": "open",
+      "revision": "60c55c4e68bb3d39a1632a566efba9b1e939759b"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T14:41:17.300276+00:00",
+      "role": "proof",
+      "decision": "probe_ready"
+    }
+  ],
+  "measured": 0,
+  "comparison": {}
+}
