@@ -44,3 +44,5 @@ The original runner retained only the exception class on errors. A post-run repl
 Before testing another planner, have the team check that a fresh service starts through the actual runner. Inject one startup failure in a rehearsal. Require the evaluator to return a terminal failure for the correct build, the reviewer to receive it, and the queue to stop retrying the same build. Repeat with a different task. Keep the original four roles and measure recovery time, manual interventions and successful deliveries. This tests a transferable behavior before changing the organization.
 
 The CSV files contain selected role events and measurement fields. The diagnostic file includes the input commitment, with the actual inputs kept outside the rooms. These records support checking the arithmetic and chronology. They omit personal messages, room identifiers, test fixtures and private paths.
+
+[Follow-up with two container replays and two simulated quarters](Recovery.md)

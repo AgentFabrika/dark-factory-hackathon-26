@@ -39,3 +39,11 @@ The patch passed `git apply --check` on clean files at the OMP revision in [BASE
 ## Sources
 
 The specifications, helper examples and simulator retain the organizer's [Apache 2.0 license](../runs/LICENSE). Offline copies make `httpx` optional. The OMP excerpt retains its [MIT license](omp/LICENSE). External competitors' source repositories are excluded.
+
+## Rehearsal checks
+
+The operator keeps [evaluate.py](vm/evaluate.py) next to a copy of [advance.py](../factory/advance.py), the pinned organizer checkout in `kickoff/` with its virtual environment, and a private `results/` directory. In the guest, run `python3 -Bu evaluate.py RUN_NUMBER` with one or more numeric suffixes of `~/exposure-devRUN_NUMBER`. Use one worker. Each root needs `band-work/result/`, `requests/` and a reviewer-readable, operator-writable `proof/`. Keep the worker and its files outside agent access. Request only a committed clean HEAD with a filename of the form `N-FULL_SHA`. A receipt is terminal for that stage and revision. For an infrastructure incident, diagnose the retained private output before an operator-controlled repeat in a fresh root. Never count repeats as new builds.
+
+The operator's local room loop imports [is_stop](vm/room_state.py) and tests `m["sender_id"] == lead_id and is_stop(m["content"])` on text messages. Sender verification belongs to the caller. The private comparison driver reads [quarter.py](vm/quarter.py) as text and passes it to the isolated runner on stdin with URL, stage, profile and seed arguments. Mount the organizer simulation modules only inside the runner. Keep its inputs out of all agent workspaces.
+
+From the repository root run `python3 -B -m unittest -q infra.vm.test_rehearsal`. The [incident replay](../runs/traces/overnight-2026-12-18/Recovery.md) documents the separate container checks.
