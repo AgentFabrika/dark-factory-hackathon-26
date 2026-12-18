@@ -74,7 +74,7 @@
       "role": "core",
       "start": "2026-12-18T13:57:38.332496+00:00",
       "id": "s1-r0-core",
-      "status": "process_present",
+      "status": "unconfirmed",
       "failed_attempts": 2,
       "failures": [
         {

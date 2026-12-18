@@ -2,7 +2,9 @@
 
 [Opening record](opening.json) · [Latest evidence](latest.json) · [Controller and tests](../../../infra/vm/offline310/README.md)
 
-**Stage 1 blocked before independent review.** At 14:33 UTC on 18 December the only integrated revision was the empty starter `9ed42a1`. No BUILD or performance comparison had been recorded.
+**Stopped by the operator at 14:36:13 UTC on 18 December 2026, superseded by the 3.11 experiment.** The trial ran for 54 min 35 s. The controller exited and its service became inactive. The snapshot retains the controller's original incomplete outcome. The operator stopped the remaining Core work after confirming that no Proof precheck receipt could arrive under the existing retry rule. No edits or additional assignments were made to the team.
+
+The only integrated revision is the empty starter `9ed42a1`. Zero accepted stages, zero measured quarters. There was no product verdict, no UI evaluation and no opportunity to test the repair policy.
 
 ## Precheck timeout and author delivery
 
@@ -23,7 +25,3 @@ The relay needs both author deliveries before integration. If Core exhausts this
 - **Operator.** The relay sealed the matched and fresh panels at 13:41:30 UTC, before role work. Access checks covered all four roles. The operator supplied the stage brief, grouping and deferral guidance, ownership, repair policy, delivery checks and the 16-hour limit. Work began at 00:41:38 Melbourne time on 19 December. The cutoff is 16:41:38 that day.
 - **Agents.** Flow returned the first interface contract in 204.02 seconds at 13:45:02 UTC. Core and Tune both received that contract and started in parallel at 13:45:33 UTC. Proof prepared checks separately.
 - **Delivery failure.** Proof hit the output limit at 13:46:41 UTC after 303.48 seconds. Exit code zero did not establish delivery. The relay started a compact retry at 13:46:56 UTC. The retry was still unconfirmed at this checkpoint.
-
-## Evidence still needed
-
-A repair counts as evidence of adaptation only if a changed implementation improves a comparable check and preserves previous passes. A relay instruction alone proves no gain. Freeze requires BUILD, MEASURE, isolated pass, ACCEPT and CLOSE on one revision. After four freezes, evaluate the UI and compare all twelve matched quarters with 3.5. Keep unfinished cases and profile regressions visible. The fresh comparison is conditional. These are development measurements. Visual review and final selection remain open.
