@@ -22,3 +22,14 @@ Four confirmed Exposure stages qualify for the same [12-input development panel]
 The [09:27 UTC room snapshot](cachet-first-latency.json) contains a late decision on an earlier revision. The Evaluator rejected `6c25eed` at 09:26 UTC after reporting 251.4 ms median latency, 1024.8 ms at p99 and 1264.0 ms maximum at full volume against a 1000 ms budget. The smoke receipt on this build remains 4/4. Those four checks did not establish load performance. The Evaluator reported parity with its reference across six episodes and successful restart checks. These are the Evaluator's measurements.
 
 At this snapshot the later `c0f4288` had a Verifier acceptance. The earlier latency verdict belongs to a different revision. The stage still requires the Evaluator's decision on the latest build.
+
+## Both Cachet stages closed
+
+The [decision history](cachet-closures.json) pairs each build with the Evaluator's PASS, the Verifier's ACCEPT and the Conductor's CLOSE on the same revision. Both stage trees matched the closed revisions when checked against the final ledger. Each passed four isolated smoke checks.
+
+| Stage | Revision | PASS (UTC) | ACCEPT (UTC) | CLOSE (UTC) |
+| --- | --- | --- | --- | --- |
+| 1 | `c0f4288` | 09:29:43 | 09:12:46 | 09:34:01 |
+| 2 | `4ff765f` | 09:47:18 | 09:55:17 | 10:09:23 |
+
+The agents closed both stages in 1 h 37 min 42 s after one operator assignment and zero attention events. The early latency rejection remains in the record. The second close completes Cachet. Exposure requires all five seats to become dormant before dispatch. These checks give no Exposure score.
