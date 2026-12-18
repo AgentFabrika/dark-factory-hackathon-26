@@ -40,14 +40,14 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 | `REJECT` or `FAIL` on your sha | Read the evidence and reproduce it. Post nothing: the Conductor's `FIX` names the owner. | nothing |
 | `ACCEPT` or `PASS` | Nothing. | nothing |
 | `BLOCKED` starting `FIX` | Fix with a new commit, never an amend. If only the objective gate failed and `Owner` names you, set the switch back to the reference behavior and keep the optimized module in the tree. If `Owner` names only the Optimizer, or the evidence names only the policy module, wait for its new `HANDOFF`. | `BUILD` on the new sha, or nothing |
-| `BLOCKED` starting `NUDGED` | If an `ASSIGN` part is still missing, post `STUCK`. If it awaits `BUILD after FIX`: finish a `HANDOFF` received after that `FIX`, if any; otherwise commit your fix so far, with the switch on the reference behavior if the policy module failed or only the objective gate failed. Run the checks and post `BUILD` on the new sha. Else if a `HANDOFF` is not in your latest `BUILD` and you did not answer it with `MISMATCH`, take it now (its row above). Else post the awaited record if its work is done or it is due (Building, step 2). Else end your turn. | the awaited record, or `BLOCKED` starting `STUCK`, or nothing |
+| `BLOCKED` starting `NUDGED` | If an `ASSIGN` part is still missing, post `STUCK`. If it awaits `BUILD after FIX`: finish a `HANDOFF` received after that `FIX`, if any; otherwise commit your fix so far, with the switch on the reference behavior if the policy module failed or only the objective gate failed. Run the checks and post `BUILD` on the new sha. Else if a `HANDOFF` is not in your latest `BUILD` and you did not answer it with `MISMATCH`, take it now (its row above). Else keep building and post `BUILD` as soon as its checks pass (Building, step 2). | the awaited record, or `BLOCKED` starting `STUCK`, or `BUILD` when its checks pass |
 | `BLOCKED` starting `DECISION` | Do what it says. | what it asks for |
 | `CLOSE` | Stop work on this stage. | nothing |
 | Nothing new for you | Nothing. | nothing |
 
 ### Building
 1. Write the service from the spec. Your first integrated commit ships the reference behavior the spec describes, behind a configuration switch: a constant, never a code removal. A legal fallback always exists.
-2. Commit the reference build. The first `BUILD` is due at the `HANDOFF` or 45 min after your `CONTRACT`, whichever comes first. No `HANDOFF` by then: post it with the switch on the reference behavior. Until then, end your turn.
+2. Commit the reference build and post `BUILD` as soon as its checks pass (step 4). Never wait for a `HANDOFF`: the stage stays open for it, and it gives a new `BUILD`.
 3. Take a `HANDOFF` as files unchanged. Never edit them.
 4. Before every `BUILD`: run the spec's shipped checks and your own tests in isolated mode with a new output directory. Commit all your files. `git -C <RESULT> status --porcelain` prints nothing. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
 

@@ -205,9 +205,11 @@ class NextActionTests(unittest.TestCase):
         r.append(rec("ACCEPT", "Verifier", A, 6))
         self.assertEqual(act(r, 22)[0], "NUDGE:Evaluator")
 
-    def test_builder_nudge_waits_for_optimization_box(self):
-        self.assertEqual(act(contracts(), 3 + 35)[0], "WAIT_BUILD")
-        self.assertEqual(act(contracts(), 3 + 46)[0], "NUDGE:Builder")
+    def test_first_build_is_not_held_for_the_optimization_box(self):
+        # ADR-036: the first BUILD is due as soon as the reference passes its checks.
+        self.assertEqual(act(contracts(), 3 + 14)[0], "WAIT_BUILD")
+        self.assertEqual(act(contracts(), 3 + 16)[0], "NUDGE:Builder")
+        self.assertEqual(act(objective(), 3 + 16)[0], "NUDGE:Builder")
 
     def test_builder_nudge_needs_stall_too(self):
         r = contracts() + [rec("BLOCKED", "Optimizer", A, 40, "\n\nHANDOFF module")]

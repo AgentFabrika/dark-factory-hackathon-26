@@ -370,12 +370,7 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         action, expected = "WAIT_VERDICTS", missing[0]
         reason = f"waiting for verdicts on {latest} from " + ", ".join(missing)
 
-    if action == "WAIT_BUILD":
-        # The Builder may wait for the Optimizer's HANDOFF until the optimization box ends.
-        last_contract = max((_parse_time(r.at) for r in progress if r.verb == "CONTRACT"), default=None)
-        if last_contract is not None and now - last_contract <= OPTIMIZATION:
-            return action, reason
-
+    # The first BUILD is due as soon as the reference passes its checks, so the usual stall nudge applies (ADR-036).
     last_idx = max((i for i, r in enumerate(rs) if _nudged_seat(r) is None), default=None)
     if last_idx is not None:
         last_at = _parse_time(rs[last_idx].at)
