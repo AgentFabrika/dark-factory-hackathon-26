@@ -17,7 +17,13 @@ These figures come from Tune's local measurements. The isolated checks do not in
 
 Proof's first review exited with code 1 at 10:28:34 UTC after 497 seconds. The cause remains unknown. The relay retried 15 seconds later. At 10:49:32 UTC Proof returned REJECT on `3a049a4`. Flow requested REPAIR at 10:49:48 UTC and the relay opened the first repair round. The revision lacks MEASURE and ACCEPT. There is no CLOSE or frozen revision.
 
-Tune reported after 8 min 49 s and Core after 46 min 4 s, working in parallel. The relay integrated Core’s service changes at 11:35:52 UTC. The planner was unchanged. Core issued BUILD on `2656f80` at 11:37:57 UTC. The isolated receipt for that revision recorded eight passes at 11:38:09 UTC. The operator checked the receipt directly while Tune was measuring the new build. The relay records the isolated result after measurement returns. The original build passed those same checks, so the latency issue remains open pending load results and independent review.
+Tune reported after 8 min 49 s and Core after 46 min 4 s, working in parallel. The relay integrated Core’s service changes at 11:35:52 UTC. The planner was unchanged. Core issued BUILD on `2656f80` at 11:37:57 UTC. The isolated receipt for that revision recorded eight passes at 11:38:09 UTC.
+
+## Stage 1 remains open after the first repair
+
+Tune requested REPAIR at 11:48:31 UTC on `2656f80`. The relay confirmed the eight isolated passes. Proof returned REJECT at 11:59:23 UTC and Flow requested REPAIR at 11:59:42 UTC. The decision records establish that this revision lacks both MEASURE and ACCEPT. They do not identify whether the original latency problem recurred.
+
+Core and Tune started the second and last allowed repair round at 11:59:42 UTC. The previous repair took 48 minutes to reach BUILD and another 22 minutes to reach a decision. The operator left the budget and acceptance rules unchanged. Stage 2 and the paired comparison remain pending.
 
 ## How the first blocker cleared
 

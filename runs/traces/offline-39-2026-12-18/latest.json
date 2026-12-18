@@ -289,15 +289,95 @@
       "stage": 1,
       "role": "tune",
       "start": "2026-12-18T11:37:57.793639+00:00",
+      "finish": "2026-12-18T11:48:31.027959+00:00",
+      "seconds": 633.23,
       "model": "opencode-go/deepseek-v4.1-flash",
       "prompt_hash": "a75486b1b7f4172faa47b5fa207e9a121593c8408edc9ef9b420cc99318eb6b9",
+      "steps": 32,
+      "tokens": {
+        "input": 79187,
+        "output": 16271
+      },
       "id": "s1-r1-measure",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "7dc269721cf82323768ce79e64817c1648f8f8bafa25944ea7281eea31441354",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "a75486b1b7f4172faa47b5fa207e9a121593c8408edc9ef9b420cc99318eb6b9"
+    },
+    {
+      "stage": 1,
+      "role": "proof",
+      "start": "2026-12-18T11:48:31.032219+00:00",
+      "finish": "2026-12-18T11:59:23.361044+00:00",
+      "seconds": 652.33,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "27b9f9fb6808d34ecffea0620b46806dea3cecf2ffd980155274a7ace8546b1b",
+      "steps": 27,
+      "tokens": {
+        "input": 72765,
+        "output": 9521
+      },
+      "id": "s1-r1-review",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "55b8206960cf073cbd5f1e1877e5e3e43a08d70d4134c7de4a2ff97c9d54b5bd",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "27b9f9fb6808d34ecffea0620b46806dea3cecf2ffd980155274a7ace8546b1b"
+    },
+    {
+      "stage": 1,
+      "role": "flow",
+      "start": "2026-12-18T11:59:23.363060+00:00",
+      "finish": "2026-12-18T11:59:42.401449+00:00",
+      "seconds": 19.04,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "3733aa8df33e1d1ff051312509e574bd9c5928e7fa1d964eb6bfc57d4f211ada",
+      "steps": 1,
+      "tokens": {
+        "input": 5434,
+        "output": 374
+      },
+      "id": "s1-r1-flow",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "894ca7cffb18b6da5050e7882ee5f9708ce0039c68ecaa4a234001c35d5ac230",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "3733aa8df33e1d1ff051312509e574bd9c5928e7fa1d964eb6bfc57d4f211ada"
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T11:59:42.406492+00:00",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "2faf4b506e111a3c641cdcca3e9264a463ee51dc9f50201c2d32e5989479aecc",
+      "id": "s1-r2-tune",
       "status": "process_present",
       "failed_attempts": 0,
       "failures": [],
       "cutoffs": 0,
       "compact_retry": false,
-      "request_hash": "a75486b1b7f4172faa47b5fa207e9a121593c8408edc9ef9b420cc99318eb6b9"
+      "request_hash": "2faf4b506e111a3c641cdcca3e9264a463ee51dc9f50201c2d32e5989479aecc"
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T11:59:42.406818+00:00",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "7addb7099c82b1244b4f38fb36246ebc15ca583a04e00224f43df1c9d279e03c",
+      "id": "s1-r2-core",
+      "status": "process_present",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "7addb7099c82b1244b4f38fb36246ebc15ca583a04e00224f43df1c9d279e03c"
     }
   ],
   "records": [
@@ -418,6 +498,46 @@
       "decision": "BUILD",
       "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
       "report_hash": "e27a3611f96c7912bf33f58190da731121616c9ea66636f90ea4765b88ab796e"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:48:31.028469+00:00",
+      "role": "tune",
+      "decision": "REPAIR",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
+      "report_hash": "7dc269721cf82323768ce79e64817c1648f8f8bafa25944ea7281eea31441354"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:48:31.028855+00:00",
+      "role": "runner",
+      "decision": "passed",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
+      "failure": null,
+      "checks": 8
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:59:23.361727+00:00",
+      "role": "proof",
+      "decision": "REJECT",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
+      "report_hash": "55b8206960cf073cbd5f1e1877e5e3e43a08d70d4134c7de4a2ff97c9d54b5bd"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:59:42.401932+00:00",
+      "role": "flow",
+      "decision": "REPAIR",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
+      "report_hash": "894ca7cffb18b6da5050e7882ee5f9708ce0039c68ecaa4a234001c35d5ac230"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:59:42.402097+00:00",
+      "role": "relay",
+      "decision": "repair",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211"
     }
   ],
   "measured": 0,
