@@ -245,15 +245,59 @@
       "stage": 1,
       "role": "core",
       "start": "2026-12-18T10:49:48.661867+00:00",
+      "finish": "2026-12-18T11:35:52.795821+00:00",
+      "seconds": 2764.13,
       "model": "opencode-go/deepseek-v4.1-flash",
       "prompt_hash": "0143eae434434631c11dbe6ee307b9363a377b649dfb8e1cf429abc24da0e103",
+      "steps": 192,
+      "tokens": {
+        "input": 453355,
+        "output": 98415
+      },
       "id": "s1-r1-core",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "3a089f837013254bbe788d156cdd5ce314600801ba5a5d2c20b49d8027372c4c",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "0143eae434434631c11dbe6ee307b9363a377b649dfb8e1cf429abc24da0e103"
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T11:35:52.818742+00:00",
+      "finish": "2026-12-18T11:37:57.770564+00:00",
+      "seconds": 124.95,
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "751b4bf771b82d0067adf288ae614310c9278d6f8f49d06bf7d7c821b8904d1b",
+      "steps": 24,
+      "tokens": {
+        "input": 57200,
+        "output": 4517
+      },
+      "id": "s1-r1-integration",
+      "status": "reported",
+      "failed_attempts": 0,
+      "output_sha256": "e27a3611f96c7912bf33f58190da731121616c9ea66636f90ea4765b88ab796e",
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false,
+      "request_hash": "751b4bf771b82d0067adf288ae614310c9278d6f8f49d06bf7d7c821b8904d1b"
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T11:37:57.793639+00:00",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "prompt_hash": "a75486b1b7f4172faa47b5fa207e9a121593c8408edc9ef9b420cc99318eb6b9",
+      "id": "s1-r1-measure",
       "status": "process_present",
       "failed_attempts": 0,
       "failures": [],
       "cutoffs": 0,
       "compact_retry": false,
-      "request_hash": "0143eae434434631c11dbe6ee307b9363a377b649dfb8e1cf429abc24da0e103"
+      "request_hash": "a75486b1b7f4172faa47b5fa207e9a121593c8408edc9ef9b420cc99318eb6b9"
     }
   ],
   "records": [
@@ -342,6 +386,38 @@
       "role": "relay",
       "decision": "repair",
       "revision": "3a049a4e89e49ef9bf01f0ad6b8f0a60442438fa"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:35:52.809942+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
+      "files": 1
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:35:52.815544+00:00",
+      "role": "tune",
+      "decision": "integrate",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
+      "files": 0
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:37:57.778074+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
+      "files": 0
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T11:37:57.778268+00:00",
+      "role": "core",
+      "decision": "BUILD",
+      "revision": "2656f80daf7ce27c06300e60559298a6b2dc7211",
+      "report_hash": "e27a3611f96c7912bf33f58190da731121616c9ea66636f90ea4765b88ab796e"
     }
   ],
   "measured": 0,

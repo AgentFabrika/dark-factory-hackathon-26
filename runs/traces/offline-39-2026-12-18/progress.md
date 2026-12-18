@@ -13,11 +13,11 @@ Tune reported two separate observations on the integrated service.
 
 These figures come from Tune's local measurements. The isolated checks do not independently replicate them. No quarter from the matched 3.5 comparison has run. UI quality remains unassessed.
 
-## Stage 1 rejected, first repair underway
+## Stage 1 rejection and first repair
 
 Proof's first review exited with code 1 at 10:28:34 UTC after 497 seconds. The cause remains unknown. The relay retried 15 seconds later. At 10:49:32 UTC Proof returned REJECT on `3a049a4`. Flow requested REPAIR at 10:49:48 UTC and the relay opened the first repair round. The revision lacks MEASURE and ACCEPT. There is no CLOSE or frozen revision.
 
-Tune reported at 10:58:37 UTC. At 11:08 UTC a comparison against the integrated revision found one changed service file in Core's working copy and an unchanged planner in Tune's copy. Core had not handed off a new build. The relay must integrate the work before the next build can be measured and independently reviewed. No latency improvement has been verified.
+Tune reported after 8 min 49 s and Core after 46 min 4 s, working in parallel. The relay integrated Core’s service changes at 11:35:52 UTC. The planner was unchanged. Core issued BUILD on `2656f80` at 11:37:57 UTC. The isolated receipt for that revision recorded eight passes at 11:38:09 UTC. The operator checked the receipt directly while Tune was measuring the new build. The relay records the isolated result after measurement returns. The original build passed those same checks, so the latency issue remains open pending load results and independent review.
 
 ## How the first blocker cleared
 
