@@ -127,7 +127,54 @@
       "stage": 1,
       "role": "proof",
       "start": "2026-12-18T15:33:05.506407+00:00",
+      "finish": "2026-12-18T15:51:29.377188+00:00",
+      "seconds": 1103.87,
+      "steps": 61,
+      "tokens": {
+        "input": 207402,
+        "output": 55365
+      },
       "id": "s1-r0-review",
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "flow",
+      "start": "2026-12-18T15:51:29.384825+00:00",
+      "finish": "2026-12-18T15:51:45.291808+00:00",
+      "seconds": 15.91,
+      "steps": 1,
+      "tokens": {
+        "input": 5889,
+        "output": 269
+      },
+      "id": "s1-r0-flow",
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T15:51:45.300123+00:00",
+      "id": "s1-r1-tune",
+      "status": "process_present",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T15:51:45.300732+00:00",
+      "id": "s1-r1-core",
       "status": "process_present",
       "failed_attempts": 0,
       "failures": [],
@@ -200,6 +247,39 @@
       "decision": "passed",
       "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6",
       "checks": 8
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:51:29.378049+00:00",
+      "role": "proof",
+      "decision": "ACCEPT",
+      "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:51:45.292323+00:00",
+      "role": "flow",
+      "decision": "REPAIR",
+      "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T15:51:45.293061+00:00",
+      "role": "relay",
+      "decision": "repair",
+      "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6",
+      "evidence": {
+        "revision": "e353c2b646438e8ef4165a0b8c7c9bd7940e06b6",
+        "built": true,
+        "isolated": true,
+        "measured": false,
+        "accepted": true,
+        "probe": {},
+        "blocker": "measured",
+        "action": "target",
+        "improved": false
+      },
+      "round": 0
     }
   ],
   "measured": 0,
