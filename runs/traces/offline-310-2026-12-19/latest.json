@@ -1,0 +1,87 @@
+{
+  "trial": "3.10, empty start, offline",
+  "state": "incomplete",
+  "starter": "9ed42a1bc8a04e9d98777a299e7e259655a4992f",
+  "opened": [
+    1
+  ],
+  "verified": {},
+  "turns": [
+    {
+      "stage": 1,
+      "role": "flow",
+      "start": "2026-12-18T13:41:38.361785+00:00",
+      "finish": "2026-12-18T13:45:02.381050+00:00",
+      "seconds": 204.02,
+      "steps": 3,
+      "tokens": {
+        "input": 9384,
+        "output": 1188
+      },
+      "id": "s1-plan",
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T13:45:33.948252+00:00",
+      "id": "s1-r0-tune",
+      "status": "process_present",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T13:45:33.948455+00:00",
+      "id": "s1-r0-core",
+      "status": "process_present",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "proof",
+      "start": "2026-12-18T13:46:56.843726+00:00",
+      "id": "s1-precheck",
+      "status": "process_present",
+      "failed_attempts": 1,
+      "failures": [
+        {
+          "start": "2026-12-18T13:41:38.361860+00:00",
+          "finish": "2026-12-18T13:46:41.842333+00:00",
+          "seconds": 303.48,
+          "exit_code": 0,
+          "stop": "length"
+        }
+      ],
+      "cutoffs": 1,
+      "compact_retry": true
+    }
+  ],
+  "records": [
+    {
+      "at": "2026-12-18T13:41:30.146897+00:00",
+      "decision": "sealed",
+      "matched": "ffb4184f31740182dfc700a28a09836ebfc31f816aeab5ecd6f33932ab2708c4",
+      "fresh": "f5035b8341040af15d2fe161c6cde759ff9d2100eb5b28bb335a64d22b9020f5"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T13:45:33.944241+00:00",
+      "role": "relay",
+      "decision": "open",
+      "revision": "9ed42a1bc8a04e9d98777a299e7e259655a4992f"
+    }
+  ],
+  "measured": 0,
+  "comparison": {}
+}
