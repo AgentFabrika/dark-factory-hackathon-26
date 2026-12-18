@@ -25,6 +25,12 @@ Tune requested REPAIR at 11:48:31 UTC on `2656f80`. The relay confirmed the eigh
 
 Core and Tune started the second and last allowed repair round at 11:59:42 UTC. The previous repair took 48 minutes to reach BUILD and another 22 minutes to reach a decision. The operator left the budget and acceptance rules unchanged. Stage 2 and the paired comparison remain pending.
 
+## Stage 1 · last repair build lacks MEASURE
+
+Core changed the service in `c38870d` and Tune changed the planner in `f4d467a`. The relay integrated both. Core issued BUILD at 12:23:20 UTC. The isolated runner passed eight checks on `f4d467a`. At 12:31:35 UTC Tune again returned REPAIR. The decision record does not establish why.
+
+Proof started its independent review. Flow has yet to decide. The operator requires MEASURE on this revision even if Proof accepts it. This was the last allowed repair, so the current decisions block stage 2 and the paired comparison. No acceptance rule or repair budget changed.
+
 ## How the first blocker cleared
 
 Proof and Core each reached the model's output limit twice. All four incomplete processes returned zero. The operator changed the retry instructions to persist smaller edits and resume from local files. The assigned tasks and acceptance conditions stayed fixed. Both roles delivered on the next attempt. Proof prepared its checks in 8 min and Core supplied the service in 33 min 18 s on those attempts. These durations overlap.
