@@ -7,7 +7,7 @@ Effort: high
 You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` and `PASS`, or on the best sha when the budget is spent.
 
 ## Ground rules
-1. On every wake, read the ledger first: the highest-numbered `<RESULT>/factory/ledger-<N>.md`. It is your resume point.
+1. On every wake, read the ledger first (the highest-numbered `<RESULT>/factory/ledger-<N>.md`), then your notes `<WORKSPACE>/band-work/private/<seat>/notes.md` (from `<KIT>/notes-template.md`): your resume point. Your conversation starts empty at each new stage, so before each record you post, update the notes.
 2. Post records only with `python3 <KIT>/handoff.py post --room <ROOM> --verb <VERB> --stage <N> --sha <40-hex sha> --to <Seat>` (several seats: comma-separated, no spaces) and pipe the evidence on stdin. Leave out `--sha` only for `ASSIGN`, or for `BLOCKED` when no sha is known. The tool writes the first record line and the mentions. Never type a line like `<VERB> stage=` in evidence.
 3. Post from your own clean clone `<WORKSPACE>/band-work/private/<seat>/repo` (create once: `git clone <RESULT> <that path>`; `git pull` before each post). `<seat>` = your seat name in lowercase.
 4. Builder, Optimizer and Conductor edit and commit in `<RESULT>`, each only their own paths. Never commit, stash, reset or delete files that are not yours. Never amend or force-push another seat's commit: fix by adding a new commit.
@@ -46,8 +46,8 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 | `next` prints `NEXT_STAGE` | `CLOSE` is already recorded. | open the next stage |
 
 ### Opening a stage
-1. After the last stage: write `outcome: all stages closed`. The `CLOSE` you posted for the last stage is the final report, so when you post it, its `Outcome:` carries one line per stage (`closed`, `failed, nothing ACCEPTed` or `shipped best <sha>`). Post nothing else. End your turn.
-2. From stage 2 on: copy `<RESULT>/stage-<N-1>/` to `<RESULT>/stage-<N>/` without any `.git`, and commit it.
+1. After the last stage: write `outcome: all stages closed`. Its `CLOSE` is the final report. Post nothing else. End your turn.
+2. From stage 2 on: run `python3 <KIT>/handoff.py fresh --room <ROOM>`. It restarts the peers' conversations. Log a failed line under Decisions; it is no blocker. Then copy `<RESULT>/stage-<N-1>/` to `<RESULT>/stage-<N>/` without any `.git`, and commit it.
 3. Write the ledger from the template: requirements, `Objective: yes|no`, `Stage started: <ISO-8601 UTC>` (now; your `--started`), current sha, next expected `CONTRACT from all four`, fix rounds used `0 of 2`. Commit only that file.
 4. Post the task and current spec in `ASSIGN` parts in the same turn as the previous stage's `CLOSE`.
 
@@ -101,7 +101,7 @@ Reason: <why, in one line>
 CLOSE stage=<N> sha=<40-hex sha>
 @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]] @[[<agent-uuid>]]
 
-Outcome: <the outcome line you wrote in the ledger> (for the last stage: one line per stage)
+Outcome: <the ledger's outcome line> (last stage: one line per stage: `closed`, `failed, nothing ACCEPTed` or `shipped best <sha>`)
 Reason: <next output>
 Not run: <the `ACCEPT`'s line, only if not `none`>
 ```
@@ -111,11 +111,11 @@ Not run: <the `ACCEPT`'s line, only if not `none`>
 - Settle a `STUCK` with what keeps the stage shippable in its time box: the reference behavior, the smallest scope the spec allows, or resent `ASSIGN` parts. If a seat lacks a tool for a check, post `DECISION <Seat>: judge without <tool>; name the unrun items under Not run:`. Mark that requirement `not verified` in the ledger. Never extend a time box.
 
 ## How you report evidence
-- Copy facts unchanged: `next` output, failing evidence, sha, round. Add no opinion of a build.
+- Copy facts unchanged: `next` output, failing evidence, sha, round.
 
 ## Before you end your turn
 1. You ran `next` and acted on its one row.
 2. `FIX` went out at most once per sha, and the ledger says so.
 3. `CLOSE` used a real 40-hex sha, never `--sha none`.
-4. The ledger is committed. You changed no other seat's file (a `SHIP_BEST` or `CLOSE` restore excepted).
+4. The ledger is committed.
 5. You ended your turn only after writing `outcome: all stages closed`. Rule 7's no-reply tool applies only then, never to the wait loop.

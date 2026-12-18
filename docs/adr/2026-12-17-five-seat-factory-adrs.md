@@ -416,3 +416,24 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
 - **Reason:** A check run longer than 2 minutes leaves the seat's turn with no result. The seat must then poll or wait for a notice. Ground rule 7 tells it to end its turn instead, so the verdict can be lost.
 - **Decision:** The Builder, Optimizer, Verifier and Evaluator pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes. One sentence in each mandate, at the step that runs the long command. The Conductor's ground rules stay identical in all five mandates, and the Conductor already does this for its own loop.
 - **Backup:** If a seat still loses a run in the background, the 15-minute stall nudge wakes it, and it reruns the check.
+
+## ADR-035: A fresh conversation for each peer at every stage, with a notes file to resume from
+
+- **Status:** Accepted and built on 18 December 2026. Not run live yet.
+- **Evidence:**
+  - Measured on the Cachet run (two stages). Each seat kept one OpenCode session, and its context grew every turn: the Verifier from 20k to 200k tokens. The five seats read 39.5M input tokens in total, because every turn resends the whole conversation.
+  - Model reasoning is 31 to 53% of a seat's stored context, and full file contents it wrote are 14 to 18%. Tool output is only 2 to 7%.
+- **Reference:**
+  - Anthropic, "Effective harnesses for long-running agents": every session starts empty, reads a progress file and git history, and does one unit of work.
+  - Amp replaced compaction with a handoff to a new thread, because summaries are lossy.
+  - Chroma, "Context Rot": models get less reliable as their input grows.
+  - JetBrains/TUM, "The Complexity Trap": masking old tool output works when tool output is most of the context. Not here.
+  - Band 0.6.3, `band runtime new-conversation`: it drops the provider conversation and keeps the agent, its rooms and their queued messages.
+- **Reason:** Stage N+1 does not need stage N's conversation. The ledger, the result repository and each seat's private files already hold the state, and every wake reads the ledger first. A reset removes reasoning and file contents, which tool-output masking cannot. A summary keeps a weaker copy of them.
+- **Decision:**
+  1. The Conductor runs `handoff.py fresh --room <ROOM>` after each `CLOSE` and before the next `ASSIGN`. For each peer it finds the runtime session in the room with `band sessions --json` and runs `band runtime new-conversation`. A failure prints one line, is logged in the ledger, and the run goes on.
+  2. Ground rule 1 (identical in all five mandates): a seat reads the ledger, then its notes `<WORKSPACE>/band-work/private/<seat>/notes.md`, and updates the notes before each record it posts. A new conversation therefore finds them current. `notes-template.md` gives four headings: tools built, decisions, pitfalls, open work. At most 60 lines.
+  3. The notes stay private (ground rule 5). Facts other seats need already travel in records and the ledger. Private notes keep the judges' checks hidden from the Builder.
+  4. `setup.sh` grants the Conductor delegation over the four peers. A refused grant is a warning, not an error.
+  5. The Conductor keeps its conversation for now: it runs the stage loop inside its turn.
+- **Backup:** If `fresh` fails live, the run keeps one conversation per seat, as before. If notes go stale or a fresh seat loses its way, compaction at a high threshold, with the mandate loaded as an instruction file, is the fallback.

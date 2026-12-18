@@ -78,6 +78,9 @@ Rehearsal only, never in the submitted run. Each line: inject, observe, and add 
 8. Inject a `STUCK` and check that `wait` prints it (the Conductor's inbox scope is per working directory).
 9. Kill the Optimizer after `CONTRACT` (listed above; rehearsal only).
 
+## Fresh conversations between stages
+After each `CLOSE` the Conductor runs `handoff.py fresh`, which gives the four peers a new conversation (ADR-035). Each peer resumes from the ledger and its own `band-work/private/<seat>/notes.md`. `setup.sh` grants the Conductor delegation over the peers. If a workspace was set up before that, grant it once by hand: `band agent delegation grant --as <conductor handle> factory5-<seat>` for builder, optimizer, verifier and evaluator. A failed `fresh` line in the ledger means that seat kept its old conversation; the run goes on.
+
 ## When the run ends
 
 You do this, not the seats. OpenCode records tokens and times by itself while a seat works, so nothing extra runs during the run.

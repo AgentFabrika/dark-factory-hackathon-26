@@ -385,6 +385,37 @@ def next_action(recs: list[Record], stage: int, now: datetime,
     return action, reason
 
 
+def fresh(room: str, seats: dict, names: list[str], run=_band) -> list[str]:
+    """Start a new provider conversation for each named seat's runtime session in this room.
+
+    One line per seat: `<Seat>: fresh` or `<Seat>: failed: <reason>`. Never raises for one
+    seat's failure: the caller logs it and goes on."""
+    import json
+    lines = []
+    for name in names:
+        handle = seats[name]["handle"]
+        try:
+            r = run(["band", "sessions", "--as", handle, "--json"], timeout=60)
+            if r.returncode != 0:
+                raise HandoffError(f"band sessions: {(r.stderr or r.stdout).strip()[:200]}")
+            try:
+                rows = json.loads(r.stdout)
+            except ValueError:
+                raise HandoffError("band sessions returned bad json")
+            ids = [x.get("runtime_session_id") for x in rows if isinstance(x, dict)
+                   and x.get("room") == room and x.get("runtime_session_id")] if isinstance(rows, list) else []
+            if len(ids) != 1:
+                raise HandoffError(f"{len(ids)} runtime sessions in room {room}")
+            r = run(["band", "runtime", "new-conversation", "--as", handle, "--runtime-session", ids[0],
+                     "--confirm-new-conversation"], timeout=120)
+            if r.returncode != 0:
+                raise HandoffError((r.stderr or r.stdout).strip()[:200] or f"exit {r.returncode}")
+            lines.append(f"{name}: fresh")
+        except (HandoffError, subprocess.TimeoutExpired) as e:
+            lines.append(f"{name}: failed: {str(e).replace(chr(10), ' ')}")
+    return lines
+
+
 def _seats_path() -> Path:
     return Path(os.environ.get("FACTORY5_SEATS") or Path(__file__).resolve().parent / "seats.json")
 
@@ -397,7 +428,7 @@ def _load_seats(path: Path) -> dict:
         raise HandoffError(f"cannot read seats file {path}: {e}")
 
 
-def main(argv: list[str] | None = None, transport=None) -> int:
+def main(argv: list[str] | None = None, transport=None, band_run=None) -> int:
     import argparse
     import sys
     ap = argparse.ArgumentParser(prog="handoff.py")
@@ -419,7 +450,24 @@ def main(argv: list[str] | None = None, transport=None) -> int:
     w.add_argument("--room", required=True)
     w.add_argument("--seats", help="seats.json path, to name senders (default: env FACTORY5_SEATS or factory5/seats.json)")
     w.add_argument("--timeout", type=int, default=WAIT_TIMEOUT, help="seconds (default %(default)s)")
+    f = sub.add_parser("fresh")
+    f.add_argument("--room", required=True)
+    f.add_argument("--to", default=",".join(CONTRACT_SEATS))
+    f.add_argument("--seats", help="seats.json path (default: env FACTORY5_SEATS or factory5/seats.json)")
     a = ap.parse_args(argv)
+    if a.cmd == "fresh":
+        try:
+            seats = _load_seats(Path(a.seats) if a.seats else _seats_path())
+            names = a.to.split(",")
+            for n in names:
+                if n not in seats:
+                    raise HandoffError(f"unknown seat {n}")
+        except HandoffError as e:
+            print(f"refused: {e}".replace("\n", " "), file=sys.stderr)
+            return 2
+        lines = fresh(a.room, seats, names, run=band_run or _band)
+        print("\n".join(lines))
+        return 0 if all(ln.endswith(": fresh") for ln in lines) else 4
     if a.cmd == "wait":
         try:
             try:

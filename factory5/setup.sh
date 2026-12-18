@@ -225,6 +225,17 @@ if ! err=$(band "$@" 2>&1); then
   exit 1
 fi
 
+# 5. let the Conductor start the peers' conversations anew at each stage (handoff.py fresh).
+# Not fatal: without it `fresh` reports a failure and the run goes on with one conversation.
+conductor_handle=$(awk -F'\t' '$1=="Conductor"{print $3}' "$TMP/created")
+for s in Builder Optimizer Verifier Evaluator; do
+  lower=$(printf '%s' "$s" | tr 'A-Z' 'a-z')
+  if ! err=$(band agent delegation grant --as "$conductor_handle" "factory5-$lower" 2>&1); then
+    echo "WARNING: band agent delegation grant for $s failed: $err" >&2
+    echo "  The Conductor may not be able to restart $s's conversation between stages." >&2
+  fi
+done
+
 cat <<MSG
 
 Setup done. Post-setup checklist (manual, in Band Desktop; nothing was sent):
