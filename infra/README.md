@@ -19,14 +19,14 @@ This directory contains the portable parts of the original setup. For the offlin
 | Python | 3.12 |
 | Organizer release | [starfield-buildathon-2026 · 4c87496](https://github.com/band-ai/starfield-buildathon-2026/tree/4c874963df9ac43f06327dd9367e254a2c697dd1) |
 
-For the full harness, pin the organizer repository in a clean guest and follow that revision's [guide](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md).
+The version table and commands below reproduce the historical environment. For the new candidate use the [installation procedure](../factory/FACTORY.md#separate-integration-rehearsal) with release `eaa253c`. For the historical harness, pin the organizer repository in a clean guest and follow that revision's [guide](https://github.com/band-ai/starfield-buildathon-2026/blob/4c874963df9ac43f06327dd9367e254a2c697dd1/docs/participant-guide.md).
 
 ```bash
 git clone https://github.com/band-ai/starfield-buildathon-2026.git
 git -C starfield-buildathon-2026 checkout --detach 4c874963df9ac43f06327dd9367e254a2c697dd1
 ```
 
-The [v3.6 procedure](../factory/FACTORY.md) covers roles, room creation, permissions and kickoff. Give agents only the selected task template, four role files, `prepare.py` and `advance.py`. The [launcher](vm/launch) separates role state, limits questions and restricts sample access in new sessions. See [reviewer access and limitations](../factory/FACTORY.md#what-the-evaluator-can-see). Keep the workspace under the dedicated guest home, outside shared temporary or system directories. Run each launcher with `--test` before connecting it to BAND. Use a separate session for each agent. The operator keeps the [local ACP probe](vm/probe.py), room audit, sample reports, previous products and research results outside the agents' workspace.
+The [current BAND procedure](../factory/FACTORY.md#separate-integration-rehearsal) covers roles, room creation, permissions and kickoff. Give agents only the selected task template, four role files, `prepare.py` and `advance.py`. The [launcher](vm/launch) separates role state, limits questions and restricts sample access in new sessions. See [reviewer access and limitations](../factory/FACTORY.md#what-the-evaluator-can-see). Keep the workspace under the dedicated guest home, outside shared temporary or system directories. Run each launcher with `--test` before connecting it to BAND. Use a separate session for each agent. The operator keeps the [local ACP probe](vm/probe.py), room audit, sample reports, previous products and research results outside the agents' workspace.
 
 The [third rehearsal launcher](../runs/toy-03/launch) used Linux Landlock to restrict file access. Role commands were `r3flow`, `r3core`, `r3tune` and `r3proof`. The historical [seat.py](../runs/toy-03/seat.py) creates real agents, enables automatic tool approval and uses the guest's model access. [restrict.py](../runs/toy-03/restrict.py) changes BAND permissions. The tests skip both scripts. Avoid reusing old session names on an existing machine.
 

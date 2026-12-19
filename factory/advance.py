@@ -4,6 +4,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -16,6 +17,7 @@ ROLES = ("MLFlow", "MLCore", "MLTune", "MLProof")
 AUTHORS = dict(
     BUILD="MLCore",
     MEASURE="MLTune",
+    REPAIR="MLTune",
     ACCEPT="MLProof",
     REJECT="MLProof",
     CLOSE="MLFlow",
@@ -24,7 +26,7 @@ AUTHORS = dict(
 )
 SHA = r"[0-9a-f]{40}"
 MARK = re.compile(
-    r"^V3 (BUILD|MEASURE|ACCEPT|REJECT|CLOSE|STOP) ([1-4]) (" + SHA + r")$"
+    r"^V3 (BUILD|MEASURE|REPAIR|ACCEPT|REJECT|CLOSE|STOP) ([1-4]) (" + SHA + r")$"
 )
 PART = re.compile(r"^V3 PART ([1-4]) ([1-9][0-9]*)/([1-9][0-9]*) ([0-9a-f]{64})$")
 TAG = re.compile(r"@\[\[[0-9a-f-]+\]\]")
@@ -54,6 +56,27 @@ def digest(body):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
+def check_measurement(text, track):
+    """Validate the receipt, leaving the actual comparison to the independent seat."""
+    header, _, detail = text.partition("\n")
+    match = re.fullmatch(
+        r"complete=yes calls=([1-9][0-9]*) wrong=0 over=0 "
+        r"peak_ms=([0-9]+(?:\.[0-9]+)?) pairs=([0-9]+)"
+        r"(?: control=([0-9]+(?:\.[0-9]+)?) candidate=([0-9]+(?:\.[0-9]+)?))?", header
+    )
+    need(match and detail.strip(), "incomplete measurement or failed checks, withhold MEASURE")
+    need(0 < float(match[2]) < float("inf"), "invalid peak")
+    if int(match[3]):
+        need(int(match[3]) <= int(match[1]) and match[4] is not None
+             and all(math.isfinite(float(x)) for x in (match[4], match[5])),
+             "need comparable totals and call count")
+    else:
+        need(match[4] is None, "unpaired totals")
+    if track == "exposure":
+        need(int(match[3]) > 0, "missing paired measurement")
+        need(float(match[2]) <= 1000, "request exceeded the track deadline, use REPAIR")
+
+
 def check_report(r, n, sha, track="exposure"):
     # The organizer CLI serializes stage identifiers as strings.
     need(
@@ -67,6 +90,7 @@ def check_report(r, n, sha, track="exposure"):
         r["implementation_stage"] == str(n)
         and r["overshoot"] is None
         and r.get("share") == 1.0
+        and r.get("highest_contiguous", n) == n
         and set(r["stages"]) == set(r["checks"]) == {str(j) for j in range(1, n+1)},
         "unexpected coverage",
     )
@@ -151,6 +175,36 @@ def check_lineage(repo, starter, n, head, events):
          "empty stage, symlink or nested repository link")
 
 
+def build_record(repo, reports, n, head):
+    """Pin Proof's small independent script without executing any seat code."""
+    folder = f"stage-{n}"
+    names = set(command("git", "ls-tree", "-r", "--name-only", head, "--", folder,
+                        cwd=repo).splitlines())
+    docs = {f"{folder}/RUN.md", f"{folder}/Dockerfile"}
+    need(docs < names and all((repo / name).stat().st_size > 0 for name in docs),
+         "missing package, launch instructions or source")
+    probe = reports.parent / "probe" / f"{n}.py"
+    need(probe.is_file() and not probe.is_symlink()
+         and probe.resolve().is_relative_to(reports.parent.resolve())
+         and 0 < probe.stat().st_size <= 65536, "missing independent probe or unsafe path")
+    data = probe.read_bytes()
+    try:
+        compile(data, "<probe>", "exec")
+    except (SyntaxError, ValueError):
+        raise ValueError("independent probe did not compile") from None
+    return "probe_sha256=" + hashlib.sha256(data).hexdigest()
+
+
+def verify_build(messages, cfg, repo, reports, n, head):
+    pin = build_record(repo, reports, n, head)
+    prefix = f"V3 BUILD {n} {head}\n"
+    records = {m["content"].strip() for m in messages if m.get("message_type") == "text"
+               and m["sender_id"] == cfg["ids"]["MLCore"]
+               and m["content"].strip().startswith(prefix)}
+    need(len(records) == 1 and next(iter(records)).splitlines()[2:3] == [pin],
+         "missing BUILD pin or changed independent probe")
+
+
 def gate(repo, reports, n, sha, frozen, track="exposure"):
     check_tree(repo, n, sha, frozen)
     proof(reports, n, sha, track)
@@ -202,6 +256,9 @@ def index(messages, cfg):
                 need(recipients == {ids[r] for r in ROLES if r != role},
                      "missing or unexpected receipt recipient")
                 need(bool(TAG.sub("", body.partition("\n")[2]).strip()), "missing evidence")
+            if kind == "MEASURE":
+                check_measurement(TAG.sub("", body.partition("\n")[2]).strip(),
+                                  cfg.get("track", "exposure"))
             events.append((kind, int(match[2]), match[3]))
     need(
         len(humans) == 1 and humans[0]["sender_id"] not in by_id,
@@ -232,7 +289,8 @@ def parts(cfg, n, read_spec):
     ]
 
 
-def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *, verify_parts=None):
+def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *,
+              verify_parts=None, through=4):
     events = index(messages, cfg)
     current = 1
     for verb, stage, _ in events:
@@ -254,7 +312,7 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *, ver
         sent = {}
         # A late record about another commit cannot erase a newer vote.
         votes = {}
-        closed = None
+        closed = latest = None
         for kind, i, data in events:
             if i != n:
                 continue
@@ -272,15 +330,20 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *, ver
             need(len(sent) == len(expected), "work before complete assignment")
             need(not closed, "receipt after freeze")
             record = votes.setdefault(data, set())
+            if kind == "BUILD":
+                latest = data
+            if kind in ("MEASURE", "REPAIR", "REJECT"):
+                need("BUILD" in record, "decision before BUILD")
             if kind == "CLOSE":
                 need(
-                    {"BUILD", "MEASURE", "ACCEPT"} <= record and "REJECT" not in record,
+                    data == latest and {"BUILD", "MEASURE", "ACCEPT"} <= record
+                    and not record.intersection({"REJECT", "REPAIR"}),
                     "unsupported close",
                 )
                 if verify_closed:
                     verify_closed(n, data)
                 closed = data
-            elif kind == "REJECT":
+            elif kind in ("REJECT", "REPAIR"):
                 record.add(kind)
             elif kind == "ACCEPT":
                 need(
@@ -292,7 +355,7 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *, ver
                 record.add(kind)
         if closed:
             frozen[n] = closed
-            if n == 4:
+            if n == through:
                 verify(n, closed, {k: v for k, v in frozen.items() if k < n})
                 return "DONE", None
             continue
@@ -310,9 +373,9 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *, ver
                     )
                 return "ASSIGN", body
         current_votes = votes.get(head, set())
-        if "REJECT" in current_votes:
+        if current_votes.intersection({"REJECT", "REPAIR"}):
             return "REPAIR", None
-        if not {"BUILD", "MEASURE"} <= current_votes:
+        if head != latest or not {"BUILD", "MEASURE"} <= current_votes:
             return "WAIT_AUTHORS", None
         if "ACCEPT" not in current_votes:
             return "WAIT_REVIEW", None
@@ -342,7 +405,8 @@ def history(room, channel="text"):
         args = ["--cursor", c]
 
 
-def receipt(cfg, events, repo, reports, request, evidence):
+def receipt(cfg, messages, repo, reports, request, evidence):
+    events = index(messages, cfg)
     kind, n, revision = request
     head = command("git", "rev-parse", "HEAD", cwd=repo)
     need(re.fullmatch(r"[a-f0-9]{7,40}", revision) and head.startswith(revision)
@@ -352,17 +416,37 @@ def receipt(cfg, events, repo, reports, request, evidence):
          and 0 < len(evidence) <= 4000 and not re.search(r"@|(?m:^V3 )|\x00", evidence),
          "use plain evidence without mentions or protocol headers (1-4000 characters)")
     existing = {k for k, i, rev in events if i == n and rev == head}
+    owner = AUTHORS[kind]
+    names = recipients(cfg, tuple(r for r in ROLES if r != owner))
+    header = f"V3 {kind} {n} {head}"
+    if kind == "BUILD":
+        evidence = build_record(repo, reports, n, head) + "\n" + evidence
+    body = f"{header}\n{names}\n{evidence}"
     if kind in existing:
+        # A retried post must confirm these exact observations, even after
+        # reconciliation has cleared the pending intent. Never send a correction here.
+        recorded = {
+            m["content"].strip() for m in messages
+            if m["message_type"] == "text" and m["sender_id"] == cfg["ids"][owner]
+            and m["content"].strip().partition("\n")[0] == header
+        }
+        need(recorded == {body}, "recorded evidence differs, do not resend")
         return "RECORDED", None
     need(not existing.intersection({"ACCEPT", "REJECT"}), "review already decided")
+    if kind == "MEASURE":
+        check_measurement(evidence, cfg.get("track", "exposure"))
+    if kind in ("MEASURE", "ACCEPT"):
+        need("REPAIR" not in existing, "repair requires a new BUILD")
+    if kind == "REPAIR":
+        need("MEASURE" not in existing, "send new findings to the reviewer")
     need(kind == "BUILD" or "BUILD" in existing, "wait for BUILD on the checked commit")
     need(kind != "ACCEPT" or "MEASURE" in existing, "wait for matching MEASURE")
     frozen = {i: rev for k, i, rev in events if k == "CLOSE"}
     check_tree(repo, n, head, frozen)
     if kind == "ACCEPT":
+        verify_build(messages, cfg, repo, reports, n, head)
         proof(reports, n, head, cfg.get("track", "exposure"))
-    names = recipients(cfg, tuple(r for r in ROLES if r != AUTHORS[kind]))
-    return "POST", f"V3 {kind} {n} {head}\n{names}\n{evidence}"
+    return "POST", body
 
 
 def correction(cfg, messages, head, action, expired):
@@ -375,7 +459,9 @@ def correction(cfg, messages, head, action, expired):
                 and m.get("sender_id") == ids["MLFlow"]
                 and m["content"].strip().startswith(f"V3 PART {n} "))
     last_build = next((v for k, i, v in reversed(events) if k == "BUILD" and i == n), None)
-    repair = (action == "REPAIR" or "BUILD" not in have) and ("REJECT", n, last_build) in events
+    repair = (action == "REPAIR" or "BUILD" not in have) and any(
+        (verb, n, last_build) in events for verb in ("REJECT", "REPAIR")
+    )
     if repair:
         if not expired:
             return action, None
@@ -388,6 +474,12 @@ def correction(cfg, messages, head, action, expired):
                 "the specific obstacle to the coordinator. No acknowledgement needed.")
         return request_once(cfg, messages, action, text)
     if "BUILD" not in have:
+        if expired and last_build is None:
+            # HEAD can move for every component. Remind once per stage, not per commit.
+            text = (f"Receipt check {n} initial\n{recipients(cfg, ('MLCore',))}\n"
+                    "No integrated BUILD yet. Continue the agreed work. If blocked, "
+                    "report the missing dependency to MLFlow. No acknowledgement.")
+            return request_once(cfg, messages, action, text)
         # A prose handoff may wake the writer. It cannot establish a BUILD.
         if not any(m.get("message_type") == "text" and m.get("sender_id") == ids["MLCore"]
                    and ids["MLFlow"] in (m.get("mention_names") or {})
@@ -405,7 +497,9 @@ def correction(cfg, messages, head, action, expired):
         instruction = (f"review decision. Use --post REJECT {n} {head} for a real defect. "
                        "Only after independent verification and isolated success use ACCEPT")
     else:
-        instruction = verb
+        instruction = ("MEASURE. Use REPAIR for a confirmed product fault, or report a blocked "
+                       "measurement to MLFlow. Only for a complete valid comparison use MEASURE"
+                       if verb == "MEASURE" else verb)
     text = (f"Receipt check {n} {head}\n{recipients(cfg, (role,))}\n"
             f"Missing {instruction}. Finish your own checks first. If ready, pipe your evidence "
             f"to python3 ../../factory/advance.py ../../factory/room.json --post {verb} {n} {head}. "
@@ -541,7 +635,7 @@ def main():
     role = "MLFlow"
     if a.post:
         kind, stage, revision = a.post
-        need(kind in ("BUILD", "MEASURE", "ACCEPT", "REJECT")
+        need(kind in ("BUILD", "MEASURE", "REPAIR", "ACCEPT", "REJECT")
              and stage in ("1","2","3","4"), "invalid handoff or stage")
         role = AUTHORS[kind]
         a.verify_parts = int(stage)
@@ -556,6 +650,7 @@ def main():
 
         def checked(n, revision, old):
             gate(repo, reports, n, revision, old, track)
+            verify_build(messages, cfg, repo, reports, n, revision)
             if cfg.get("starter"):
                 check_lineage(repo, cfg["starter"], n, revision, index(messages, cfg))
 
@@ -571,10 +666,9 @@ def main():
 
         if a.post:
             need(action == "VERIFIED", "incomplete or inactive assignment")
-            events = index(messages, cfg)
             if kind == "BUILD" and cfg.get("starter"):
-                check_lineage(repo, cfg["starter"], int(stage), head, events)
-            return receipt(cfg, events, repo, reports, (kind, int(stage), revision), evidence)
+                check_lineage(repo, cfg["starter"], int(stage), head, index(messages, cfg))
+            return receipt(cfg, messages, repo, reports, (kind, int(stage), revision), evidence)
         if a.deliver and action in ("WAIT_AUTHORS", "WAIT_REVIEW", "REPAIR"):
             return correction(cfg, messages, head, action,
                               bool(a.watch) and time.monotonic() >= deadline)

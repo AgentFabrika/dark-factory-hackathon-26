@@ -8,6 +8,7 @@ from unittest import TestCase, main
 from unittest.mock import patch
 
 import advance as a
+from test_transport import VALID
 
 REPORT = json.loads(Path(__file__).with_name("sample-report.json").read_text())
 REV = REPORT["revision"]
@@ -62,10 +63,11 @@ class Replay(TestCase):
     def vote(self, kind, n=1, rev=None):
         actor = a.AUTHORS[kind]
         peers = a.recipients(self.cfg, tuple(r for r in a.ROLES if r != actor))
-        self.add(actor, f"V3 {kind} {n} {rev or self.head}\n{peers}\nevidence")
+        evidence = VALID if kind == "MEASURE" else "evidence"
+        self.add(actor, f"V3 {kind} {n} {rev or self.head}\n{peers}\n{evidence}")
 
     def ready(self, n=1):
-        for k in ("MEASURE", "BUILD", "ACCEPT"):
+        for k in ("BUILD", "MEASURE", "ACCEPT"):
             self.vote(k, n)
 
     def decide(self, log):
@@ -83,6 +85,13 @@ class Replay(TestCase):
     def received(self, n=1):
         return a.next_step(self.cfg, self.log, self.head, self.fail, self.spec,
                            verify_parts=n)
+
+    def test_out_of_order_measurement_cannot_prime_future_build(self):
+        self.vote("MEASURE")
+        self.vote("BUILD")
+        self.vote("ACCEPT")
+        with self.assertRaises(ValueError):
+            self.run_once()
 
     def test_recipient_verifies_exact_parts_without_delivery(self):
         before = copy.deepcopy(self.log)
@@ -274,8 +283,8 @@ class Replay(TestCase):
         self.assertFalse(self.sent)
 
     def test_prearmed(self):
-        self.vote("MEASURE")
         self.vote("BUILD")
+        self.vote("MEASURE")
         with patch.object(a.time, "sleep", side_effect=lambda _: self.vote("ACCEPT")):
             result = a.reconcile(
                 self.cfg,
@@ -291,8 +300,8 @@ class Replay(TestCase):
     def test_observed_handoff_gap(self):
         # Elapsed seconds since the 15:59:13 integrated handoff, local clock.
         # Replay the decision as a typed receipt, without another model turn.
-        self.vote("MEASURE")
         self.vote("BUILD")
+        self.vote("MEASURE")
         clock = [0]
 
         def advance(seconds):
@@ -340,8 +349,8 @@ class Replay(TestCase):
         self.assertTrue(self.sent[1].startswith("V3 PART 2 1/"))
 
     def test_silence_is_not_acceptance(self):
-        self.vote("MEASURE")
         self.vote("BUILD")
+        self.vote("MEASURE")
         clock = [0]
 
         def advance(seconds):
@@ -392,7 +401,18 @@ class Replay(TestCase):
         self.assertEqual((clock[0],result),(310,"WAIT_AUTHORS"))
         self.assertEqual(self.sent[0],"V3 CLOSE 1 "+REV)
 
+    def test_new_build_supersedes_old_approval_even_if_head_goes_back(self):
+        self.ready()
+        self.vote("BUILD",rev="8"*40)
+        self.vote("MEASURE",rev="8"*40)
+        self.vote("REJECT",rev="8"*40)
+        self.assertEqual(self.decide(self.log)[0],"WAIT_AUTHORS")
+        self.vote("CLOSE",rev=self.head)
+        with self.assertRaisesRegex(ValueError,"unsupported close"):
+            self.decide(self.log)
+
     def test_late_old_measurement_and_rejection(self):
+        self.vote("BUILD",rev="8"*40)
         self.ready()
         self.vote("MEASURE",rev="8"*40)
         self.vote("REJECT",rev="8"*40)
@@ -401,6 +421,7 @@ class Replay(TestCase):
     def test_two_rejected_revisions(self):
         self.ready()
         self.vote("REJECT")
+        self.vote("BUILD",rev="8"*40)
         self.vote("REJECT",rev="8"*40)
         self.vote("ACCEPT")
         self.assertEqual(self.run_once(),"REPAIR")
@@ -499,6 +520,7 @@ class Replay(TestCase):
                 revision=h,
                 implementation_stage=str(n),
                 claimed_stage=str(n),
+                highest_contiguous=n,
                 stages={str(i): "pass" for i in range(1, n + 1)},
                 checks={str(i): REPORT["checks"]["1"] for i in range(1, n + 1)},
             )

@@ -1,6 +1,37 @@
-# Memory Leak · development candidate 3.6
+# Memory Leak · four-seat BAND candidate after 3.11
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
+
+## How to evaluate this candidate
+
+[Offline 3.11](../runs/traces/offline-311-2026-12-19/progress.md) used a relay outside BAND. It ended at BUILD `df9f20c` with no completed measurement or closure on any revision. The next run starts empty. It inherits process controls only. The application, algorithm, tests, failures and decisions must originate in the fresh room.
+
+[İrem’s second run](https://github.com/atacolak/dark-factory/blob/bb3189dcad5685eafa86dfdfcc0cbf0dabc58d80/docs/handoff/2026-12-18-run2-handoff.md) reached a runnable reference in 15 minutes after assignment, down from 51. Its optimizer handoff took 29 minutes after its contract, down from 44. The verifier found a state update that was never invoked. The stage stayed open. Time the first runnable reference separately here. Our integrated BUILD includes both authors, so comparing it directly with a reference-only BUILD would mislead.
+
+The five-seat design separates optimizer and evaluator. Here MLTune does both on a shared machine. MLProof must derive a separate check before reading code, run it against the pinned revision and verify the quantitative claim independently. That reduces dependence on an author's own measurements, with no guarantee of equivalent coverage. The number of seats remains an experimental variable.
+
+This is an opt-in change to the four-seat kit based on the [five-seat mandate format](https://github.com/atacolak/dark-factory/blob/irem/docs/superpowers/specs/2026-12-17-mandate-format.md). [Issue 19](../experiments/bench/reports/Comparison-19.md) proposes a measurement procedure for two different factories. Neither branch requires the other's roles. Never replace mandates in a running room or import records, historical code or private cases into a seat.
+
+- All four files follow the same section order. Nine identical rules come first after the role summary. Each received record has an action and a response. The role tool remains responsible for sender, revision, delivery and closure checks. Effort defaults to the harness setting in this proposal. Confirm the actual model and setting before binding a new seat.
+- MLCore checks a runnable baseline early where one exists. An early local check cannot advance the chain. This kit requires an integrated BUILD because it has no separate event protecting a later optimizer handoff from premature closure.
+- MLTune checks feasibility and time limits before comparing methods. It estimates attainable improvement where practical and rechecks HEAD between short batches. MLProof exercises a fresh comparison on independently chosen cases. It still shares a machine with the authors. A mandate alone cannot isolate a dataset.
+- The reviewer's negative decision can precede measurement. A positive one still requires the same BUILD, MEASURE and isolated report. A post retry with different evidence now fails without sending again. An unresolved delivery stays unresolved.
+
+### What stops a bad handoff
+
+- At setup the operator checks the fresh starter, actual seat bindings, private room membership and the Docker view of the selected harness. Changing mounts under a running team can strand a review.
+- MLProof sends a small independent check first. BUILD pins its SHA-256 and requires a clean committed package with source, Dockerfile and RUN.md. A digest proves identity only. The reviewer still has to execute the check and explain the result.
+- MLTune measures the integrated revision in bounded batches with the same inputs on both sides. Report actual single-request latency and both paired totals. A valid but worse loss remains measurable. An incomplete comparison cannot become MEASURE. A confirmed product fault goes directly to the authors as REPAIR. A failed tool goes to the coordinator as a blocker.
+- REPAIR or REJECT rules out that revision. The next attempt requires a new BUILD and fresh decisions. CLOSE requires the latest integrated SHA, valid MEASURE, MLProof ACCEPT, matching isolated report and intact Git history. No elapsed time or reminder can substitute for a decision.
+- Only MLFlow runs the foreground watch. Peers receive every decision and can wake the coordinator. There is no automatic recovery from a dead machine or lost unconfirmed delivery.
+
+### Evidence and limits
+
+Against the archive at `acc127b`, retrying changed BUILD, MEASURE, ACCEPT and REJECT evidence returned RECORDED for each in the simulated transport. The candidate refuses all four. The tests cover replay of an unchanged receipt, altered evidence and truncated history. They do not show that a real room lost evidence. The old and candidate mandates both passed the organizer's static mandate checks for Exposure and Toy at kickoff `4c87496`. The four new structure tests enforce local conventions only.
+
+The longer role instructions increase the context per seat. This is a potential context cost. No model spend, latency reduction or product improvement has been measured for these instructions. The previous deployment history below describes earlier kits only.
+
+For a future [shared comparison](../experiments/bench/reports/Comparison-19.md), require a clean room and passing clone replay first. Compare the same committed draw of 13 quarters (3, 3, 3, 4) against the same reference and limits. Report incomplete quarters before comparing losses. Average within stages and then apply weights of 10%, 20%, 30% and 40%. Keep per-profile regressions, late calls, total time, operator interventions and spend visible. The earlier 12-case panel cannot stand in for this comparison. No winner or official score follows from a development panel.
 
 ## Division of work
 
@@ -59,19 +90,7 @@ At 19:10:14 Melbourne time on 16 December, the 3.4 coordinator opened a BAND que
 
 Use the [guest launch template](../infra/vm/launch) only in a fresh disposable x86-64 Linux guest with Landlock ABI 3 or newer and the paths below. In the operator checkout run `python3 ../infra/vm/probe.py` with OpenCode 1.19.6 installed at /usr/local/bin/opencode. It uses local ACP, a synthetic MCP server and a loopback model stand-in. The control exposed the BAND question tool. With the launcher, the model request omitted that tool and retained the same other 12 tools including the silent end-turn tool. The native question permission is denied too. This does not test a hosted BAND session, prohibit arbitrary shell messages or detect every possible request in free text. Retest when the runtime or tool names change.
 
-After preparing the guest paths in step 2 below, install only the launcher at the workspace root and set each BAND OpenCode command to its corresponding absolute symlink with the `acp` argument. From the operator checkout in this directory, with ROOT pointing at the new workspace, run
-
-```sh
-set -eu
-: "${ROOT:?set the new guest workspace}"
-test ! -e "$ROOT/launch" && test ! -L "$ROOT/launch" || exit 1
-install -m 0755 ../infra/vm/launch "$ROOT/launch"
-for role in mlflow mlcore mltune mlproof
-do
-    ln -s launch "$ROOT/$role"
-    "$ROOT/$role" --test
-done
-```
+The [installation procedure](#separate-integration-rehearsal) stages this launcher and four role symlinks. In BAND use the absolute path of the corresponding symlink with the `acp` argument.
 
 Each seat has separate OpenCode data, cache and state directories. The launcher keeps the factory and kickoff read-only. It assumes a guest-local Docker daemon and a dedicated guest OpenCode configuration with no extra instructions, other credentials or saved context. The guest is the isolation boundary. Seat-level path restrictions alone do not isolate Docker, the network or a shared operating-system account.
 
@@ -128,7 +147,7 @@ Run the following from the result checkout. Supply the actual evidence on standa
 python3 ../../factory/advance.py ../../factory/room.json --post VERB N SHA < /absolute/path/to/evidence.txt
 ```
 
-MLCore owns BUILD, MLTune owns MEASURE and MLProof alone owns ACCEPT or REJECT. The tool verifies the live sender, open assignment, clean tree, checked commit and prerequisites. It adds the full revision and three mentions. Each sender has an independent lock and pending intent. RECORDED means the room contains the receipt, including on retry. The authors remain responsible for their evidence. The tool cannot prove that a written claim is true. Acceptance still requires both handoffs and the matching completed isolated report. Rejection requires BUILD. A repaired revision needs fresh evidence.
+MLCore owns BUILD, MLTune owns MEASURE or REPAIR and MLProof alone owns ACCEPT or REJECT. The tool verifies the live sender, open assignment, clean tree, checked commit and prerequisites. It adds the full revision and three mentions. Each sender has an independent lock and pending intent. RECORDED means the room contains the receipt, including on retry. The authors remain responsible for their evidence. The tool cannot prove that a written claim is true. Acceptance still requires both handoffs and the matching completed isolated report. Rejection requires BUILD. A repaired revision needs fresh evidence.
 
 A plain BUILD announcement naming the complete current commit and addressing MLFlow triggers at most one targeted correction on coordinator delivery. An expired watch can ask for missing measurement or independent review. Requests cannot supply evidence or close a stage. The coordinator must be awake to issue requests. There is no background process. Use an explicit new dispatch only for a fresh run.
 
@@ -175,9 +194,9 @@ If a review arrives after the bounded wait, the reviewer mentions both MLFlow an
 
 ## Local check
 
-The 75 local tests cover room delivery, recovery, revision checks and detection of owner contact. A separate replay checked all four original toy revisions and their cumulative isolated reports against the new Git checks. That replay exercises historical evidence and cannot demonstrate a new live four-stage completion.
+The local tests cover room delivery, recovery, revision checks and detection of owner contact. A separate replay checked all four original toy revisions and their cumulative isolated reports against the new Git checks. That replay exercises historical evidence and cannot demonstrate a new live four-stage completion.
 
-Run `python3 -B -m unittest -v` here using Linux, Python 3.11+ and Git. The tests use disposable Git history and a simulated BAND transport. test_chain.py launches the command as a new process with a local BAND stand-in on PATH. Four invented briefs, four Git trees, 12-message pages, three process failures after delivery, and a final replay exercise the handoff. The run must reconstruct every byte and issue exactly one closure for each revision. The exercise never runs the product or later official suites.
+Run `python3 -B -m unittest -v` here using Linux, Python 3.11+ and Git. The tests use disposable Git history and a simulated BAND transport. test_chain.py launches the command as a new process with a local BAND stand-in on PATH. It installs the packet in a temporary workspace and exercises four invented briefs, a rejected integration, a replacement, 12-message pages, four simulated post-send crashes and a fresh-clone review. With `KICKOFF` set to a trusted organizer checkout and its dependencies installed, the same test runs the organizer's static check on its disposable fixture. The run must reconstruct every byte and issue exactly one closure for each revision. The exercise never runs the product or later official suites.
 
 sample-report.json holds a field projection of the isolated stage 1 report. The released CLI emits string stage IDs. The previous numeric fixture hid a mismatch that broke 12 of the original 28 tests on the real projection. This rehearsal requires schema 2, the selected track, complete cumulative suites, clean counters and full share. This local quality bar exceeds the event minimum. The tool attributes evidence by sender and checks the report fields. It cannot attest to the truth of a measurement or the origin of a file on shared writable storage. Keep test code, sample reports, this retrospective and all prior performance work away from the new seats. Only prepare.py, advance.py, the four mandates and the selected task template are runtime inputs.
 
@@ -185,11 +204,50 @@ A delayed message about an old revision cannot erase a vote about the current ca
 
 ## Separate integration rehearsal
 
-1. Use a disposable isolated Linux VM. Install BAND Desktop and CLI, OpenCode, a private model connection, Git, Python and the organizer's isolated harness. The original environment used BAND 0.6.3, OpenCode 1.19.6 and kickoff 4c874963df9ac43f06327dd9367e254a2c697dd1. Keep user credentials, home mounts, host Docker sockets and private network access out of agent workspaces. Set permissions before dispatch. Keep recording, cost metering and operator controls separate.
-2. Extract this directory at /home/lab/work/factory. Put a clean organizer checkout at /home/lab/work/starfield-buildathon-2026. In /home/lab/work/band-work/result initialize a fresh Git repository and commit only the four mandates in mandates/. Create /home/lab/work/band-work/checks/live/proof outside Git. Use TASK.txt for Exposure or TASK-toy.txt for toy. Keep the other template and all tests outside the seat workspace. The paths in the selected template are resolved by prepare.py. Keep this packet read-only for the seats. Leave control and proof directories writable.
-3. In BAND create a fresh private room with one human and four new OpenCode seats named MLFlow, MLCore, MLTune and MLProof. Bind each to the empty result checkout and its exact mandate. Set separate Git author identities. Disable shared prior context. MLFlow must have access to its own status, room text history and peer messaging. Never give one agent another's session. Check real permissions and mention rendering in a rehearsal before relying on them.
-4. From this directory run `python3 prepare.py ROOM_UUID --track toy --root /home/lab/work --sessions FLOW_SCOPE CORE_SCOPE TUNE_SCOPE PROOF_SCOPE` with the actual new scopes in that order. Use --track exposure for a separate Exposure exercise. Change --root for another isolated workspace. Each agent must have its own room-bound runtime, with no associations to other rooms. This checks the empty room, seat bindings and installed mandates. It creates local room.json and dispatch.txt. Keep them private. Only a human operator starting the new rehearsal would send dispatch.txt once with a real direct mention. Do not send it into an existing run.
-5. The command `python3 advance.py room.json` only inspects the next action. Within the fresh room, the attached MLFlow seat alone invokes the same tool with `--deliver`. On the integrated handoff that seat adds `--watch 900`. After each close a new assignment proceeds in the same invocation. There are no other writers to this transition. Treat a refusal, timeout, unexpected recipient or wrong revision as unresolved. Never represent a partial transmission as success.
-6. Before any judged use, validate actual BAND delivery and recovery in a separate practice room. Confirm the event's current guidance for declaring a coordinator tool and include its full behavior and operational instructions in the disclosed factory materials. Keep all product work in the hands of the seats. A new judged run requires its own clean room, fresh result repository, independent acceptance, measured costs and evidence.
+Run these steps only for a newly authorized room in an isolated guest. Use a new workspace under the guest home. Keep the operator checkout, credentials, private evaluation and previous work outside the seats' view. The starter contains only mandates. The installer refuses an existing destination and creates no agents, room or messages.
 
-The gateway loop retry patch installed in the experiment environment is separate from this kit. It retries a bounded number of pre-output stalls and never replays an emitted tool. This kit depends on no gateway patch to run its offline tests.
+From the operator checkout root with the organizer release available locally, stage the packet and a clean kickoff. The guest needs Git, Python 3.12, `flock`, a local Docker daemon, BAND Desktop and CLI, OpenCode and an isolated provider configuration. See the [launcher limits](#human-contact-checks-for-35). Match the runtime to all four mandate headers.
+
+```sh
+set -eu
+: "${KICKOFF:?path to a local organizer checkout}"
+ROOT=/home/lab/work
+python3 -B factory/prepare.py --install --root "$ROOT" --track exposure
+KIT="$ROOT/starfield-buildathon-2026"
+git clone --no-local -- "$KICKOFF" "$KIT"
+git -C "$KIT" checkout --detach eaa253c6a54a2c5bb65bc094519f5508f76f1979
+```
+
+Install the [organizer dependencies](https://github.com/band-ai/starfield-buildathon-2026/blob/eaa253c6a54a2c5bb65bc094519f5508f76f1979/docs/participant-guide.md) in `$KIT/.venv`. Prepare the official runner image before dispatch. Use a separate fresh root and the toy template for a transport rehearsal.
+
+```sh
+set -eu
+docker build -t df-harness-runner "$KIT/harness"
+for seat in mlflow mlcore mltune mlproof
+do
+    "$ROOT/$seat" --test
+done
+```
+
+Create one fresh private room with only the owner and four new seats named MLFlow, MLCore, MLTune and MLProof. Each uses its matching mandate, isolated runtime, own Git identity and `$ROOT/band-work/result` as working directory. Check real permissions, allowed model, recording, cost metering and event rules for coordinator tooling before dispatch. From the operator terminal bind the empty room using the actual session scopes in order.
+
+```sh
+python3 -B "$ROOT/factory/prepare.py" "$ROOM" --root "$ROOT" --track exposure \
+    --sessions "$FLOW" "$CORE" "$TUNE" "$PROOF"
+```
+
+Only the owner sends the prepared `dispatch.txt` once, with a real mention of MLFlow. No approvals, hints, steering or restarts follow. MLFlow owns `--deliver`, with `--watch 900` after assignment and on relevant handoffs. Every other seat uses its own receipt commands. Keep the binding, control state and probe and proof directories private. Preserve unresolved intents. A failed stage remains a failure.
+
+## Review an Exposure entry
+
+1. After the run ends, keep the original Git history and the accepted stage folders in a separate local package clone. Each stage must contain the complete runnable source, Dockerfile and RUN.md. Retain all failures privately. Never relabel work from outside BAND or edit a closed tree.
+2. Add a team README and a run-specific FACTORY.md with the actual seats, the full coordinator procedure, measured wall time, model usage, spend, handoffs, rejected revisions, repairs and limits. Keep this archive out of the package. Review the human-contact audit and any approvals.
+3. Download the original full session from BAND and save it unchanged as `room.json` at the package root. The private `factory/room.json` is a binding and must never be published. Run `python -m harness usage <workspace> --out <package>/usage.json` in the organizer environment. It cannot account for OpenCode. [Report its measured totals separately](#measuring-opencode-use). Zero captured sessions do not imply zero cost.
+4. Review the complete history and download for private material before any public action. Block release if unsafe. Commit only the approved package locally. Run this from the original operator checkout with an unused external output directory and the organizer's Python environment.
+
+```sh
+"$KIT/.venv/bin/python" -B factory/entry.py "$PACKAGE" "$ROOT/factory/room.json" \
+    "$ROOT/band-work/checks/live" "$KIT" --out "$NEW_OUTPUT"
+```
+
+The tool clones locally, matches the full export to the original dispatch, replays decisions, checks each frozen tree against its revision and private report, then runs `harness check`. With `--out` it also builds and runs the clone in isolated mode for every submitted stage. All reported claims must refer to the packaged HEAD. Without that flag the check is static. No code is pushed or submitted. A passing check cannot certify authenticity, authorship, manual UI quality or eligibility. A separate blind comparison, visual review, recording, presentation and explicit release decision remain outside the tool.

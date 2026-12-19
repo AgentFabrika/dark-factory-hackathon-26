@@ -128,7 +128,10 @@ if sys.argv[1:] == ["--test"]:
             pass
         else:
             raise SystemExit("prior work visible")
-    for p in (root / "factory/TASK.txt", root / "starfield-buildathon-2026/README.md"):
+    tasks = [p for p in (root / "factory/TASK.txt", root / "factory/TASK-toy.txt") if p.is_file()]
+    if len(tasks) != 1:
+        raise SystemExit("install only the selected task template")
+    for p in (*tasks, root / "starfield-buildathon-2026/README.md"):
         try:
             fd = os.open(p, os.O_WRONLY)
         except PermissionError:

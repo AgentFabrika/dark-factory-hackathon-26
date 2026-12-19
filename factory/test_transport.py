@@ -11,6 +11,8 @@ from unittest.mock import patch
 
 import advance as a
 
+VALID = "complete=yes calls=10 wrong=0 over=0 peak_ms=21.2 pairs=1 control=4 candidate=3\nControl 4 vs integrated 3 on one paired comparison."
+
 
 class Transport(TestCase):
     def setUp(self):
@@ -29,6 +31,13 @@ class Transport(TestCase):
         }
         self.cfg = cfg
         self.actor = ids["MLFlow"]
+        self.build = self.root / "band-work/result/stage-1"
+        self.build.mkdir(parents=True)
+        for name in ["Dockerfile", "RUN.md", "example.py"]:
+            (self.build / name).write_text("fixture")
+        self.probe = self.root / "band-work/checks/live/probe/1.py"
+        self.probe.parent.mkdir(parents=True)
+        self.probe.write_text("raise AssertionError('must not execute during handoff')")
         self.path = self.root / "room.json"
         self.path.write_text(json.dumps(cfg))
         self.task = a.assignment(Path(a.__file__).parent, self.root, "exposure")
@@ -61,6 +70,8 @@ class Transport(TestCase):
         if args[0] == "git":
             if args[1] == "status":
                 return ""
+            if args[1] == "ls-tree":
+                return "\n".join(f"stage-1/{p.name}" for p in self.build.iterdir())
             if args[1] == "cat-file":
                 return "tree"
             self.assertEqual(args[1], "rev-parse")
@@ -173,7 +184,9 @@ class Transport(TestCase):
         self.assertNotIn("release one", self.rows[-1]["content"])
         self.assertEqual(len(self.rows),2)
 
-    def as_role(self, role, *args, evidence="tests passed in a clean copy"):
+    def as_role(self, role, *args, evidence=None):
+        if evidence is None:
+            evidence = VALID if "MEASURE" in args else "tests passed in a clean copy"
         self.actor = self.cfg["ids"][role]
         with patch("sys.stdin", StringIO(evidence)):
             return self.invoke(*args)
@@ -197,6 +210,35 @@ class Transport(TestCase):
         self.assertEqual(self.invoke(),"REPAIR")
         with self.assertRaises(ValueError):
             self.as_role("MLProof","--post","ACCEPT","1","a"*40)
+
+    def test_replay_must_match_full_evidence(self):
+        self.invoke("--deliver")
+        for role, verb in (("MLCore", "BUILD"), ("MLTune", "MEASURE"), ("MLProof", "REJECT")):
+            with self.subTest(verb=verb):
+                args = ("--post", verb, "1", "a" * 7)
+                body = (VALID + "\n" if verb == "MEASURE" else "") + "first observation\nsecond observation"
+                self.assertEqual(self.as_role(role, *args, evidence=body), "RECORDED")
+                count = len(self.rows)
+                self.assertEqual(self.as_role(role, *args, evidence=body), "RECORDED")
+                with self.assertRaisesRegex(ValueError, "evidence differs"):
+                    self.as_role(role, *args, evidence=body + " changed")
+                self.rows[-1]["content"] = self.rows[-1]["content"].split("second observation")[0]
+                with self.assertRaisesRegex(ValueError, "evidence differs"):
+                    self.as_role(role, *args, evidence=body)
+                self.assertEqual(len(self.rows), count)
+
+    def test_accept_cannot_attest_to_changed_coverage_on_retry(self):
+        self.invoke("--deliver")
+        self.as_role("MLCore", "--post", "BUILD", "1", "a" * 7)
+        self.as_role("MLTune", "--post", "MEASURE", "1", "a" * 7)
+        args = ("--post", "ACCEPT", "1", "a" * 7)
+        with patch.object(a, "proof") as report:
+            self.assertEqual(self.as_role("MLProof", *args, evidence="two checks"), "RECORDED")
+            report.assert_called()
+        count = len(self.rows)
+        with self.assertRaisesRegex(ValueError, "evidence differs"):
+            self.as_role("MLProof", *args, evidence="three checks")
+        self.assertEqual(len(self.rows), count)
 
     def test_no_post_on_invalid_revision_actor_stage_or_evidence(self):
         self.invoke("--deliver")
@@ -301,3 +343,82 @@ class Transport(TestCase):
         del self.rows[-1]["mention_names"][self.cfg["ids"]["MLProof"]]
         with self.assertRaisesRegex(ValueError,"recipient"):
             self.as_role("MLFlow","--deliver")
+
+    def test_tune_repair_has_a_route_and_is_terminal_for_that_build(self):
+        self.invoke("--deliver")
+        rev = "a" * 40
+        self.as_role("MLCore", "--post", "BUILD", "1", rev)
+        self.as_role("MLTune", "--post", "REPAIR", "1", rev, evidence="two late calls")
+        count = len(self.rows)
+        self.assertEqual(self.as_role("MLFlow", "--deliver"), "REPAIR")
+        self.assertEqual(self.as_role("MLTune", "--post", "REPAIR", "1", rev,
+                                      evidence="two late calls"), "RECORDED")
+        for role, verb in [("MLTune", "MEASURE"), ("MLProof", "ACCEPT")]:
+            with self.assertRaises(ValueError):
+                self.as_role(role, "--post", verb, "1", rev)
+        self.assertEqual(len(self.rows), count)
+        self.head = "b"*40
+        self.as_role("MLCore", "--post", "BUILD", "1", self.head)
+        self.assertEqual(self.invoke(), "WAIT_AUTHORS")
+        self.as_role("MLTune", "--post", "MEASURE", "1", self.head)
+        self.assertEqual(self.invoke(), "WAIT_REVIEW")
+
+    def test_measure_requires_complete_valid_evidence_in_send_and_replay(self):
+        self.invoke("--deliver")
+        self.as_role("MLCore", "--post", "BUILD", "1", "a"*40)
+        before = len(self.rows)
+        for bad in ["unfinished", VALID.splitlines()[0], VALID.replace("yes","no"),
+                    VALID.replace("calls=10","calls=0"), VALID.replace("wrong=0","wrong=1"),
+                    VALID.replace("over=0","over=1"), VALID.replace("21.2","nan"), VALID.replace("21.2","1000.01"),
+                    VALID.replace("pairs=1","pairs=0"), VALID.replace("pairs=1","pairs=11"),
+                    VALID.replace(" control=4 candidate=3",""), VALID.replace("candidate=3","candidate=nan")]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.as_role("MLTune","--post","MEASURE","1","a"*40,evidence=bad)
+        self.assertEqual(len(self.rows), before)
+        self.as_role("MLTune","--post","MEASURE","1","a"*40)
+        self.rows[-1]["content"] = self.rows[-1]["content"].replace("over=0","over=1")
+        with self.assertRaises(ValueError):
+            self.invoke()
+
+    def test_complete_regression_is_visible_and_toy_needs_no_invented_score(self):
+        a.check_measurement(VALID.replace("candidate=3", "candidate=7"), "exposure")
+        plain = VALID.split(" pairs=")[0] + " pairs=0\nCorrectness and boundary checks."
+        a.check_measurement(plain, "toy")
+        with self.assertRaises(ValueError):
+            a.check_measurement(plain, "exposure")
+
+    def test_first_build_timeout_prompts_only_one_owner_once(self):
+        self.invoke("--deliver")
+        before = len(self.rows)
+        clock = [0]
+        with patch.object(a.time, "monotonic", lambda: clock[0]), \
+             patch.object(a.time, "sleep", lambda delta: clock.__setitem__(0, clock[0]+delta)):
+            for _ in range(2):
+                self.assertEqual(self.invoke("--deliver", "--watch", "2"), "WAIT_AUTHORS")
+                self.head = "b"*40
+        self.assertEqual(len(self.rows), before+1)
+        self.assertEqual(set(self.rows[-1]["mention_names"]), {self.cfg["ids"]["MLCore"]})
+        self.assertNotIn("V3 BUILD", self.rows[-1]["content"])
+
+    def test_other_seat_cannot_issue_tune_repair(self):
+        self.invoke("--deliver")
+        self.as_role("MLCore", "--post", "BUILD", "1", "a"*40)
+        with self.assertRaisesRegex(ValueError,"actor"):
+            self.as_role("MLProof", "--post", "REPAIR", "1", "a"*40)
+
+    def test_missing_runbook_and_bad_or_replaced_probe(self):
+        self.invoke("--deliver")
+        args = ("--post", "BUILD", "1", "a"*40)
+        self.probe.write_text("syntax error")
+        with self.assertRaisesRegex(ValueError, "compile"):
+            self.as_role("MLCore", *args)
+        self.probe.write_text("raise Exception")
+        (self.build/"RUN.md").unlink()
+        with self.assertRaisesRegex(ValueError, "launch"):
+            self.as_role("MLCore", *args)
+        (self.build/"RUN.md").write_text("fixture")
+        self.as_role("MLCore", *args)
+        self.as_role("MLTune", "--post","MEASURE","1","a"*40)
+        self.probe.write_text("pass")
+        with self.assertRaisesRegex(ValueError,"changed independent probe"):
+            self.as_role("MLProof", "--post","ACCEPT","1","a"*40)

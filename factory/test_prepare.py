@@ -36,9 +36,15 @@ class Binding(TestCase):
         self.members=[self.owner,*self.ids.values()]
         self.cwd=self.repo
         self.other_room=None
+        self.presence="live"
+        self.provider=None
 
     def command(self,*args,cwd=None):
         if args[0]=='git':
+            if args[1]=='ls-tree':
+                return "\n".join(f"mandates/{r.lower()}.md" for r in advance.ROLES)
+            if args[1]=='rev-list':
+                return "1"
             return 'f'*40 if args[1]=='rev-parse' else ''
         if args[1]=='whoami':
             return json.dumps({'id': self.owner})
@@ -48,12 +54,12 @@ class Binding(TestCase):
         self.assertEqual(args[1],'--session')
         role=args[2]
         peer=dict(agent_name=role,agent_id=self.ids[role],handle='local/'+role.lower(),
-                  host_sessions=[dict(room=self.room),dict(room=self.other_room)],cwd=str(self.cwd))
+                  host_sessions=[dict(room=self.room,presence=self.presence,provider_session_id=self.provider),dict(room=self.other_room)],cwd=str(self.cwd))
         return json.dumps({'data':dict(state='connected',peer=peer)})
 
     def invoke(self,track,events=(),alerts=()):
         argv=['prepare.py',self.room,'--root',str(self.root),'--track',track,'--sessions',*advance.ROLES]
-        with patch.object(prepare,'__file__',str(self.here/'prepare.py')),patch.object(sys,'argv',argv),patch.object(prepare,'command',self.command),patch.object(prepare,'history',side_effect=lambda room,channel: events if channel=='text' else alerts):
+        with patch.object(prepare, 'check_mount'),patch.object(prepare,'__file__',str(self.here/'prepare.py')),patch.object(sys,'argv',argv),patch.object(prepare,'command',self.command),patch.object(prepare,'history',side_effect=lambda room,channel: events if channel=='text' else alerts):
             prepare.main()
         cfg=json.loads((self.here/'room.json').read_text())
         cfg['task']=advance.assignment(self.here,self.root,track)
@@ -84,6 +90,22 @@ class Binding(TestCase):
                chat_id=self.room,message_type='text',content='@[['+self.ids['MLFlow']+']] '+cfg['task'])
         with self.assertRaisesRegex(ValueError,'wrong dispatch'):
             advance.index([m],cfg)
+
+    def test_stopped_or_reused_seats_cannot_prepare(self):
+        for self.presence, self.provider in [("dormant",None), ("live","old")]:
+            with self.assertRaisesRegex(ValueError, "fresh context"):
+                self.invoke("toy")
+            self.assertFalse((self.here/"dispatch.txt").exists())
+
+    def test_docker_must_return_expected_digest(self):
+        cli = self.root / "harness/cli.py"
+        cli.parent.mkdir()
+        cli.write_text("fixture")
+        with patch.object(prepare, "command", return_value="empty") as run:
+            with self.assertRaisesRegex(ValueError,"Docker"):
+                prepare.check_mount(self.root,"toy","local")
+            self.assertIn("--network=none",run.call_args.args)
+            self.assertIn("--pull=never",run.call_args.args)
 
     def test_wrong_workdir(self):
         self.cwd=self.root
@@ -233,3 +255,24 @@ class Provenance(TestCase):
         (self.repo/"mandates"/"author.md").write_text("changed")
         with self.assertRaisesRegex(ValueError,"protected"):
             self.verify(1,self.commit())
+
+
+class Install(TestCase):
+    def test_minimal_dispatch_free_kit_for_each_track(self):
+        with TemporaryDirectory() as tmp:
+            for track, task in (("exposure","TASK.txt"),("toy","TASK-toy.txt")):
+                target = Path(tmp).resolve()/track
+                with patch.object(prepare, "history", side_effect=AssertionError):
+                    prepare.install(target, track)
+                kit = target/"factory"
+                self.assertEqual({p.name for p in kit.iterdir()},
+                                 {"advance.py", "prepare.py", task, "mandates"})
+                self.assertFalse((kit/"room.json").exists())
+                for role in advance.ROLES:
+                    self.assertEqual((target/role.lower()).resolve(),target/"launch")
+                prepare.check_starter(target/"band-work/result")
+                with self.assertRaises(FileExistsError):
+                    prepare.install(target, track)
+                (target/"band-work/result/unexpected").write_text("stale")
+                with self.assertRaisesRegex(ValueError,"unexpected starter"):
+                    prepare.check_starter(target/"band-work/result")

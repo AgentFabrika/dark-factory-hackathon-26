@@ -9,6 +9,8 @@ from pathlib import Path
 from uuid import uuid4
 
 import advance as a
+import entry
+import prepare
 import test_advance as base
 
 # Keep all writes inside the temporary lab directory. No real BAND binary.
@@ -50,8 +52,10 @@ else:
 class Chain(unittest.TestCase):
     def test_four_revisions_with_mid_delivery_crashes(self):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)
-            tool=Path(a.__file__).resolve()
+            root=Path(directory).resolve()/"workspace"
+            prepare.install(root, "exposure")
+            directory=str(root)
+            tool=root/"factory/advance.py"
             stub=root/'band'
             stub.write_text('#!'+sys.executable+'\n'+STUB)
             stub.chmod(0o700)
@@ -74,7 +78,7 @@ class Chain(unittest.TestCase):
                 args = ["--post",*post] if post else ["--deliver"]
                 actor = a.AUTHORS[post[0]] if post else "MLFlow"
                 p=subprocess.run([sys.executable,'-B',str(tool),'room.json',*args],cwd=root,
-                    input="synthetic evidence for CLI replay",capture_output=True,text=True,timeout=50,
+                    input=(base.VALID if post and post[0]=="MEASURE" else "synthetic evidence for CLI replay"),capture_output=True,text=True,timeout=50,
                     env={'PATH':directory+os.pathsep+os.defpath,'HOME':directory,
                          'ACTOR':actor,'CRASH_AFTER':crash,'GIT_CONFIG_NOSYSTEM':'1'})
                 if expected=='DIRTY':
@@ -86,15 +90,13 @@ class Chain(unittest.TestCase):
                 else:
                     self.assertEqual((p.returncode,p.stdout.strip()),(0,expected),p.stderr)
             repo=root/'band-work/result'
-            repo.mkdir(parents=True)
             spec=root/'starfield-buildathon-2026/challenges/exposure/spec'
             spec.mkdir(parents=True)
             def git(*args):
                 return a.command('git','-c','user.email=fixture@example.invalid',
                     '-c','user.name=fixture','-c','commit.gpgsign=false',
                     '-c','core.hooksPath=/dev/null',*args,cwd=repo)
-            git('init','-q')
-            git('commit','--allow-empty','-qm','start')
+            cfg.update(owner='fixture', track='exposure', practice_reuse=False, task_digest=a.digest(task))
             cfg['starter']=git('rev-parse', 'HEAD')
             (root/'room.json').write_text(json.dumps(cfg))
             add('owner',tag('MLFlow')+' '+task)
@@ -114,9 +116,21 @@ class Chain(unittest.TestCase):
                 folder=repo/f'stage-{n}'
                 folder.mkdir()
                 (folder/'dummy').write_text(str(n))
+                for name in ("Dockerfile", "RUN.md"):
+                    (folder/name).write_text("fixture")
+                probe=root/'band-work/checks/live/probe'/f'{n}.py'
+                probe.parent.mkdir(exist_ok=True, parents=True)
+                probe.write_text("raise RuntimeError('must not execute')")
                 git('add','.')
                 git('commit','-qm',str(n))
                 rev=git('rev-parse','HEAD')
+                if n == 2:
+                    run("RECORDED", post=["BUILD","2",rev])
+                    run("RECORDED", post=["REPAIR","2",rev])
+                    run("REPAIR")
+                    (folder/"dummy").write_text("corrected in a later revision")
+                    git('commit', '-qam', 'repair')
+                    rev = git('rev-parse','HEAD')
                 out=root/'band-work/checks/live/proof'/f'{n}-{rev}'
                 out.mkdir(parents=True)
                 r=dict(base.REPORT,revision=rev,implementation_stage=str(n),claimed_stage=str(n),
@@ -150,3 +164,75 @@ class Chain(unittest.TestCase):
                 self.assertGreater(len(bodies),1)
                 self.assertEqual(''.join(b.split('\n---\n',1)[1].removesuffix('\n--- END')
                     for b in bodies),task+'\n\n'+briefs[n])
+
+            # Use only temporary synthetic messages, never a live room.
+            rows = json.loads(messages.read_text())
+            names = {uid: role for role, uid in ids.items()}
+            names["fixture"] = "operator"
+            export = dict(scope="full", filters={}, exportedAt="fixture", room={"id":cfg["room"]},
+                          messages=[dict(id=m["id"], content=m["content"], senderId=m["sender_id"],
+                                         senderType=m["sender_type"], messageType=m["message_type"],
+                                         insertedAt=m["inserted_at"], senderName=names[m["sender_id"]],
+                                         metadata={}, threadId=None) for m in rows])
+            (repo/"room.json").write_text(json.dumps(export))
+            (repo/"usage.json").write_text(json.dumps(dict(models={}, sessions=0, workspace=directory)))
+            for name in ("README.md", "FACTORY.md"):
+                (repo/name).write_text("unit test fixture")
+            git("add", ".")
+            git("commit", "-qm", "local packaging fixture")
+            delivery = git("rev-parse", "HEAD")
+            checkout = root / "copy"
+            git("clone","--no-local","-q",str(repo),str(checkout))
+            kickoff = root / "starfield-buildathon-2026"
+            evidence = root / "band-work/checks/live"
+            self.assertEqual(entry.validate(checkout,cfg,kickoff,evidence),(delivery,4))
+            # Optional organizer layout check against a disposable fixture only.
+            if os.environ.get("KICKOFF"):
+                cli = Path(os.environ["KICKOFF"]).resolve()
+                static = subprocess.run([sys.executable, "-B", "-m", "harness", "check",
+                                         str(checkout), "--track", "exposure"],
+                                        cwd=cli, capture_output=True, timeout=30)
+                self.assertEqual(static.returncode, 0, "organizer static check failed on fixture")
+            with self.assertRaisesRegex(ValueError,"practice"):
+                entry.validate(checkout,dict(cfg,practice_reuse=True),kickoff,evidence)
+            with self.assertRaisesRegex(ValueError,"full download"):
+                entry.records(cfg, cfg)
+            with self.assertRaisesRegex(ValueError,"full download"):
+                entry.records(dict(export,scope="filtered"),cfg)
+            with self.assertRaisesRegex(ValueError,"owner contacted"):
+                extra = dict(export["messages"][1], content="@[[aaa]]")
+                entry.records(dict(export,messages=[extra]),dict(cfg,owner="aaa"))
+            extra = dict(export["messages"][0], id="later", insertedAt="9999")
+            (repo/"room.json").write_text(json.dumps(dict(export,messages=export["messages"]+[extra])))
+            git("commit","-qam","extra owner message")
+            with self.assertRaisesRegex(ValueError,"one owner dispatch"):
+                entry.validate(repo,cfg,kickoff,evidence)
+            (repo/"room.json").write_text(json.dumps(export))
+            (repo/"stage-1/dummy").write_text("changed after closure")
+            git("commit","-qam","post-close edit")
+            with self.assertRaisesRegex(ValueError,"stage changed"):
+                entry.validate(repo,cfg,kickoff,evidence)
+            (repo/"stage-1/dummy").write_text("1")
+            git("commit","-qam","restore")
+            with self.assertRaisesRegex(ValueError,"stage changed"):
+                entry.validate(repo,cfg,kickoff,evidence)
+
+    def test_isolated_delivery_requires_each_claim_on_packaged_head(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp)
+            stage = out / "stage-1"
+            stage.mkdir()
+            report = dict(base.REPORT, revision="a"*40)
+            (stage/"report.json").write_text(json.dumps(report))
+            claim = dict(claimed=True, share=1.0, overshoot=None, highest_contiguous=1)
+            summary = out / "summary.json"
+            summary.write_text(json.dumps(dict(track="exposure", folders={"1":claim})))
+            entry.review_reports(out, report["revision"], 1)
+            with self.assertRaisesRegex(ValueError,"identity"):
+                entry.review_reports(out, "b"*40, 1)
+            with self.assertRaisesRegex(ValueError,"coverage"):
+                entry.review_reports(out, report["revision"], 2)
+            claim["claimed"] = False
+            summary.write_text(json.dumps(dict(track="exposure", folders={"1":claim})))
+            with self.assertRaisesRegex(ValueError,"not claimed"):
+                entry.review_reports(out, report["revision"], 1)

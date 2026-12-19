@@ -1,8 +1,11 @@
 """Operator preflight for a new, empty rehearsal. Never sends to BAND."""
 
 import argparse
+import hashlib
 import json
+import os
 import re
+import shutil
 from pathlib import Path
 
 from advance import ROLES, assignment, command, digest, history, need
@@ -28,15 +31,89 @@ def practice_binding(peer, room, repo, role):
              and prior["command"] != spawn["command"], "non-isolated previous session")
 
 
+def check_mount(kickoff, track, image):
+    """Read-only proof from inside Docker. Never pull an image or run a suite."""
+    need(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/@-]*", image), "invalid image")
+    expected = hashlib.sha256((kickoff / "harness/cli.py").read_bytes()).hexdigest()
+    script = (
+        "import hashlib, pathlib, sys; "
+        "root = pathlib.Path('/work'); "
+        "directory = root/'challenges'/sys.argv[1]/'test'; "
+        "print(hashlib.sha256((root/'harness/cli.py').read_bytes()).hexdigest() "
+        "if any(p.is_file() for p in directory.iterdir()) else 'empty')"
+    )
+    actual = command("docker", "run", "--rm", "--pull=never", "--network=none",
+                     "--user", f"{os.getuid()}:{os.getgid()}",
+                     "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+                     "--mount", f"type=bind,src={kickoff},dst=/work,readonly",
+                     "--entrypoint", "python", image, "-B", "-c", script, track)
+    need(actual == expected, "Docker cannot see the selected kickoff or suite directory")
+
+
+def check_starter(repo):
+    expected = {f"mandates/{r.lower()}.md" for r in ROLES}
+    files = command("git", "ls-tree", "-r", "--name-only", "HEAD", cwd=repo)
+    need(set(files.splitlines()) == expected and
+         command("git", "rev-list", "--count", "HEAD", cwd=repo) == "1",
+         "start from one fresh commit containing only the four mandates")
+    need(not command("git", "status", "--porcelain", "--ignored", cwd=repo)
+         and not (repo / "mandates").is_symlink()
+         and all((repo / name).is_file() and not (repo / name).is_symlink() for name in expected),
+         "unexpected starter files or links")
+
+
+def install(root, track):
+    """Stage only runtime inputs in a new guest workspace. Never touch a room."""
+    src = Path(__file__).resolve().parent
+    launcher = src.parent / "infra/vm/launch"
+    task = "TASK-toy.txt" if track == "toy" else "TASK.txt"
+    inputs = ["prepare.py", "advance.py", task, *(f"mandates/{r.lower()}.md" for r in ROLES)]
+    need(re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(root)) and not root.is_relative_to(src.parent)
+         and not src.is_relative_to(root), "choose a separate workspace")
+    need(launcher.is_file() and all((src / p).is_file() for p in inputs), "missing kit files")
+    # A single mkdir reserves this namespace. Even a partly installed root is never reused.
+    root.mkdir(mode=0o700)
+    kit = root / "factory"
+    (kit / "mandates").mkdir(parents=True)
+    for name in inputs:
+        shutil.copyfile(src / name, kit / name)
+    shutil.copyfile(launcher, root / "launch")
+    (root / "launch").chmod(0o755)
+    for role in ROLES:
+        (root / role.lower()).symlink_to("launch")
+    repo = root / "band-work/result"
+    repo.mkdir(parents=True)
+    for folder in ("proof", "probe"):
+        (root / "band-work/checks/live" / folder).mkdir(parents=True)
+    shutil.copytree(kit / "mandates", repo / "mandates")
+    command("git", "init", "-q", cwd=repo)
+    command("git", "add", "--", "mandates", cwd=repo)
+    command("git", "-c", "user.name=Operator", "-c", "user.email=operator@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "-qm", "Install four seat mandates", cwd=repo)
+    check_starter(repo)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("room")
+    ap.add_argument("room", nargs="?")
+    ap.add_argument("--install", action="store_true",
+                    help="Stage the minimal runtime packet in a new root and exit")
     ap.add_argument("--track", choices=("exposure", "toy"), required=True)
     ap.add_argument("--root", type=Path, default=Path.home() / "work")
-    ap.add_argument("--sessions", nargs=4, required=True, metavar="SESSION")
+    ap.add_argument("--sessions", nargs=4, metavar="SESSION")
     ap.add_argument("--practice-reuse", action="store_true",
                     help="Development only. Allow dormant identities in a distinct fresh runtime.")
+    ap.add_argument("--runner-image", default="df-harness-runner",
+                    help="Trusted prebuilt local image for a read-only Docker mount check")
     a = ap.parse_args()
+    if a.install:
+        if a.room or a.sessions or a.practice_reuse or a.root.is_symlink():
+            ap.error("install requires an unused path and no room or sessions")
+        install(a.root.resolve(), a.track)
+        print("Installed local starter only. No seats created or contacted.")
+        return
+    if not a.room or not a.sessions:
+        ap.error("binding requires a new room and four session scopes")
     root = a.root.resolve()
     here = Path(__file__).resolve().parent
     repo = root / "band-work" / "result"
@@ -45,11 +122,9 @@ def main():
         "review fixed task paths first",
     )
     need((root / "starfield-buildathon-2026/challenges" / a.track / "spec/stage-1.md").is_file(), "missing initial brief")
-    need(not command("git", "status", "--porcelain", cwd=repo), "dirty repository")
-    need(
-        not command("git", "ls-files", "stage-*", cwd=repo),
-        "only a fresh rehearsal repository",
-    )
+    need(not any((here / f).exists() for f in ("room.json", "dispatch.txt")), "already bound")
+    check_starter(repo)
+    check_mount(root / "starfield-buildathon-2026", a.track, a.runner_image)
     starter = command("git", "rev-parse", "--verify", "HEAD", cwd=repo)
     need(re.fullmatch(r"[a-f0-9]{40}", starter), "missing starter revision")
     ids = {}
@@ -73,6 +148,9 @@ def main():
             == (repo / "mandates" / (role.lower() + ".md")).read_bytes(),
             "installed mandate differs",
         )
+        target = [s for s in peer["host_sessions"] if s.get("room") == a.room]
+        need(len(target) == 1 and target[0].get("presence") == "live"
+             and not target[0].get("provider_session_id"), "need a live seat with fresh context")
         if a.practice_reuse:
             practice_binding(peer, a.room, repo, role)
         else:
@@ -100,7 +178,12 @@ def main():
         for channel in ("text", "attention") for m in history(a.room, channel)
     ), "only an empty rehearsal room")
     task = assignment(here, root, a.track)
-    need(not (here / "room.json").exists(), "already bound")
+    need(re.fullmatch(r"[a-f0-9-]{36}", a.room)
+         and all(re.fullmatch(r"[a-f0-9-]{36}", v) for v in ids.values())
+         and all(re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", v) for v in handles.values()),
+         "invalid room or handle")
+    need(command("git", "rev-parse", "HEAD", cwd=repo) == starter, "starter moved")
+    check_starter(repo)
     with (here / "dispatch.txt").open("x") as f:
         f.write("@" + handles["MLFlow"] + " " + task)
     with (here / "room.json").open("x") as f:
