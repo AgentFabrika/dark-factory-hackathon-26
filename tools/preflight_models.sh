@@ -8,6 +8,15 @@ WS=${1:?usage: preflight_models.sh <WORKSPACE> [model]}
 MODEL=${2:-opencode-go/deepseek-v4.1-flash}
 OPENCODE=${OPENCODE:-$HOME/.opencode/bin/opencode}
 fail=0
+# Band stops a seat idle longer than idle_secs (600 when unset); the wake that follows can fail
+# when OpenCode's account model list loads late. Require a long idle limit before a dispatch.
+MIN_IDLE=${MIN_IDLE:-7200}
+idle=$(band runtime defaults 2>/dev/null | sed -n 's/.*"idle_secs": *\([0-9][0-9]*\).*/\1/p')
+if [ -n "$idle" ] && [ "$idle" -ge "$MIN_IDLE" ]; then
+  echo "band idle_secs: ok ($idle)"
+else
+  echo "band idle_secs: FAIL (${idle:-unset, Band uses 600}; set Settings > Runtime > Stop idle agents after >= $MIN_IDLE)"; fail=1
+fi
 for seat in conductor builder optimizer verifier evaluator; do
   st="$WS/band-work/private/$seat/.seat"
   if [ ! -d "$st" ]; then
