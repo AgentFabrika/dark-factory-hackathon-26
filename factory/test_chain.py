@@ -124,6 +124,12 @@ class Chain(unittest.TestCase):
                 git('add','.')
                 git('commit','-qm',str(n))
                 rev=git('rev-parse','HEAD')
+                if n == 1:
+                    run("RECORDED", post=["BASELINE","1",rev])
+                    run("WAIT_AUTHORS")
+                    (folder/"dummy").write_text("integrated")
+                    git('commit', '-qam', 'integrate')
+                    rev = git('rev-parse','HEAD')
                 if n == 2:
                     run("RECORDED", post=["BUILD","2",rev])
                     run("RECORDED", post=["REPAIR","2",rev])
@@ -142,7 +148,7 @@ class Chain(unittest.TestCase):
                     if n==1 and verb=="BUILD":
                         (folder/"dummy").write_text("uncommitted change")
                         run("DIRTY", post=request)
-                        (folder/"dummy").write_text(str(n))
+                        (folder/"dummy").write_text("integrated")
                         run("CRASH","V3 BUILD 1 ",post=request)
                     run("RECORDED",post=request)
                     info=json.loads(messages.read_text())

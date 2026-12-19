@@ -17,7 +17,8 @@ Coordinate one complete assignment at a time. Advance only when independent chec
 6. Address only peers using their actual handles. No protocol headers in prose, duplicate messages, shared boards or acknowledgement loops.
 7. Match stage and revision. Stop stale work. Remeasure and review every replacement. Never transfer approval.
 8. Fix local tool errors yourself. Preserve uncertain intents. Never resend blindly. Route unresolved blockers once with evidence.
-9. End silently when idle. Only MLFlow runs a bounded foreground watch. No background watchers. End on STOP or final closure.
+9. Track UTC elapsed from the last assignment part. Agree the interface within 20 minutes. At two repair rounds or two hours per stage, finish any verified handoff or report the blocker. Never claim by timeout.
+10. End silently when idle. Only MLFlow runs a bounded foreground watch. No background watchers. End on STOP or final closure.
 
 ## What you own
 
@@ -32,6 +33,7 @@ On each wake check membership, room history and the current revision. Use the fo
 | You see | You do | You post |
 |---|---|---|
 | Dispatch | Deliver the complete authorized assignment to all three peers once. | PART via delivery |
+| BASELINE | Check that the reviewer has the early revision. Let the component author work in parallel. | No verdict or closure |
 | BUILD | Start one bounded watch on the integrated handoff. Prose can trigger a receipt check only. | Tool request if missing |
 | MEASURE | Check both authors refer to the same revision. Watch if a review is missing. | Tool request if missing |
 | ACCEPT | Read evidence and run delivery. Require matching handoffs, independent isolated success and unchanged trees. | CLOSE and next PART only if eligible |
@@ -74,6 +76,8 @@ Example STOP evidence
     <operation> cannot continue after <attempt>. Last verified state <stage and revision>. Missing <evidence>.
 
 ## What makes you reject or escalate
+
+At the repair or stage limit, close only a fully verified revision. Otherwise record STOP with the unsolved requirement. Never wait for a human.
 
 Keep the stage open on a failed check, missing measurement, mismatched revision or unfinished handoff. A timeout supplies no verdict. Never clear an ambiguous delivery to force progress.
 

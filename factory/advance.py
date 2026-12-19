@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROLES = ("MLFlow", "MLCore", "MLTune", "MLProof")
 AUTHORS = dict(
+    BASELINE="MLCore",
     BUILD="MLCore",
     MEASURE="MLTune",
     REPAIR="MLTune",
@@ -26,7 +27,7 @@ AUTHORS = dict(
 )
 SHA = r"[0-9a-f]{40}"
 MARK = re.compile(
-    r"^V3 (BUILD|MEASURE|REPAIR|ACCEPT|REJECT|CLOSE|STOP) ([1-4]) (" + SHA + r")$"
+    r"^V3 (BASELINE|BUILD|MEASURE|REPAIR|ACCEPT|REJECT|CLOSE|STOP) ([1-4]) (" + SHA + r")$"
 )
 PART = re.compile(r"^V3 PART ([1-4]) ([1-9][0-9]*)/([1-9][0-9]*) ([0-9a-f]{64})$")
 TAG = re.compile(r"@\[\[[0-9a-f-]+\]\]")
@@ -158,7 +159,7 @@ def check_lineage(repo, starter, n, head, events):
     start = starter
     published = {starter}
     for kind, i, revision in events:
-        if kind in ("BUILD", "CLOSE") and i <= n:
+        if kind in ("BASELINE", "BUILD", "CLOSE") and i <= n:
             published.add(revision)
         if kind == "CLOSE" and i == n - 1:
             start = revision
@@ -175,14 +176,18 @@ def check_lineage(repo, starter, n, head, events):
          "empty stage, symlink or nested repository link")
 
 
-def build_record(repo, reports, n, head):
-    """Pin Proof's small independent script without executing any seat code."""
+def check_package(repo, n, head):
     folder = f"stage-{n}"
     names = set(command("git", "ls-tree", "-r", "--name-only", head, "--", folder,
                         cwd=repo).splitlines())
     docs = {f"{folder}/RUN.md", f"{folder}/Dockerfile"}
     need(docs < names and all((repo / name).stat().st_size > 0 for name in docs),
          "missing package, launch instructions or source")
+
+
+def build_record(repo, reports, n, head):
+    """Pin Proof's small independent script without executing any seat code."""
+    check_package(repo, n, head)
     probe = reports.parent / "probe" / f"{n}.py"
     need(probe.is_file() and not probe.is_symlink()
          and probe.resolve().is_relative_to(reports.parent.resolve())
@@ -312,7 +317,7 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *,
         sent = {}
         # A late record about another commit cannot erase a newer vote.
         votes = {}
-        closed = latest = None
+        closed = latest = baseline = None
         for kind, i, data in events:
             if i != n:
                 continue
@@ -330,6 +335,9 @@ def next_step(cfg, messages, head, verify, read_spec, verify_closed=None, *,
             need(len(sent) == len(expected), "work before complete assignment")
             need(not closed, "receipt after freeze")
             record = votes.setdefault(data, set())
+            if kind == "BASELINE":
+                need(not latest and not baseline, "duplicate or late baseline")
+                baseline = data
             if kind == "BUILD":
                 latest = data
             if kind in ("MEASURE", "REPAIR", "REJECT"):
@@ -439,7 +447,11 @@ def receipt(cfg, messages, repo, reports, request, evidence):
         need("REPAIR" not in existing, "repair requires a new BUILD")
     if kind == "REPAIR":
         need("MEASURE" not in existing, "send new findings to the reviewer")
-    need(kind == "BUILD" or "BUILD" in existing, "wait for BUILD on the checked commit")
+    if kind == "BASELINE":
+        need(not any(i == n and k in ("BUILD", "BASELINE") for k,i,_ in events),
+             "duplicate or late baseline")
+        check_package(repo, n, head)
+    need(kind in ("BASELINE", "BUILD") or "BUILD" in existing, "wait for BUILD on the checked commit")
     need(kind != "ACCEPT" or "MEASURE" in existing, "wait for matching MEASURE")
     frozen = {i: rev for k, i, rev in events if k == "CLOSE"}
     check_tree(repo, n, head, frozen)
@@ -477,7 +489,7 @@ def correction(cfg, messages, head, action, expired):
         if expired and last_build is None:
             # HEAD can move for every component. Remind once per stage, not per commit.
             text = (f"Receipt check {n} initial\n{recipients(cfg, ('MLCore',))}\n"
-                    "No integrated BUILD yet. Continue the agreed work. If blocked, "
+                    "No integrated BUILD yet. Check the runnable baseline first. If blocked, "
                     "report the missing dependency to MLFlow. No acknowledgement.")
             return request_once(cfg, messages, action, text)
         # A prose handoff may wake the writer. It cannot establish a BUILD.
@@ -635,7 +647,7 @@ def main():
     role = "MLFlow"
     if a.post:
         kind, stage, revision = a.post
-        need(kind in ("BUILD", "MEASURE", "REPAIR", "ACCEPT", "REJECT")
+        need(kind in ("BASELINE", "BUILD", "MEASURE", "REPAIR", "ACCEPT", "REJECT")
              and stage in ("1","2","3","4"), "invalid handoff or stage")
         role = AUTHORS[kind]
         a.verify_parts = int(stage)
@@ -666,7 +678,7 @@ def main():
 
         if a.post:
             need(action == "VERIFIED", "incomplete or inactive assignment")
-            if kind == "BUILD" and cfg.get("starter"):
+            if kind in ("BASELINE", "BUILD") and cfg.get("starter"):
                 check_lineage(repo, cfg["starter"], int(stage), head, index(messages, cfg))
             return receipt(cfg, messages, repo, reports, (kind, int(stage), revision), evidence)
         if a.deliver and action in ("WAIT_AUTHORS", "WAIT_REVIEW", "REPAIR"):

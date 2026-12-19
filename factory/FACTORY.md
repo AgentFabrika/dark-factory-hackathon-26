@@ -1,4 +1,4 @@
-# Memory Leak · four-seat BAND candidate after 3.11
+# Memory Leak · 3.12 four-seat BAND rehearsal
 
 This is an isolated rehearsal kit for a new room. It has no credentials or previous room binding. It does not publish or submit an entry. Keep the performance experiment separate from all seats.
 
@@ -12,10 +12,16 @@ The five-seat design separates optimizer and evaluator. Here MLTune does both on
 
 This is an opt-in change to the four-seat kit based on the [five-seat mandate format](https://github.com/atacolak/dark-factory/blob/irem/docs/superpowers/specs/2026-12-17-mandate-format.md). [Issue 19](../experiments/bench/reports/Comparison-19.md) proposes a measurement procedure for two different factories. Neither branch requires the other's roles. Never replace mandates in a running room or import records, historical code or private cases into a seat.
 
-- All four files follow the same section order. Nine identical rules come first after the role summary. Each received record has an action and a response. The role tool remains responsible for sender, revision, delivery and closure checks. Effort defaults to the harness setting in this proposal. Confirm the actual model and setting before binding a new seat.
-- MLCore checks a runnable baseline early where one exists. An early local check cannot advance the chain. This kit requires an integrated BUILD because it has no separate event protecting a later optimizer handoff from premature closure.
+- All four files follow the same section order. Ten identical rules come first after the role summary. Each received record has an action and a response. The role tool remains responsible for sender, revision, delivery and closure checks. Effort defaults to the harness setting in this proposal. Confirm the actual model and setting before binding a new seat.
+- MLCore starts the reference and makes one real boundary call while MLTune works separately on the interface. A BASELINE receipt identifies a clean packaged revision for early checks. It records the author's claim. Confirm runtime evidence separately. A second or late BASELINE is refused. Only an integrated BUILD can open review for acceptance.
 - MLTune checks feasibility and time limits before comparing methods. It estimates attainable improvement where practical and rechecks HEAD between short batches. MLProof exercises a fresh comparison on independently chosen cases. It still shares a machine with the authors. A mandate alone cannot isolate a dataset.
 - The reviewer's negative decision can precede measurement. A positive one still requires the same BUILD, MEASURE and isolated report. A post retry with different evidence now fails without sending again. An unresolved delivery stays unresolved.
+
+### Measure the critical path
+
+Time from the last assignment part to BASELINE (15-minute target) and to integrated BUILD separately. Time the optimizer from agreement on the interface to handoff. MLTune hands off after two rounds with no gain or 45 minutes, whichever comes first. It starts with two pairs per variant, caps exploratory batches at ten minutes and checks for a newer revision between batches. Required checks still run in full. The two-repair or two-hour stage budget tells the seats when to report a blocker. These are instructions to the team. A stalled process can outlast them.
+
+BAND may park a fresh host before its first mention. Check its launcher, checkout, model and approval policy. When status masks the model, inspect settings for that exact host session. A parked session must have no existing provider context. Reusing a dormant identity for a new room requires practice mode. The competition packaging guard still applies.
 
 ### What stops a bad handoff
 
@@ -38,13 +44,13 @@ For a future [shared comparison](../experiments/bench/reports/Comparison-19.md),
 | Seat | Outcome | Evidence |
 |---|---|---|
 | MLFlow | Distribute one complete brief to all three peers. Resolve blockers. Open only the next authorized stage. | Numbered parts, one closure per accepted revision, or a documented stop |
-| MLCore | Agree the interface with MLTune, integrate both contributions and exercise the boundary. | Authored commits, assumptions, checks and a BUILD naming the clean revision |
-| MLTune | Own a distinct feature, prepare any baseline early and evaluate the integrated revision. Take a new responsibility when the carried component is stable. | Component handoff, authored changes, paired observations and limitations in MEASURE |
+| MLCore | Start the reference, agree the interface with MLTune, integrate both contributions and exercise the boundary. | Authored commits, assumptions, checks and a BUILD naming the clean revision |
+| MLTune | Develop a distinct feature in parallel and evaluate the integrated revision. Take a new responsibility when the carried component is stable. | Component handoff, authored changes, paired observations and limitations in MEASURE |
 | MLProof | Derive acceptance conditions before reading implementation. Test a separate checkout. | Independent report and a reasoned ACCEPT or a reproducible REJECT |
 
 Review and measurement start on the same BUILD. A real defect can go back immediately. A positive decision waits for the matching measurement. Stagger timing-sensitive loads on shared hardware. If changes are needed the authors add a new commit. Previous decisions never transfer to the new revision. One direct interface agreement is more useful than repeated acknowledgements. Do not manufacture disagreement or pad a contribution with cosmetic commits.
 
-The Flow tool checks distribution to the other three identities for every assignment, handoff, review and closure. The operator preflight records the starting commit. Fresh 3.4 runs check that it and every published BUILD remain ancestors of the integrated commit. The check examines intervening commits for changes to mandates and any other numbered stage, including an edit followed by a revert. It refuses tracked symlinks and nested Git repositories in the current stage. These checks do not attest to authorship or detect unrecorded work outside Git.
+The Flow tool checks distribution to the other three identities for every assignment, handoff, review and closure. The operator preflight records the starting commit. The current kit checks that it and every published BASELINE and BUILD remain ancestors of the integrated commit. The check examines intervening commits for changes to mandates and any other numbered stage, including an edit followed by a revert. It refuses tracked symlinks and nested Git repositories in the current stage. These checks do not attest to authorship or detect unrecorded work outside Git.
 
 ## Candidate changes after rehearsal 3.5
 

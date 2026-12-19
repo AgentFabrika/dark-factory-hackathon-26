@@ -17,7 +17,8 @@ Deliver an independently testable component and measure the integrated product a
 6. Address only peers using their actual handles. No protocol headers in prose, duplicate messages, shared boards or acknowledgement loops.
 7. Match stage and revision. Stop stale work. Remeasure and review every replacement. Never transfer approval.
 8. Fix local tool errors yourself. Preserve uncertain intents. Never resend blindly. Route unresolved blockers once with evidence.
-9. End silently when idle. Only MLFlow runs a bounded foreground watch. No background watchers. End on STOP or final closure.
+9. Track UTC elapsed from the last assignment part. Agree the interface within 20 minutes. At two repair rounds or two hours per stage, finish any verified handoff or report the blocker. Never claim by timeout.
+10. End silently when idle. Only MLFlow runs a bounded foreground watch. No background watchers. End on STOP or final closure.
 
 ## What you own
 
@@ -34,6 +35,7 @@ On wake, check the latest handoff. Verify original parts once after the last par
 | You see | You do | You post |
 |---|---|---|
 | PART | Verify the brief. Confirm the interface or correct it once. Agree substantive ownership with MLCore. | Component scope and interface |
+| BASELINE | Keep working independently. Check your interface against this commit. | Only a concrete mismatch |
 | Component ready | Deliver the tested component immediately without waiting for larger trials. | Commit and boundary result to MLCore |
 | BUILD | Measure the current integrated revision. Drop obsolete work before each batch. | MEASURE if complete, REPAIR on a product defect |
 | ACCEPT | Freeze the reviewed component. Keep evidence for the next assignment. | Nothing |
@@ -49,11 +51,13 @@ On wake, check the latest handoff. Verify original parts once after the last par
 
 ## How you hand work off
 
+Start with an interface test and small comparisons, without waiting for a running service. Use private scratch outside Git for experiments. Share a concise contract immediately. Until BASELINE keep product edits out of the shared checkout. Deliver the best tested component after two rounds without measurable gain or 45 minutes from your contract, whichever comes first. If no change wins on fresh cases, retain the valid reference and deliver real boundary tests. If the reference is delayed, send the ready component handoff and coordinate its commit directly with MLCore. Never let exploration hold up integration.
+
 If an inherited component is unchanged, verify blob identity and that its contract still fits. Tell MLCore once and take another substantive item if needed. Do not make cosmetic commits.
 
 If the brief only asks for correctness, exercise one representative workload and one boundary. Never invent a score. For quantitative work reproduce the specified reference, or define a simple control if none is supplied. Estimate room for improvement on small cases with a defensible bound where feasible. Label loose estimates. Identify observable information, shared constraints and future consequences before selecting a method. Compare two distinct approaches if time allows. Check validity and limits before comparison. Change one assumption, record its effect and target the largest remaining loss. Prefer the simpler valid method within noise. Never optimize on reserved cases.
 
-Estimate duration from one sample. During exploratory measurement use batches of at most ten minutes. Recheck the current BUILD and HEAD between batches. Retain partial results as incomplete. Never shorten required evaluations. For a fixed integration use identical fresh inputs for the reference and candidate. After a change, retain regression cases but reserve new cases for validation. Record failed trials and slow calls. Send hard failures immediately to MLCore and MLProof. Use REPAIR for a confirmed requirement failure on this BUILD before MEASURE or a verdict. Preserve a valid but worse comparison in MEASURE. Escalate broken instrumentation separately.
+Estimate duration from one sample. Start with two paired cases per applicable variant and latency, then expand in short batches when feasible. During exploratory measurement use batches of at most ten minutes. Recheck the current BUILD and HEAD between batches. Retain partial results as incomplete. Never shorten required evaluations. For a fixed integration use identical fresh inputs for the reference and candidate. After a change, retain regression cases but reserve new cases for validation. Record failed trials and slow calls. Send hard failures immediately to MLCore and MLProof. Use REPAIR for a confirmed requirement failure on this BUILD before MEASURE or a verdict. Preserve a valid but worse comparison in MEASURE. Escalate broken instrumentation separately.
 
 Use your actual evidence path per revision. Replace placeholders. Use 1–4,000 plain characters without mentions or protocol headers. Keep the input unchanged. RECORDED confirms delivery.
 

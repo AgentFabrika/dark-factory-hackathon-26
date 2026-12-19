@@ -363,6 +363,20 @@ class Transport(TestCase):
         self.as_role("MLTune", "--post", "MEASURE", "1", self.head)
         self.assertEqual(self.invoke(), "WAIT_REVIEW")
 
+    def test_baseline_starts_checks_but_never_counts_as_an_integrated_build(self):
+        self.invoke("--deliver")
+        rev = "a" * 40
+        self.assertEqual(self.as_role("MLCore","--post","BASELINE","1",rev),"RECORDED")
+        self.assertEqual(self.invoke(), "WAIT_AUTHORS")
+        with self.assertRaisesRegex(ValueError,"wait for BUILD"):
+            self.as_role("MLTune","--post","MEASURE","1",rev)
+        self.head = "b"*40
+        with self.assertRaisesRegex(ValueError,"late baseline"):
+            self.as_role("MLCore","--post","BASELINE","1",self.head)
+        self.as_role("MLCore","--post","BUILD","1",self.head)
+        self.as_role("MLTune","--post","MEASURE","1",self.head)
+        self.assertEqual(self.invoke(), "WAIT_REVIEW")
+
     def test_measure_requires_complete_valid_evidence_in_send_and_replay(self):
         self.invoke("--deliver")
         self.as_role("MLCore", "--post", "BUILD", "1", "a"*40)

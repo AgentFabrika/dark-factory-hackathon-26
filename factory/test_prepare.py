@@ -37,6 +37,9 @@ class Binding(TestCase):
         self.cwd=self.repo
         self.other_room=None
         self.presence="live"
+        self.parked=False
+        self.masked=False
+        self.host_model="opencode-go/deepseek-v4.1-flash"
         self.provider=None
 
     def command(self,*args,cwd=None):
@@ -53,8 +56,16 @@ class Binding(TestCase):
             return '\n'.join(f'account [member] display name (Agent; id={i})' for i in self.members)
         self.assertEqual(args[1],'--session')
         role=args[2]
+        if args[3:5] == ("runtime","settings"):
+            self.assertEqual(args[5:],("--host-session","fresh-"+role))
+            if not self.parked:
+                return '{}'
+            self.assertTrue(self.masked)
+            return json.dumps(dict(model=self.host_model,approval_policy="approve-all"))
         peer=dict(agent_name=role,agent_id=self.ids[role],handle='local/'+role.lower(),
-                  host_sessions=[dict(room=self.room,presence=self.presence,provider_session_id=self.provider),dict(room=self.other_room)],cwd=str(self.cwd))
+                  host_sessions=[dict(id="fresh-"+role,room=self.room,presence=self.presence,provider_session_id=self.provider,
+                  runtime=dict(spawn=dict(command=str(self.root/role.lower()),cwd=str(self.repo)),
+                               thread=dict(model=None if self.masked else self.host_model,approval_policy="approve-all")) if self.parked else {}),dict(room=self.other_room)],cwd=str(self.cwd))
         return json.dumps({'data':dict(state='connected',peer=peer)})
 
     def invoke(self,track,events=(),alerts=()):
@@ -90,6 +101,20 @@ class Binding(TestCase):
                chat_id=self.room,message_type='text',content='@[['+self.ids['MLFlow']+']] '+cfg['task'])
         with self.assertRaisesRegex(ValueError,'wrong dispatch'):
             advance.index([m],cfg)
+
+    def test_bound_parked_runtime_can_receive_first_mention(self):
+        self.presence = "dormant"
+        self.parked = True
+        self.assertEqual(self.invoke("exposure")["room"],self.room)
+
+    def test_masked_model_requires_the_bound_hosts_settings(self):
+        self.presence = "dormant"
+        self.parked = self.masked = True
+        self.host_model = "another-model"
+        with self.assertRaisesRegex(ValueError, "parked seat"):
+            self.invoke("exposure")
+        self.host_model = "opencode-go/deepseek-v4.1-flash"
+        self.assertEqual(self.invoke("exposure")["room"], self.room)
 
     def test_stopped_or_reused_seats_cannot_prepare(self):
         for self.presence, self.provider in [("dormant",None), ("live","old")]:

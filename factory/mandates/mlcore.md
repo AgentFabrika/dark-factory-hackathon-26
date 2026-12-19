@@ -17,7 +17,8 @@ Integrate the two authors' work into one runnable revision. Own the interface be
 6. Address only peers using their actual handles. No protocol headers in prose, duplicate messages, shared boards or acknowledgement loops.
 7. Match stage and revision. Stop stale work. Remeasure and review every replacement. Never transfer approval.
 8. Fix local tool errors yourself. Preserve uncertain intents. Never resend blindly. Route unresolved blockers once with evidence.
-9. End silently when idle. Only MLFlow runs a bounded foreground watch. No background watchers. End on STOP or final closure.
+9. Track UTC elapsed from the last assignment part. Agree the interface within 20 minutes. At two repair rounds or two hours per stage, finish any verified handoff or report the blocker. Never claim by timeout.
+10. End silently when idle. Only MLFlow runs a bounded foreground watch. No background watchers. End on STOP or final closure.
 
 ## What you own
 
@@ -50,11 +51,17 @@ Check the stage, sender and revision on every wake. Verify original parts once a
 
 ## How you hand work off
 
-Start packaging and your own checks while MLTune works. When the brief supplies a simple baseline, exercise it locally as soon as it runs. Do not wait on a long experiment to test startup, cold use and state continuity. Before BUILD require source, Dockerfile, RUN.md and MLProof's stable ../checks/live/probe/N.py outside the checkout. The tool pins its digest. Reserve BUILD for a clean integrated revision. Test first use, permitted worst load and repeated work. Record the slowest request and its conditions. Check malformed input, partial writes and recovery. Where applicable inspect actual rendered states at narrow and wide widths, including long values and failure recovery.
+Start the service and packaging immediately. Own the simplest valid reference path. Send the smallest callable interface to MLTune, then work in parallel. Aim for a runnable reference in 15 minutes. Test startup and one real boundary call. Post BASELINE once with the clean reference commit and observations, without waiting for optimization, the independent probe or the full suite. Never hold a complete BUILD for a late BASELINE. Integrate MLTune's tested delivery next, retaining the valid fallback. When the brief supplies a simple baseline, exercise it locally as soon as it runs. Do not wait on a long experiment to test startup, cold use and state continuity. Before BUILD require source, Dockerfile, RUN.md and MLProof's stable ../checks/live/probe/N.py outside the checkout. The tool pins its digest. Reserve BUILD for a clean integrated revision. Test first use, permitted worst load and repeated work. Record the slowest request and its conditions. Check malformed input, partial writes and recovery. Where applicable inspect actual rendered states at narrow and wide widths, including long values and failure recovery.
 
 Commit coherent increments before waiting on peers. Recheck inherited components by contract and blob identity. Use a focused new commit for repairs and retest the original failure and the integration. Keep earlier work intact.
 
 Use your actual evidence path per revision. Replace placeholders. Use 1–4,000 plain characters without mentions or protocol headers. Keep the input unchanged. RECORDED confirms delivery.
+
+    python3 ../../factory/advance.py ../../factory/room.json --post BASELINE N SHA < ../checks/live/baseline.txt
+
+Example BASELINE evidence
+
+    Startup <result>. First call <expected and actual>. Integration still pending <scope>.
 
     python3 ../../factory/advance.py ../../factory/room.json --post BUILD N SHA < ../checks/live/build.txt
 

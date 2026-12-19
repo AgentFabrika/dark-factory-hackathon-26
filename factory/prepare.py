@@ -149,8 +149,25 @@ def main():
             "installed mandate differs",
         )
         target = [s for s in peer["host_sessions"] if s.get("room") == a.room]
-        need(len(target) == 1 and target[0].get("presence") == "live"
-             and not target[0].get("provider_session_id"), "need a live seat with fresh context")
+        need(len(target) == 1 and not target[0].get("provider_session_id"), "need fresh context")
+        session_info = target[0]
+        if session_info.get("presence") == "dormant":
+            # BAND parks a bound ACP runtime before its first actual mention.
+            runtime = session_info.get("runtime") or {}
+            spawn = runtime.get("spawn") or {}
+            thread = runtime.get("thread") or {}
+            # BAND 0.6.3 may mask the parked model in status. Require the
+            # settings of the exact room host, never fall back to its template.
+            if not thread.get("model") and session_info.get("id"):
+                thread = json.loads(command("band", "--session", session, "runtime",
+                                            "settings", "--host-session", session_info["id"]))
+            need(spawn.get("command") == str(root / role.lower())
+                 and spawn.get("cwd") == str(repo)
+                 and thread.get("model") == "opencode-go/deepseek-v4.1-flash"
+                 and thread.get("approval_policy") == "approve-all",
+                 "parked seat lacks the expected runtime or fresh context")
+        else:
+            need(session_info.get("presence") == "live", "need live or parked fresh context")
         if a.practice_reuse:
             practice_binding(peer, a.room, repo, role)
         else:
