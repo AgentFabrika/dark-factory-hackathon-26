@@ -10,7 +10,7 @@ OPENCODE=${OPENCODE:-$HOME/.opencode/bin/opencode}
 fail=0
 # Band stops a seat idle longer than idle_secs (600 when unset); the wake that follows can fail
 # when OpenCode's account model list loads late. Require a long idle limit before a dispatch.
-MIN_IDLE=${MIN_IDLE:-7200}
+MIN_IDLE=${MIN_IDLE:-14400}
 idle=$(band runtime defaults 2>/dev/null | sed -n 's/.*"idle_secs": *\([0-9][0-9]*\).*/\1/p')
 if [ -n "$idle" ] && [ "$idle" -ge "$MIN_IDLE" ]; then
   echo "band idle_secs: ok ($idle)"
