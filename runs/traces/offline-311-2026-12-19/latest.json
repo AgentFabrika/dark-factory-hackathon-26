@@ -18,7 +18,6 @@
         "input": 9213,
         "output": 1224
       },
-      "id": "s1-plan",
       "status": "reported",
       "failed_attempts": 0,
       "failures": [],
@@ -36,7 +35,6 @@
         "input": 11032,
         "output": 1092
       },
-      "id": "s1-precheck",
       "status": "reported",
       "failed_attempts": 0,
       "failures": [],
@@ -54,7 +52,6 @@
         "input": 32037,
         "output": 12143
       },
-      "id": "s1-r0-tune",
       "status": "reported",
       "failed_attempts": 0,
       "failures": [],
@@ -72,7 +69,6 @@
         "input": 137098,
         "output": 41052
       },
-      "id": "s1-r0-core",
       "status": "reported",
       "failed_attempts": 1,
       "failures": [
@@ -98,7 +94,6 @@
         "input": 220315,
         "output": 10693
       },
-      "id": "s1-r0-integration",
       "status": "reported",
       "failed_attempts": 0,
       "failures": [],
@@ -116,7 +111,6 @@
         "input": 102869,
         "output": 30774
       },
-      "id": "s1-r0-measure",
       "status": "reported",
       "failed_attempts": 0,
       "failures": [],
@@ -134,7 +128,6 @@
         "input": 207402,
         "output": 55365
       },
-      "id": "s1-r0-review",
       "status": "reported",
       "failed_attempts": 0,
       "failures": [],
@@ -152,7 +145,6 @@
         "input": 5889,
         "output": 269
       },
-      "id": "s1-r0-flow",
       "status": "reported",
       "failed_attempts": 0,
       "failures": [],
@@ -163,8 +155,14 @@
       "stage": 1,
       "role": "tune",
       "start": "2026-12-18T15:51:45.300123+00:00",
-      "id": "s1-r1-tune",
-      "status": "process_present",
+      "finish": "2026-12-18T15:56:51.541882+00:00",
+      "seconds": 306.24,
+      "steps": 28,
+      "tokens": {
+        "input": 91235,
+        "output": 10458
+      },
+      "status": "reported",
       "failed_attempts": 0,
       "failures": [],
       "cutoffs": 0,
@@ -174,8 +172,143 @@
       "stage": 1,
       "role": "core",
       "start": "2026-12-18T15:51:45.300732+00:00",
-      "id": "s1-r1-core",
-      "status": "process_present",
+      "finish": "2026-12-18T16:15:59.246581+00:00",
+      "seconds": 1453.95,
+      "steps": 81,
+      "tokens": {
+        "input": 206933,
+        "output": 49025
+      },
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T16:15:59.279335+00:00",
+      "finish": "2026-12-18T16:20:13.738261+00:00",
+      "seconds": 254.46,
+      "steps": 22,
+      "tokens": {
+        "input": 27329,
+        "output": 6517
+      },
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T16:20:13.765315+00:00",
+      "finish": "2026-12-18T16:26:24.406915+00:00",
+      "seconds": 370.64,
+      "steps": 19,
+      "tokens": {
+        "input": 78473,
+        "output": 13944
+      },
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "proof",
+      "start": "2026-12-18T16:26:24.416800+00:00",
+      "finish": "2026-12-18T16:34:23.340225+00:00",
+      "seconds": 478.92,
+      "steps": 30,
+      "tokens": {
+        "input": 145614,
+        "output": 10827
+      },
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "flow",
+      "start": "2026-12-18T16:34:23.342086+00:00",
+      "finish": "2026-12-18T16:34:48.550155+00:00",
+      "seconds": 25.21,
+      "steps": 1,
+      "tokens": {
+        "input": 5937,
+        "output": 381
+      },
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T16:34:48.557090+00:00",
+      "finish": "2026-12-18T17:02:32.334452+00:00",
+      "seconds": 1663.78,
+      "steps": 90,
+      "tokens": {
+        "input": 445489,
+        "output": 43394
+      },
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T16:34:48.557968+00:00",
+      "finish": "2026-12-18T16:49:10.304514+00:00",
+      "seconds": 861.75,
+      "steps": 50,
+      "tokens": {
+        "input": 128858,
+        "output": 22241
+      },
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "core",
+      "start": "2026-12-18T17:02:32.474096+00:00",
+      "finish": "2026-12-18T17:05:11.325413+00:00",
+      "seconds": 158.85,
+      "steps": 15,
+      "tokens": {
+        "input": 60916,
+        "output": 7016
+      },
+      "status": "reported",
+      "failed_attempts": 0,
+      "failures": [],
+      "cutoffs": 0,
+      "compact_retry": false
+    },
+    {
+      "stage": 1,
+      "role": "tune",
+      "start": "2026-12-18T17:05:11.363802+00:00",
+      "status": "unconfirmed",
       "failed_attempts": 0,
       "failures": [],
       "cutoffs": 0,
@@ -280,6 +413,122 @@
         "improved": false
       },
       "round": 0
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:15:59.264164+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "abae8b6cde8c4da1e4509000e7a5d712e3ee9a54",
+      "files": 7
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:15:59.275369+00:00",
+      "role": "tune",
+      "decision": "integrate",
+      "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140",
+      "files": 1
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:20:13.748541+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140",
+      "files": 0
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:20:13.748749+00:00",
+      "role": "core",
+      "decision": "BUILD",
+      "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:26:24.409755+00:00",
+      "role": "tune",
+      "decision": "REPAIR",
+      "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:26:24.410130+00:00",
+      "role": "runner",
+      "decision": "passed",
+      "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140",
+      "checks": 8
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:34:23.340752+00:00",
+      "role": "proof",
+      "decision": "REJECT",
+      "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:34:48.550688+00:00",
+      "role": "flow",
+      "decision": "REPAIR",
+      "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140"
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T16:34:48.550873+00:00",
+      "role": "relay",
+      "decision": "repair",
+      "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140",
+      "evidence": {
+        "revision": "7b6941e045f47cfa10884fdfdca5f2f104b30140",
+        "built": true,
+        "isolated": true,
+        "measured": false,
+        "accepted": false,
+        "probe": {
+          "probe_sha256": "fb9ec44f8a46b1b4a1a50f9acb19f786d64244362c259bbbb0bc0236a0bb5453",
+          "calls": 240,
+          "wrong": 0,
+          "over": 0,
+          "peak_ms": 1610.224
+        },
+        "blocker": "measured",
+        "action": "target",
+        "improved": false
+      },
+      "round": 1
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T17:02:32.458207+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "9df2ef59e098caa5d261bb973e428467077851a4",
+      "files": 7
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T17:02:32.469456+00:00",
+      "role": "tune",
+      "decision": "integrate",
+      "revision": "df9f20c3d28f9e47e0a50d462435251ffb46342a",
+      "files": 1
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T17:05:11.338705+00:00",
+      "role": "core",
+      "decision": "integrate",
+      "revision": "df9f20c3d28f9e47e0a50d462435251ffb46342a",
+      "files": 0
+    },
+    {
+      "stage": 1,
+      "at": "2026-12-18T17:05:11.338947+00:00",
+      "role": "core",
+      "decision": "BUILD",
+      "revision": "df9f20c3d28f9e47e0a50d462435251ffb46342a"
     }
   ],
   "measured": 0,
