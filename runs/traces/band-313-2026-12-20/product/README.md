@@ -11,8 +11,8 @@ Exposure helps an operations team choose which software upgrades to make with li
 Find `4f057bde` in the BAND room and in Git. All 32 published checks passed on that Stage 4 build. NXProof rejected it. Compare the subsequent import validation changes with the accepted revision `4212f576`. In particular, `640daac` tightened ordering and request history checks and added regression tests. The four seats closed the stage on their fifth integrated build.
 
 - [FACTORY.md](FACTORY.md) explains how we configured the seats, what they cost and why a correction needs a new review. Its appendix contains the runtime tools.
-- [mandates/](mandates/) contains all four role instructions. The full BAND session export is still required and is excluded from this private review. Use each build's full Git revision to match review to code.
-- The organizer usage tool returned zero supported sessions for OpenCode. OpenCode usage is counted separately in FACTORY.md.
+- [mandates/](mandates/) contains all four role instructions. Search the [unaltered BAND export](room.json) for each full Git revision to match review to code.
+- The [organizer usage report](usage.json) covers Codex and Claude Code. All four seats ran OpenCode, so the file records zero supported sessions. See [the measured usage](FACTORY.md#resource-use).
 - Each stage is a self-contained service. The table shows cumulative published checks in a clean isolated replay of `4212f576`. Earlier stage trees are identical to the versions closed in the room.
 
 | Folder | What changed | Closure | Checks |
@@ -35,7 +35,7 @@ Open http://127.0.0.1:8080/dashboard. The page starts empty. Use the operations 
 
 ## Reproduce the checks
 
-Use the [organizer checkout](https://github.com/band-ai/starfield-buildathon-2026/tree/eaa253c6a54a2c5bb65bc094519f5508f76f1979) with its Python 3.12 environment and Docker. From that checkout, set ENTRY to the absolute path of a fresh clone of this repository. OUT must not exist.
+Use the [organizer checkout](https://github.com/band-ai/starfield-buildathon-2026/tree/eaa253c6a54a2c5bb65bc094519f5508f76f1979) with its Python 3.12 environment and Docker. From that checkout, set ENTRY to the absolute path of this product directory in a fresh clone. OUT must not exist.
 
 ```sh
 python -m harness check "$ENTRY" --track exposure

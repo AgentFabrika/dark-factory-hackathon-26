@@ -4,7 +4,15 @@
 
 > **İrem, bunlar yalnızca birlikte inceleyebilmemiz için hazırlanan taslaklar.** PDF, PowerPoint, örnek video ve konuşma metni yarışmaya göndereceğimiz içerikler değil. Asıl sunumu ve videoyu Ata ile İrem birlikte hazırlayacak. Aşağıdaki kod, Git geçmişi ve ölçümler gerçek 3.13 koşusuna ait.
 
-[Run and measurements](run.json) · [Factory design and runtime](product/FACTORY.md) · [Four mandates](product/mandates/) · [Stage 4 source](product/stage-4/) · [Original Git history](agent-history.bundle)
+[Full BAND transcript](product/room.json) · [Usage and run timeline](run.json) · [OpenCode counters](product/FACTORY.md#resource-use) · [Organizer usage file](product/usage.json) · [Paired measurements](development.json) · [Isolated replay](replay/summary.json)
+
+[Factory design and runtime](product/FACTORY.md) · [Four mandates](product/mandates/) · [Stage 4 source](product/stage-4/) · [Original Git history](agent-history.bundle)
+
+## How to audit this run
+
+1. Download [room.json](product/room.json) with the **Raw** button. This is the original full export, including tool events and internal agent records. Keep it private. Its SHA-256 is `57025c28239c37631bad4f3f25a1577b26774e2490e83f12e6ca47e8d1add043`. The file contains 7,058 distinct events. The owner's two events were joining and sending the initial assignment. All 149 text events matched the BAND history by ID, sender, timestamp and content. The other 148 texts came from the four registered agents. This checks what the room recorded.
+2. Search the transcript for a build revision in the table below. Inspect its verdict and the next revision in the [original Git history](agent-history.bundle). The [four original harness reports](replay/) use the final repository revision and retain the suite digests and per-suite counts. The [summary](replay/summary.json) is marked `preview` because only the published checks ran.
+3. Use [development.json](development.json) to compare control and candidate losses, calls and peak request times within each pair. Stage 4 reduced total loss from 69,576,151 to 34,466,843 across 20 pairs. It won 18 and tied 2. Both full 90-day development runs were candidate-only. The [separate post-freeze result](run.json) includes an incomplete quarter and a timed-out diagnostic. Keep those outcomes separate.
 
 ## What changed after rehearsal
 
@@ -49,7 +57,7 @@ The dashboard matched the first 50 API rows across 60 filter checks on Stages 2�
 - [21-second product clip](drafts/Exposure-Demo.mp4) shows the frozen dashboard with synthetic data. It has no room footage or narration.
 - [Possible script and shot list](drafts/Memory-Leak-Video.md) suggests how the two presenters could show an actual handoff, a rejection and its repair. The speakers have not recorded or approved these lines.
 
-The team will create the final presentation and video. The [repository notes](product/README.md) and [factory notes](product/FACTORY.md) are working drafts too. The full BAND session export is still missing from the package check. This private archive omits raw conversations, credentials, private evaluation inputs and room identifiers. Keep the original room for the official export and review it privately before release.
+The team will create the final presentation and video. The [repository notes](product/README.md) and [factory notes](product/FACTORY.md) are working drafts too. The offline package check passed with the full export. The private review contains the original transcript and workspace metadata. Review them before any public release.
 
 ## Inspect the original 24 commits
 
@@ -65,4 +73,4 @@ git diff --stat 68245ead 640daac
 git diff --stat 640daac 4212f576
 ```
 
-Expect 24 commits ending at `4212f576e2772524fb1713e767198d677f909903`. The bundle preserves the original history. The [source view](product/) adds two review documents outside the four stage folders. Neither document changes the original commits.
+Expect 24 commits ending at `4212f576e2772524fb1713e767198d677f909903`. The bundle preserves the original history. The [source view](product/) adds the team documents, transcript and usage file alongside the original mandates and frozen stages. The original 24 commits remain in the bundle.

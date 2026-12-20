@@ -41,7 +41,7 @@ The changes above come from the Git history. For a concrete example, compare `68
 
 ## Resource use
 
-OpenCode 1.19.6 ran through BAND 0.6.3. The organizer usage command counted zero supported sessions because it reads Codex and Claude Code activity. We kept its output unmodified. We separately summed each dedicated seat's OpenCode assistant token counters, including cache reads.
+OpenCode 1.19.6 ran through BAND 0.6.3. The organizer usage command counted zero supported sessions because it reads Codex and Claude Code activity. The [organizer file](usage.json) is unchanged. Following the [participant guide](https://github.com/band-ai/starfield-buildathon-2026/blob/eaa253c6a54a2c5bb65bc094519f5508f76f1979/docs/participant-guide.md#the-repository-you-submit), we report OpenCode usage here. The four seats ran `opencode-go/deepseek-v4.1-flash`. After the run we summed the assistant token counters in each seat's dedicated OpenCode store, including cache reads.
 
 | Seat | Total recorded tokens | Cache reads |
 |---|---:|---:|
@@ -51,7 +51,22 @@ OpenCode 1.19.6 ran through BAND 0.6.3. The organizer usage command counted zero
 | NXProof | 117,750,245 | 113,775,198 |
 | All seats | 509,681,749 | 497,239,503 |
 
+OpenCode recorded 29 local sessions and 2,446 assistant records. One error record lacked a token total. We summed the 2,445 available `tokens.total` values. The reported components were 9,970,288 input, 1,093,845 output, 1,378,126 reasoning, 497,239,503 cache reads and zero cache writes. The components exceed the recorded total by 13 tokens across 12 NXCore records. We retained the recorded total. No missing values were estimated.
+
 Cache reads account for 97.56% of the reported total. The local cost field sums to $0.00 under subscription access. The provider bill attributable to this run is unknown. We have no evidence that the service was free. The numbers cover only the four seat stores for this run. They exclude development experiments, infrastructure and post-run evaluation.
+
+The following read-only query reproduces the totals per seat from its original OpenCode SQLite database. The databases stay private.
+
+```sql
+SELECT COUNT(DISTINCT session_id) AS sessions,
+       COUNT(*) AS assistant_records,
+       COUNT(json_extract(data, '$.tokens.total')) AS counted_records,
+       SUM(json_extract(data, '$.tokens.total')) AS total,
+       SUM(json_extract(data, '$.tokens.cache.read')) AS cache_read,
+       SUM(json_extract(data, '$.cost')) AS recorded_cost
+FROM message
+WHERE json_extract(data, '$.role') = 'assistant'
+```
 
 ## Evaluation limits
 

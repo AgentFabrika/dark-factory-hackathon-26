@@ -1,0 +1,590 @@
+{
+  "scope": "Completed development trials for the accepted stages. Each reference uses the team starting policy. Pair ordinals are local to a stage. Inputs are omitted. Loss is cumulative exposure. Lower is better. Separate candidate-only trials do not measure an improvement. For the failed post-freeze quarter see run.json under post_freeze.",
+  "paired": {
+    "1": {
+      "pairs": 6,
+      "reference_loss": 91998051,
+      "candidate_loss": 50331951,
+      "reduction_pct": 45.29,
+      "reference_calls": 9767,
+      "candidate_calls": 9325,
+      "wins": 6,
+      "ties": 0,
+      "regressions": 0,
+      "audits_passed": 12,
+      "over_one_second": 0,
+      "results": [
+        {
+          "pair": 1,
+          "reference": {
+            "loss": 1178350,
+            "calls": 1138,
+            "peak_ms": 5.9951
+          },
+          "candidate": {
+            "loss": 722757,
+            "calls": 1137,
+            "peak_ms": 8.0569
+          }
+        },
+        {
+          "pair": 2,
+          "reference": {
+            "loss": 1150427,
+            "calls": 1118,
+            "peak_ms": 6.5361
+          },
+          "candidate": {
+            "loss": 816525,
+            "calls": 1102,
+            "peak_ms": 7.3313
+          }
+        },
+        {
+          "pair": 3,
+          "reference": {
+            "loss": 1151710,
+            "calls": 1087,
+            "peak_ms": 7.3569
+          },
+          "candidate": {
+            "loss": 714201,
+            "calls": 1068,
+            "peak_ms": 6.8048
+          }
+        },
+        {
+          "pair": 4,
+          "reference": {
+            "loss": 1119254,
+            "calls": 1039,
+            "peak_ms": 10.878
+          },
+          "candidate": {
+            "loss": 843651,
+            "calls": 1034,
+            "peak_ms": 6.8518
+          }
+        },
+        {
+          "pair": 5,
+          "reference": {
+            "loss": 17610,
+            "calls": 105,
+            "peak_ms": 1.502
+          },
+          "candidate": {
+            "loss": 15698,
+            "calls": 103,
+            "peak_ms": 5.9424
+          }
+        },
+        {
+          "pair": 6,
+          "reference": {
+            "loss": 87380700,
+            "calls": 5280,
+            "peak_ms": 131.5523
+          },
+          "candidate": {
+            "loss": 47219119,
+            "calls": 4881,
+            "peak_ms": 27.185
+          }
+        }
+      ],
+      "revision": "8f412edc83a0a15ce749e5054fad7f1c7d574640",
+      "revision_source": "stage evidence directory and BAND measurement"
+    },
+    "2": {
+      "pairs": 6,
+      "reference_loss": 64981401,
+      "candidate_loss": 30971929,
+      "reduction_pct": 52.34,
+      "reference_calls": 11070,
+      "candidate_calls": 11565,
+      "wins": 5,
+      "ties": 1,
+      "regressions": 0,
+      "audits_passed": 12,
+      "over_one_second": 0,
+      "results": [
+        {
+          "pair": 1,
+          "reference": {
+            "loss": 12673,
+            "calls": 115,
+            "peak_ms": 1.9288
+          },
+          "candidate": {
+            "loss": 12673,
+            "calls": 115,
+            "peak_ms": 9.203
+          }
+        },
+        {
+          "pair": 2,
+          "reference": {
+            "loss": 1159161,
+            "calls": 1125,
+            "peak_ms": 15.762
+          },
+          "candidate": {
+            "loss": 903934,
+            "calls": 1132,
+            "peak_ms": 17.3852
+          }
+        },
+        {
+          "pair": 3,
+          "reference": {
+            "loss": 1080153,
+            "calls": 1093,
+            "peak_ms": 5.8097
+          },
+          "candidate": {
+            "loss": 825828,
+            "calls": 1081,
+            "peak_ms": 19.1295
+          }
+        },
+        {
+          "pair": 4,
+          "reference": {
+            "loss": 10582661,
+            "calls": 2974,
+            "peak_ms": 42.9034
+          },
+          "candidate": {
+            "loss": 6324818,
+            "calls": 3033,
+            "peak_ms": 63.9704
+          }
+        },
+        {
+          "pair": 5,
+          "reference": {
+            "loss": 52141549,
+            "calls": 5692,
+            "peak_ms": 146.8231
+          },
+          "candidate": {
+            "loss": 22899535,
+            "calls": 6133,
+            "peak_ms": 148.2396
+          }
+        },
+        {
+          "pair": 6,
+          "reference": {
+            "loss": 5204,
+            "calls": 71,
+            "peak_ms": 1.947
+          },
+          "candidate": {
+            "loss": 5141,
+            "calls": 71,
+            "peak_ms": 12.7855
+          }
+        }
+      ],
+      "revision": "590bcd973c38a9a01f35fd70acdf874ca7a3304a",
+      "revision_source": "paired report"
+    },
+    "3": {
+      "pairs": 6,
+      "reference_loss": 32780718,
+      "candidate_loss": 14181282,
+      "reduction_pct": 56.74,
+      "reference_calls": 8230,
+      "candidate_calls": 8111,
+      "wins": 5,
+      "ties": 1,
+      "regressions": 0,
+      "audits_passed": 12,
+      "over_one_second": 0,
+      "results": [
+        {
+          "pair": 1,
+          "reference": {
+            "loss": 22620,
+            "calls": 142,
+            "peak_ms": 2.5701
+          },
+          "candidate": {
+            "loss": 22345,
+            "calls": 142,
+            "peak_ms": 10.874
+          }
+        },
+        {
+          "pair": 2,
+          "reference": {
+            "loss": 4386,
+            "calls": 72,
+            "peak_ms": 2.0165
+          },
+          "candidate": {
+            "loss": 4386,
+            "calls": 72,
+            "peak_ms": 9.6628
+          }
+        },
+        {
+          "pair": 3,
+          "reference": {
+            "loss": 3629573,
+            "calls": 1428,
+            "peak_ms": 146.9817
+          },
+          "candidate": {
+            "loss": 1491092,
+            "calls": 1391,
+            "peak_ms": 47.5185
+          }
+        },
+        {
+          "pair": 4,
+          "reference": {
+            "loss": 1141923,
+            "calls": 1414,
+            "peak_ms": 138.2528
+          },
+          "candidate": {
+            "loss": 812235,
+            "calls": 1404,
+            "peak_ms": 64.1476
+          }
+        },
+        {
+          "pair": 5,
+          "reference": {
+            "loss": 8640237,
+            "calls": 2483,
+            "peak_ms": 335.3544
+          },
+          "candidate": {
+            "loss": 3601704,
+            "calls": 2464,
+            "peak_ms": 109.2668
+          }
+        },
+        {
+          "pair": 6,
+          "reference": {
+            "loss": 19341979,
+            "calls": 2691,
+            "peak_ms": 540.6826
+          },
+          "candidate": {
+            "loss": 8249520,
+            "calls": 2638,
+            "peak_ms": 172.7953
+          }
+        }
+      ],
+      "revision": "39020247dc4f199b217ff23c32293a0733217a27",
+      "revision_source": "paired report"
+    },
+    "4": {
+      "pairs": 20,
+      "reference_loss": 69576151,
+      "candidate_loss": 34466843,
+      "reduction_pct": 50.46,
+      "reference_calls": 26962,
+      "candidate_calls": 26303,
+      "wins": 18,
+      "ties": 2,
+      "regressions": 0,
+      "audits_passed": 40,
+      "over_one_second": 0,
+      "results": [
+        {
+          "pair": 1,
+          "reference": {
+            "loss": 1911,
+            "calls": 77,
+            "peak_ms": 2.0273
+          },
+          "candidate": {
+            "loss": 1911,
+            "calls": 77,
+            "peak_ms": 9.9513
+          }
+        },
+        {
+          "pair": 2,
+          "reference": {
+            "loss": 2950198,
+            "calls": 1446,
+            "peak_ms": 35.8029
+          },
+          "candidate": {
+            "loss": 2157281,
+            "calls": 1403,
+            "peak_ms": 39.7931
+          }
+        },
+        {
+          "pair": 3,
+          "reference": {
+            "loss": 744084,
+            "calls": 635,
+            "peak_ms": 8.2014
+          },
+          "candidate": {
+            "loss": 441081,
+            "calls": 640,
+            "peak_ms": 12.3692
+          }
+        },
+        {
+          "pair": 4,
+          "reference": {
+            "loss": 6712044,
+            "calls": 2600,
+            "peak_ms": 119.0796
+          },
+          "candidate": {
+            "loss": 3519638,
+            "calls": 2532,
+            "peak_ms": 61.12
+          }
+        },
+        {
+          "pair": 5,
+          "reference": {
+            "loss": 25141,
+            "calls": 158,
+            "peak_ms": 2.4667
+          },
+          "candidate": {
+            "loss": 19961,
+            "calls": 158,
+            "peak_ms": 10.9949
+          }
+        },
+        {
+          "pair": 6,
+          "reference": {
+            "loss": 2632,
+            "calls": 86,
+            "peak_ms": 2.3651
+          },
+          "candidate": {
+            "loss": 2632,
+            "calls": 86,
+            "peak_ms": 9.6812
+          }
+        },
+        {
+          "pair": 7,
+          "reference": {
+            "loss": 3146965,
+            "calls": 1545,
+            "peak_ms": 22.212
+          },
+          "candidate": {
+            "loss": 2281779,
+            "calls": 1481,
+            "peak_ms": 30.9932
+          }
+        },
+        {
+          "pair": 8,
+          "reference": {
+            "loss": 3960104,
+            "calls": 1501,
+            "peak_ms": 49.2007
+          },
+          "candidate": {
+            "loss": 2403520,
+            "calls": 1476,
+            "peak_ms": 43.5351
+          }
+        },
+        {
+          "pair": 9,
+          "reference": {
+            "loss": 634319,
+            "calls": 622,
+            "peak_ms": 6.1267
+          },
+          "candidate": {
+            "loss": 587251,
+            "calls": 623,
+            "peak_ms": 13.5178
+          }
+        },
+        {
+          "pair": 10,
+          "reference": {
+            "loss": 2676110,
+            "calls": 1539,
+            "peak_ms": 59.6984
+          },
+          "candidate": {
+            "loss": 1649976,
+            "calls": 1508,
+            "peak_ms": 44.0319
+          }
+        },
+        {
+          "pair": 11,
+          "reference": {
+            "loss": 8549232,
+            "calls": 2597,
+            "peak_ms": 47.2018
+          },
+          "candidate": {
+            "loss": 4807500,
+            "calls": 2556,
+            "peak_ms": 59.772
+          }
+        },
+        {
+          "pair": 12,
+          "reference": {
+            "loss": 12751803,
+            "calls": 2738,
+            "peak_ms": 155.9783
+          },
+          "candidate": {
+            "loss": 4303842,
+            "calls": 2697,
+            "peak_ms": 82.7438
+          }
+        },
+        {
+          "pair": 13,
+          "reference": {
+            "loss": 6190,
+            "calls": 161,
+            "peak_ms": 2.7311
+          },
+          "candidate": {
+            "loss": 5866,
+            "calls": 161,
+            "peak_ms": 10.8435
+          }
+        },
+        {
+          "pair": 14,
+          "reference": {
+            "loss": 11015,
+            "calls": 87,
+            "peak_ms": 2.23
+          },
+          "candidate": {
+            "loss": 10148,
+            "calls": 87,
+            "peak_ms": 9.8889
+          }
+        },
+        {
+          "pair": 15,
+          "reference": {
+            "loss": 2550029,
+            "calls": 1524,
+            "peak_ms": 40.9662
+          },
+          "candidate": {
+            "loss": 1128023,
+            "calls": 1460,
+            "peak_ms": 30.1235
+          }
+        },
+        {
+          "pair": 16,
+          "reference": {
+            "loss": 3581048,
+            "calls": 1451,
+            "peak_ms": 40.0161
+          },
+          "candidate": {
+            "loss": 1953452,
+            "calls": 1430,
+            "peak_ms": 34.1778
+          }
+        },
+        {
+          "pair": 17,
+          "reference": {
+            "loss": 826007,
+            "calls": 630,
+            "peak_ms": 9.6119
+          },
+          "candidate": {
+            "loss": 332363,
+            "calls": 622,
+            "peak_ms": 16.6073
+          }
+        },
+        {
+          "pair": 18,
+          "reference": {
+            "loss": 5159903,
+            "calls": 1598,
+            "peak_ms": 41.8224
+          },
+          "candidate": {
+            "loss": 2055206,
+            "calls": 1571,
+            "peak_ms": 47.1608
+          }
+        },
+        {
+          "pair": 19,
+          "reference": {
+            "loss": 10054975,
+            "calls": 2973,
+            "peak_ms": 138.3995
+          },
+          "candidate": {
+            "loss": 3990109,
+            "calls": 2834,
+            "peak_ms": 85.7367
+          }
+        },
+        {
+          "pair": 20,
+          "reference": {
+            "loss": 5232441,
+            "calls": 2994,
+            "peak_ms": 66.1239
+          },
+          "candidate": {
+            "loss": 2815304,
+            "calls": 2901,
+            "peak_ms": 94.6535
+          }
+        }
+      ],
+      "revision": "4212f576e2772524fb1713e767198d677f909903",
+      "revision_source": "paired report"
+    }
+  },
+  "stage_4_unpaired": [
+    {
+      "days": 20,
+      "calls": 622,
+      "peak_ms": 12.102,
+      "over_one_second": false,
+      "audit_passed": true
+    },
+    {
+      "days": 90,
+      "calls": 10371,
+      "peak_ms": 712.071,
+      "over_one_second": false,
+      "audit_passed": true
+    },
+    {
+      "days": 90,
+      "calls": 10717,
+      "peak_ms": 856.651,
+      "over_one_second": false,
+      "audit_passed": true
+    }
+  ]
+}
