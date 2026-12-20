@@ -1,6 +1,8 @@
 # Memory Leak · Dark Factory
 
-**Private development archive.** The [offline 3.11 build](runs/traces/offline-311-2026-12-19/progress.md) stopped before its first closure. The [four-seat BAND candidate](factory/FACTORY.md#how-to-evaluate-this-candidate) carries over its checks for a fresh room. [Install](factory/FACTORY.md#separate-integration-rehearsal) · [Verify a finished package](factory/FACTORY.md#review-an-exposure-entry) · [Shared comparison](experiments/bench/reports/Comparison-19.md). There is no judged result for this candidate.
+**20 Dec · [BAND 3.13 review](runs/traces/band-313-2026-12-20/)** — four frozen stages passed public replay. The new quarter stopped after 88 of 90 days. The deck and video are discussion drafts.
+
+**Earlier work in this private archive.** The [offline 3.11 build](runs/traces/offline-311-2026-12-19/progress.md) stopped before its first closure. The [four-seat BAND candidate](factory/FACTORY.md#how-to-evaluate-this-candidate) carries over its checks for a fresh room. [Install](factory/FACTORY.md#separate-integration-rehearsal) · [Verify a finished package](factory/FACTORY.md#review-an-exposure-entry) · [Shared comparison](experiments/bench/reports/Comparison-19.md). There is no judged result for this candidate.
 
 Four coding agents work together in BAND to build and test a service in four stages. **Exposure** is the service. It decides which software updates a fleet should install each day. **Toy** is a counter app we used to rehearse the same workflow. The **lab** compares patching policies on identical sequences of events.
 

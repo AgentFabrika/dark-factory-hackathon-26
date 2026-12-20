@@ -1,5 +1,7 @@
 # How the agents built Exposure
 
+**20 Dec · [BAND 3.13 review](band-313-2026-12-20/)** — four frozen stages passed public replay. The new quarter stopped after 88 of 90 days. The deck and video are discussion drafts.
+
 **Development archive · 17 December 2026, 01:54 AEDT.** The three active Exposure rehearsals had each closed stages 1–3. None had closed stage 4 at capture. All three have a human message after dispatch. These records belong outside any fresh run.
 
 [Follow one payment service through four stages](dev33/http/README.md) · [Read the architecture decisions](decisions.md) · [Inspect the R3 conversation](dev33/README.md) · [Open the event data](dev33/events.jsonl)

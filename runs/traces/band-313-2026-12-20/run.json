@@ -1,0 +1,539 @@
+{
+  "factory": "BAND 3.13",
+  "track": "exposure",
+  "archive_scope": "Private project review. Summarized decisions, original Git history and independent replay. No full BAND export.",
+  "final_revision": "4212f576e2772524fb1713e767198d677f909903",
+  "kickoff_revision": "eaa253c6a54a2c5bb65bc094519f5508f76f1979",
+  "room_summary": {
+    "owner_assignments": 1,
+    "seat_texts": 148,
+    "attention_records": 0,
+    "first_reference_package_seconds": 1945,
+    "first_integrated_build_seconds": 3751,
+    "elapsed_to_close_minutes_approx": 393,
+    "builds": 8,
+    "measurements": 7,
+    "rejections": 4,
+    "repair_requests": 1,
+    "accepted": 4,
+    "closed": 4
+  },
+  "history": {
+    "commits": 24,
+    "bundle_sha256": "3fc9b1f3fced6895e99c9fc212fb21cab2d0cb80f4731dc5e8f4c50136f15523",
+    "commits_by_role": {
+      "operator": 1,
+      "NXCore": 18,
+      "NXTune": 5
+    }
+  },
+  "development_reference": "Team implementation of the starting policy. Aggregate loss on paired development scenarios only.",
+  "closures": [
+    {
+      "stage": 1,
+      "revision": "8f412edc83a0a15ce749e5054fad7f1c7d574640",
+      "isolated": true,
+      "frozen": true,
+      "decisions": [
+        "BUILD",
+        "MEASURE",
+        "ACCEPT",
+        "CLOSE"
+      ],
+      "development_pairs": 6,
+      "loss_reduction_pct": 45.29,
+      "reported_peak_ms": 131.552,
+      "tree": "1a0b3d9163789a31464e16771048c7a9b0930353"
+    },
+    {
+      "stage": 2,
+      "revision": "590bcd973c38a9a01f35fd70acdf874ca7a3304a",
+      "isolated": true,
+      "frozen": true,
+      "decisions": [
+        "BUILD",
+        "MEASURE",
+        "ACCEPT",
+        "CLOSE"
+      ],
+      "development_pairs": 6,
+      "loss_reduction_pct": 52.34,
+      "reported_peak_ms": 148.24,
+      "tree": "4b9218083b489d852568af342ec7993fa7a5310a"
+    },
+    {
+      "stage": 3,
+      "revision": "39020247dc4f199b217ff23c32293a0733217a27",
+      "isolated": true,
+      "frozen": true,
+      "decisions": [
+        "BUILD",
+        "MEASURE",
+        "ACCEPT",
+        "CLOSE"
+      ],
+      "development_pairs": 6,
+      "loss_reduction_pct": 56.74,
+      "reported_peak_ms": 540.683,
+      "tree": "0a14e133dc8fb1924f4620e91a05bd241366ca68"
+    },
+    {
+      "stage": 4,
+      "revision": "4212f576e2772524fb1713e767198d677f909903",
+      "isolated": true,
+      "frozen": true,
+      "decisions": [
+        "BUILD",
+        "MEASURE",
+        "ACCEPT",
+        "CLOSE"
+      ],
+      "development_pairs": 20,
+      "loss_reduction_pct": 50.46,
+      "reported_peak_ms": 155.978,
+      "tree": "ff7e742f0d178d05a504df1c6be06e4b538a18d1"
+    }
+  ],
+  "stage_4_builds": [
+    {
+      "revision": "4f057bde32b07d98b2e1af40c6670700e16e128f",
+      "retained_checks_passed": 32,
+      "review": [
+        "REJECT"
+      ]
+    },
+    {
+      "revision": "d2545c85ff64aba428fb92ae24a69445e8e9fa66",
+      "retained_checks_passed": null,
+      "review": [
+        "REJECT"
+      ]
+    },
+    {
+      "revision": "a9310ad3644d17823aac46ad9d5c6bce4265fb31",
+      "retained_checks_passed": 32,
+      "review": [
+        "REJECT"
+      ]
+    },
+    {
+      "revision": "68245eadd8c888293751a9190dc86b14129a15bb",
+      "retained_checks_passed": 32,
+      "review": [
+        "REPAIR",
+        "REJECT"
+      ]
+    },
+    {
+      "revision": "4212f576e2772524fb1713e767198d677f909903",
+      "retained_checks_passed": 32,
+      "review": [
+        "ACCEPT",
+        "CLOSE"
+      ]
+    }
+  ],
+  "isolated_replay": {
+    "1": {
+      "revision": "4212f576e2772524fb1713e767198d677f909903",
+      "state": "completed",
+      "mode": "isolated",
+      "started_at": "2026-12-20T09:14:27.041243+00:00",
+      "finished_at": "2026-12-20T09:14:51.100318+00:00",
+      "claimed_stage": "1",
+      "highest_contiguous": 1,
+      "cumulative": {
+        "collected": 8,
+        "passed": 8,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "2": {
+      "revision": "4212f576e2772524fb1713e767198d677f909903",
+      "state": "completed",
+      "mode": "isolated",
+      "started_at": "2026-12-20T09:14:52.527434+00:00",
+      "finished_at": "2026-12-20T09:15:19.026275+00:00",
+      "claimed_stage": "2",
+      "highest_contiguous": 2,
+      "cumulative": {
+        "collected": 20,
+        "passed": 20,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "3": {
+      "revision": "4212f576e2772524fb1713e767198d677f909903",
+      "state": "completed",
+      "mode": "isolated",
+      "started_at": "2026-12-20T09:15:20.627050+00:00",
+      "finished_at": "2026-12-20T09:15:53.199216+00:00",
+      "claimed_stage": "3",
+      "highest_contiguous": 3,
+      "cumulative": {
+        "collected": 26,
+        "passed": 26,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "4": {
+      "revision": "4212f576e2772524fb1713e767198d677f909903",
+      "state": "completed",
+      "mode": "isolated",
+      "started_at": "2026-12-20T09:15:55.081415+00:00",
+      "finished_at": "2026-12-20T09:16:21.157259+00:00",
+      "claimed_stage": "4",
+      "highest_contiguous": 4,
+      "cumulative": {
+        "collected": 32,
+        "passed": 32,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "dashboard": {
+    "2": [
+      {
+        "width": 320,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 390,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 768,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 1440,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      }
+    ],
+    "3": [
+      {
+        "width": 320,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 390,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 768,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 1440,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      }
+    ],
+    "4": [
+      {
+        "width": 320,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 390,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 768,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      },
+      {
+        "width": 1440,
+        "initial_hidden": true,
+        "initial_overflow_px": 0,
+        "populated_overflow_px": 0,
+        "rows": 50,
+        "offscreen_states": 0,
+        "refresh_preserves_filter": true,
+        "invalid_hides_fleet": true,
+        "page_errors": 0,
+        "filters_matched": 5,
+        "filters_checked": 5
+      }
+    ]
+  },
+  "post_freeze": {
+    "stage": 4,
+    "scenario_count": 1,
+    "scheduled_days": 90,
+    "cpu": 2,
+    "ram_gib": 3,
+    "deadline_unit": "seconds",
+    "elapsed_unit": "seconds",
+    "sequential_services": true,
+    "entry_quarter_score_local": 0,
+    "paired_loss_comparison": null,
+    "diagnostic_is_replay": true,
+    "entry": {
+      "days": 88,
+      "audit": false,
+      "calls": 7051,
+      "elapsed": 93.57,
+      "deadline": 1,
+      "peak_ms": 993.17,
+      "error": "WorldError"
+    },
+    "reference": {
+      "days": 56,
+      "audit": false,
+      "calls": 4432,
+      "elapsed": 55.15,
+      "deadline": 1,
+      "peak_ms": 963.91,
+      "error": "WorldError"
+    },
+    "diagnostic": {
+      "days": 78,
+      "audit": false,
+      "calls": 6165,
+      "elapsed": 69.64,
+      "deadline": 1,
+      "peak_ms": 956.97,
+      "failed_call_ms": 1004.36,
+      "timeout": true,
+      "error": "WorldError",
+      "timed_out_endpoint": "POST /plans"
+    }
+  },
+  "usage": {
+    "runtime": "OpenCode",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "supported_sessions_in_event_meter": 0,
+    "tokens_including_cache_reads": 509681749,
+    "cache_reads": 497239503,
+    "attributable_subscription_spend": null
+  },
+  "commits": [
+    {
+      "revision": "e819cbedb3ff63367c27e7a67fc8427602a6dca8",
+      "committed_at": "2026-12-19T17:47:52+00:00",
+      "role": "operator"
+    },
+    {
+      "revision": "9eab664438fdb3dd9cba3a8e1f2147fd9195e977",
+      "committed_at": "2026-12-19T18:22:18+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "3b79b29fe4b1f83fe4e3b4f16468c50bb8546db7",
+      "committed_at": "2026-12-19T18:25:28+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "22de505fca6d964348c749adbe013a6ac0baa7db",
+      "committed_at": "2026-12-19T18:32:43+00:00",
+      "role": "NXTune"
+    },
+    {
+      "revision": "8f412edc83a0a15ce749e5054fad7f1c7d574640",
+      "committed_at": "2026-12-19T18:47:17+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "8a41f4992ab76090a1d27b5a362578ebe555d0dd",
+      "committed_at": "2026-12-19T19:53:15+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "f5efbc0ad3b57dc3fdbcb45c00d95c2d68a42628",
+      "committed_at": "2026-12-19T20:00:33+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "744e3477e3003848545190b255fd2a674b89082e",
+      "committed_at": "2026-12-19T20:02:07+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "11b6c576f8f1ac05d843869b9ab74bc504677e53",
+      "committed_at": "2026-12-19T20:04:01+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "368e470dec877bc1443e079f64316437b8f76480",
+      "committed_at": "2026-12-19T20:05:33+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "590bcd973c38a9a01f35fd70acdf874ca7a3304a",
+      "committed_at": "2026-12-19T20:14:05+00:00",
+      "role": "NXTune"
+    },
+    {
+      "revision": "c839b1f8b1f5c092a7790b9eba4e9f7dd07ba9f3",
+      "committed_at": "2026-12-19T20:25:12+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "5e7af77d20e005e0801a7d1e05eca70eb2bf7921",
+      "committed_at": "2026-12-19T20:34:37+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "39020247dc4f199b217ff23c32293a0733217a27",
+      "committed_at": "2026-12-19T20:51:22+00:00",
+      "role": "NXTune"
+    },
+    {
+      "revision": "4f5ad0243b6d7724bf4981472b0e6563c3a8712e",
+      "committed_at": "2026-12-19T21:16:51+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "b974e6da8cc7ae03533d6821dda6d5b98bc71e07",
+      "committed_at": "2026-12-19T21:30:48+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "ef14077a3622bd3b2f5241eccb2ecdf54f416ee3",
+      "committed_at": "2026-12-19T21:34:22+00:00",
+      "role": "NXTune"
+    },
+    {
+      "revision": "4f057bde32b07d98b2e1af40c6670700e16e128f",
+      "committed_at": "2026-12-19T21:57:14+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "b7d6ad8cc315a14dd616da796cca2e630d265791",
+      "committed_at": "2026-12-19T22:29:23+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "d2545c85ff64aba428fb92ae24a69445e8e9fa66",
+      "committed_at": "2026-12-19T22:34:49+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "a9310ad3644d17823aac46ad9d5c6bce4265fb31",
+      "committed_at": "2026-12-19T22:53:36+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "68245eadd8c888293751a9190dc86b14129a15bb",
+      "committed_at": "2026-12-19T23:40:22+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "640daac5a43f9a5f590a4e8335489c1cb1b71f52",
+      "committed_at": "2026-12-20T00:06:18+00:00",
+      "role": "NXCore"
+    },
+    {
+      "revision": "4212f576e2772524fb1713e767198d677f909903",
+      "committed_at": "2026-12-20T00:13:45+00:00",
+      "role": "NXTune"
+    }
+  ]
+}
