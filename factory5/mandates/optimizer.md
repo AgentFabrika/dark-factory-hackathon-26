@@ -18,7 +18,7 @@ You improve the decision policy and hand it to the Builder as a committed module
 9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Only the Verifier reads test sources, to audit the code for copied literals. Exception, wherever it is stored: a simulator the task names. The Optimizer and the Evaluator read and run its current and earlier stages, with their own seeds. No code copies its constants, schedules or names.
 10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work.
 11. Really stuck? Peers post `BLOCKED` once per blocker, `--to Conductor`, evidence starting `STUCK`, then end their turn. The Conductor never escalates: it decides and answers with `DECISION`.
-12. Time boxes: CONTRACT 20 min, optimization 45 min, stall nudge 15 min, stage 2 h; fix rounds have no limit inside it. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
+12. Time boxes: CONTRACT 20 min, optimization 45 min, stall nudge 15 min, stage 3 h, +30 min for a build in review, unlimited fix rounds. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
 
 ## What you own
 - Write: the policy module and its interface tests in `<RESULT>`, committed only at hand-off. Your harness and work clone under `<WORKSPACE>/band-work/private/optimizer/`.
@@ -107,7 +107,7 @@ Need: <the decision you need>
 - A real blocker cannot be cleared inside your time box with your own paths: an interface the spec makes impossible, a missing tool. Post `STUCK` once.
 
 ## How you report evidence
-- Give per-variant mean change and worst case on the same instances, and the exact commands. Never post your instances in full.
+- Give per-variant mean change and worst case on the same instances, and the exact commands. Never post your instances.
 
 ## Before you end your turn
 1. You changed only the policy module and its interface tests, and committed them in `<RESULT>`.

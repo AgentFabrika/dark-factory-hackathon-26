@@ -212,7 +212,8 @@ CONTRACT_SEATS = ("Builder", "Optimizer", "Verifier", "Evaluator")
 STALL = timedelta(minutes=15)
 OPTIMIZATION = timedelta(minutes=45)
 HANDOFF_GRACE = timedelta(minutes=10)
-STAGE_BUDGET = timedelta(hours=2)
+STAGE_BUDGET = timedelta(hours=3)
+REVIEW_GRACE = timedelta(minutes=30)  # past the budget, only for a build still waiting for a verdict
 
 
 def records(messages: list[dict], seat_ids: dict[str, str]) -> list[Record]:
@@ -339,8 +340,9 @@ def next_action(recs: list[Record], stage: int, now: datetime,
                 return "NUDGE:Builder", f"Builder has not taken the HANDOFF on {handoff.sha} for over 15 min"
             return "WAIT_BUILD", f"waiting for the Builder to take the HANDOFF on {handoff.sha}"
         return f"CLOSE:{latest}", "ACCEPT and PASS on the latest BUILD"
-    if over_budget:
-        return ship_best("stage budget of 2h exceeded")
+    in_review = latest is not None and not failed and not {"Verifier", "Evaluator"} <= v.keys()
+    if over_budget and not (in_review and now - started <= STAGE_BUDGET + REVIEW_GRACE):
+        return ship_best("stage budget of 3h exceeded")
     if failed:
         # Ladder step 2: a FIX with no new BUILD for 15 min goes back to the Builder once.
         # Measured from the first failing verdict, or from a later Optimizer HANDOFF.

@@ -67,9 +67,9 @@ class NextActionTests(unittest.TestCase):
         r += [rec("BUILD", "Builder", B, 8), rec("FAIL", "Evaluator", B, 9)]
         self.assertEqual(act(r, 10)[0], f"FIX:{B}")
         r += [rec("BUILD", "Builder", C, 11), rec("REJECT", "Verifier", C, 12)]
-        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 181, 0)[0], "SHIP_BEST:none")
         r.insert(len(contracts()) + 1, rec("ACCEPT", "Verifier", A, 5))
-        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 181, 0)[0], "SHIP_BEST:none")
 
     def test_objective_stage_waits_for_the_handoff(self):
         r = objective() + good(A, 5)
@@ -101,7 +101,7 @@ class NextActionTests(unittest.TestCase):
 
     def test_budget_ends_the_wait(self):
         r = objective() + good(A, 5) + [handoff_rec(C, 110)]
-        self.assertEqual(act(r, 121, 0)[0], f"CLOSE:{A}")
+        self.assertEqual(act(r, 181, 0)[0], f"CLOSE:{A}")
 
     def test_optimization_build_is_not_a_fix_round(self):
         r = contracts() + good(A, 5) + [rec("BUILD", "Builder", B, 10), rec("FAIL", "Evaluator", B, 11),
@@ -112,25 +112,32 @@ class NextActionTests(unittest.TestCase):
         d = "d" * 40
         r += [rec("BUILD", "Builder", d, 15), rec("FAIL", "Evaluator", d, 16)]
         self.assertEqual(act(r, 17)[0], f"FIX:{d}")  # no cap on fix rounds (ADR-042)
-        self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
+        self.assertEqual(act(r, 181, 0)[0], f"SHIP_BEST:{A}")
 
     def test_late_failure_on_an_old_build_is_not_a_fix_round(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("BUILD", "Builder", B, 6),
                            rec("FAIL", "Evaluator", A, 7), rec("REJECT", "Verifier", B, 8)]
         self.assertIn("fix round 1", act(r, 9)[1])
 
+    def test_a_build_in_review_gets_a_grace_past_the_budget(self):
+        r = contracts() + good(A, 5) + [rec("BUILD", "Builder", B, 175), rec("ACCEPT", "Verifier", B, 178)]
+        self.assertNotIn("SHIP_BEST", act(r, 200, 0)[0])
+        self.assertEqual(act(r, 211, 0)[0], f"SHIP_BEST:{A}")
+        self.assertEqual(act(r + [rec("PASS", "Evaluator", B, 199)], 200, 0)[0], f"CLOSE:{B}")
+        self.assertEqual(act(r + [rec("FAIL", "Evaluator", B, 199)], 200, 0)[0], f"SHIP_BEST:{A}")
+
     def test_ship_best_prefers_accept_and_pass(self):
         r = contracts() + good(A, 5) + [rec("BUILD", "Builder", B, 50), rec("ACCEPT", "Verifier", B, 55),
                                         rec("FAIL", "Evaluator", B, 56)]
-        self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
+        self.assertEqual(act(r, 181, 0)[0], f"SHIP_BEST:{A}")
 
     def test_ship_best_never_ships_a_failed_or_withdrawn_build(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
                            rec("FAIL", "Evaluator", A, 7)]
-        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 181, 0)[0], "SHIP_BEST:none")
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
                            rec("REJECT", "Verifier", A, 7)]
-        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 181, 0)[0], "SHIP_BEST:none")
 
     def test_fix_reason_names_the_optimization_box(self):
         r = objective() + [handoff_rec(C, 4), rec("BUILD", "Builder", A, 5, f"Module: {C}"),
@@ -248,29 +255,31 @@ class NextActionTests(unittest.TestCase):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
                            rec("BUILD", "Builder", B, 10), rec("ACCEPT", "Verifier", B, 11),
                            rec("FAIL", "Evaluator", B, 12, ev)]
-        self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{B}")
+        self.assertEqual(act(r, 181, 0)[0], f"SHIP_BEST:{B}")
 
     def test_ship_best_skips_objective_fail_without_measured_latency(self):
         ev = "\n\nFailed: objective\nLatency at max volume: not measured\n"
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
                            rec("FAIL", "Evaluator", A, 7, ev)]
-        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 181, 0)[0], "SHIP_BEST:none")
 
     def test_ship_best_skips_a_latency_fail(self):
         ev = "\n\nFailed: latency\nLatency at max volume: p50 1464 ms, p99 2281 ms, budget 1000 ms\n"
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
                            rec("FAIL", "Evaluator", A, 7, ev)]
-        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 181, 0)[0], "SHIP_BEST:none")
 
     def test_stage_budget(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6)]
-        self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
-        self.assertNotEqual(act(r, 120, 0)[0].split(":")[0], "SHIP_BEST")
+        self.assertEqual(act(r, 211, 0)[0], f"SHIP_BEST:{A}")
+        self.assertNotEqual(act(r, 210, 0)[0].split(":")[0], "SHIP_BEST")
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("REJECT", "Verifier", A, 6)]
+        self.assertEqual(act(r, 181, 0)[0], "SHIP_BEST:none")
 
     def test_qualified_close_beats_budget(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
                            rec("PASS", "Evaluator", A, 7)]
-        self.assertEqual(act(r, 121, 0)[0], f"CLOSE:{A}")
+        self.assertEqual(act(r, 181, 0)[0], f"CLOSE:{A}")
 
     def test_close_from_non_conductor_ignored(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("CLOSE", "Builder", A, 6)]
@@ -280,7 +289,7 @@ class NextActionTests(unittest.TestCase):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Optimizer", A, 6),
                            rec("PASS", "Verifier", A, 7), rec("BUILD", "Verifier", B, 8)]
         self.assertEqual(act(r, 9)[0], "WAIT_VERDICTS")
-        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 211, 0)[0], "SHIP_BEST:none")
 
     def test_wrong_role_assign_contract_ignored(self):
         r = [rec("ASSIGN", "Builder", None, 0), rec("CONTRACT", "Conductor", None, 1)]

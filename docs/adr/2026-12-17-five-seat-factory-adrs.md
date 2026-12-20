@@ -510,5 +510,5 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
 
 - **Status:** Accepted by the operator and built on 20 December 2026. Not run live yet. Replaces the limit of 2 fix rounds.
 - **Evidence:** Strong. exposure-run4 stage 3 spent its 2 rounds after 1 h 18 min and shipped a broken build with about 40 min of budget left. Ata's 3.13 has no limit, and its stage 4 closed on a sound build after 4 rejections.
-- **Decision:** `next` keeps printing `FIX` until `ACCEPT` and `PASS`, or until the 2 h stage budget ends with `SHIP_BEST`.
-- **Consequences:** A stage that will not converge now always takes its full 2 h. The worst case for four stages stays about 8 h.
+- **Decision:** `next` keeps printing `FIX` until `ACCEPT` and `PASS`, or until the stage budget ends with `SHIP_BEST`. The stage budget goes from 2 h to 3 h, plus up to 30 min when the latest build still waits for a verdict, so a finished review is not thrown away.
+- **Consequences:** A stage that will not converge now takes its full budget. The worst case for four stages goes from about 8 h to about 14 h.
