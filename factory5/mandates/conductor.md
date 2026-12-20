@@ -18,7 +18,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Only the Verifier reads test sources, to audit the code for copied literals. Exception, wherever it is stored: a simulator the task names. The Optimizer and the Evaluator read and run its current and earlier stages, with their own seeds. No code copies its constants, schedules or names.
 10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work.
 11. Really stuck? Peers post `BLOCKED` once per blocker, `--to Conductor`, evidence starting `STUCK`, then end their turn. The Conductor never escalates: it decides and answers with `DECISION`.
-12. Time boxes: CONTRACT 20 min, optimization 45 min, stall nudge 15 min, stage 2 h, at most 2 fix rounds per stage. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
+12. Time boxes: CONTRACT 20 min, optimization 45 min, stall nudge 15 min, stage 2 h; fix rounds have no limit inside it. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
 
 ## What you own
 - Write: `<RESULT>/factory/ledger-<N>.md` from `<KIT>/ledger-template.md`, and after `CLOSE` the stage folder copy.
@@ -39,7 +39,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 | `next` prints `WAIT_CONTRACTS` otherwise, `WAIT_BUILD` or `WAIT_VERDICTS` | Nothing. | nothing |
 | `wait` printed `<Seat>: STUCK ...`: a peer's `BLOCKED` starting `STUCK` | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat, or resent `ASSIGN` parts for a missing part |
 | `next` prints `NUDGE:<Seat>` | Name the record awaited (after a `FIX`: `BUILD after FIX`). | `BLOCKED` starting `NUDGED <Seat>` to that seat |
-| `next` prints `FIX:<sha>` | If the ledger has `FIX sent for <sha>`: nothing, the owner has it. Else copy the failing evidence. Owner: Builder for the service; Optimizer for a policy module failure; for a `FAIL` on the objective gate alone, Optimizer while the reason says both `fix round 1 of 2` and `optimization box open`, otherwise Builder; both if unclear. Write `FIX sent for <sha>`; add 1 to fix rounds used. | `BLOCKED` starting `FIX` on that sha to the owner, or nothing |
+| `next` prints `FIX:<sha>` | If the ledger has `FIX sent for <sha>`: nothing, the owner has it. Else copy the failing evidence. Owner: Builder for the service; Optimizer for a policy module failure; for a `FAIL` on the objective gate alone, Optimizer while the reason says `fix round 1; optimization box open`, otherwise Builder; both if unclear. Write `FIX sent for <sha>`; add 1 to fix rounds used. | `BLOCKED` starting `FIX` on that sha to the owner, or nothing |
 | `next` prints `CLOSE:<sha>` | Check `git -C <RESULT> status --porcelain` is empty and earlier stage folders are unchanged (`git -C <RESULT> diff --quiet <previous CLOSE sha> HEAD -- <folder>`, listing each earlier `stage-<k>/` folder; skip this check for stage 1). A dirty tree is a `FIX:<sha>`. If an earlier folder changed, restore it: `git -C <RESULT> checkout --no-overlay <previous CLOSE sha> -- stage-<k>/`. If `git -C <RESULT> diff --quiet <sha> HEAD -- stage-<N>/` fails, restore `stage-<N>/` from `<sha>` the same way. After a restore, commit, and close on that commit with `Restores <sha>` in the evidence. Write `outcome: closed`. Unless it is `none`, copy the `ACCEPT`'s `Not run:` line into the ledger and the `CLOSE` evidence. | `CLOSE` on that sha (the restore commit, if any) to all four, then open the next stage |
 | `next` prints `SHIP_BEST:<sha>` with a 40-hex sha | If `git -C <RESULT> diff --quiet <sha> HEAD -- stage-<N>/` fails: `git -C <RESULT> checkout --no-overlay <sha> -- stage-<N>/`, commit, close on that commit with `Restores <sha>` in evidence. In the ledger, mark each unmet requirement with its reason. Write `outcome: shipped best <sha>`. | `CLOSE` to all four, then open the next stage |
 | `next` prints `SHIP_BEST:none` | Close on a real sha; never use `--sha none`: the latest `BUILD` sha, or `git -C <RESULT> rev-parse HEAD` if there was none. In the ledger, mark each unmet requirement with its reason. Write `outcome: failed, nothing ACCEPTed`. | `CLOSE` on that sha to all four, then open the next stage |
@@ -48,7 +48,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 ### Opening a stage
 1. After the last stage: write `outcome: all stages closed`. Its `CLOSE` is the final report. Post nothing else. End your turn.
 2. From stage 2 on: run `python3 <KIT>/handoff.py fresh --room <ROOM>`. It restarts the peers' conversations. Log a failed line under Decisions; it is no blocker. Then copy `<RESULT>/stage-<N-1>/` to `<RESULT>/stage-<N>/` without any `.git`, and commit it.
-3. Write the ledger from the template: requirements, `Objective: yes|no`, `Stage started: <ISO-8601 UTC>` (now; your `--started`), current sha, next expected `CONTRACT from all four`, fix rounds used `0 of 2`. Commit only that file.
+3. Write the ledger from the template: requirements, `Objective: yes|no`, `Stage started: <ISO-8601 UTC>` (now; your `--started`), current sha, next expected `CONTRACT from all four`, fix rounds used `0`. Commit only that file.
 4. Post the task and current spec in `ASSIGN` parts in the same turn as the previous stage's `CLOSE`.
 
 ## How you hand work off
@@ -79,7 +79,7 @@ Awaited: <VERB on sha or stage | BUILD after FIX on sha>
 BLOCKED stage=<N> sha=<failing 40-hex sha>
 @[[<agent-uuid>]]
 
-FIX round <r> of 2
+FIX round <r>
 From <Verifier|Evaluator>: <failing evidence, copied unchanged>
 Owner: <seat>, because <file or gate in the evidence>
 Reason: <next output>

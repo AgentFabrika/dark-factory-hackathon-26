@@ -67,9 +67,9 @@ class NextActionTests(unittest.TestCase):
         r += [rec("BUILD", "Builder", B, 8), rec("FAIL", "Evaluator", B, 9)]
         self.assertEqual(act(r, 10)[0], f"FIX:{B}")
         r += [rec("BUILD", "Builder", C, 11), rec("REJECT", "Verifier", C, 12)]
-        self.assertEqual(act(r, 13)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
         r.insert(len(contracts()) + 1, rec("ACCEPT", "Verifier", A, 5))
-        self.assertEqual(act(r, 13)[0], "SHIP_BEST:none")
+        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
 
     def test_objective_stage_waits_for_the_handoff(self):
         r = objective() + good(A, 5)
@@ -108,15 +108,16 @@ class NextActionTests(unittest.TestCase):
                                         rec("BUILD", "Builder", C, 12), rec("FAIL", "Evaluator", C, 13)]
         action, reason = act(r, 14)
         self.assertEqual(action, f"FIX:{C}")
-        self.assertIn("fix round 2 of 2", reason)
+        self.assertIn("fix round 2", reason)
         d = "d" * 40
         r += [rec("BUILD", "Builder", d, 15), rec("FAIL", "Evaluator", d, 16)]
-        self.assertEqual(act(r, 17)[0], f"SHIP_BEST:{A}")
+        self.assertEqual(act(r, 17)[0], f"FIX:{d}")  # no cap on fix rounds (ADR-042)
+        self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
 
     def test_late_failure_on_an_old_build_is_not_a_fix_round(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("BUILD", "Builder", B, 6),
                            rec("FAIL", "Evaluator", A, 7), rec("REJECT", "Verifier", B, 8)]
-        self.assertIn("fix round 1 of 2", act(r, 9)[1])
+        self.assertIn("fix round 1", act(r, 9)[1])
 
     def test_ship_best_prefers_accept_and_pass(self):
         r = contracts() + good(A, 5) + [rec("BUILD", "Builder", B, 50), rec("ACCEPT", "Verifier", B, 55),
@@ -218,7 +219,7 @@ class NextActionTests(unittest.TestCase):
 
     def test_stalled_fix_nudges_builder_once(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("REJECT", "Verifier", A, 6),
-                           rec("BLOCKED", "Conductor", A, 7, "\n\nFIX round 1 of 2")]
+                           rec("BLOCKED", "Conductor", A, 7, "\n\nFIX round 1")]
         self.assertEqual(act(r, 6 + 14)[0], f"FIX:{A}")
         self.assertEqual(act(r, 6 + 16)[0], "NUDGE:Builder")
         r.append(rec("BLOCKED", "Conductor", A, 23, "\n\nNUDGED Builder"))

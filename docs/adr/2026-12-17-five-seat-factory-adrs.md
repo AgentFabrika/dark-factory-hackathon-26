@@ -505,3 +505,10 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
 - **Evidence:** Strong. exposure-run4 shipped stage 3 on a build with no Evaluator verdict. The Evaluator had measured 13.6 s plans on it, but its `FAIL` was never posted. A later build met the time limit and was about 1% worse than the reference at most.
 - **Decision:** `SHIP_BEST` prefers `ACCEPT` and `PASS`, then `ACCEPT` with an objective-only `FAIL` and measured latency, then `ACCEPT` with no verdict. The Builder times the slowest request at maximum volume before each `BUILD`. The Evaluator posts a `FAIL` it has found before it moves to a newer build.
 - **Consequences:** This changes the rule "never ship a build that failed evaluation": a build slightly worse than the reference can ship, because a build over the time limit scores nothing.
+
+## ADR-042: No limit on fix rounds inside the stage budget
+
+- **Status:** Accepted by the operator and built on 20 December 2026. Not run live yet. Replaces the limit of 2 fix rounds.
+- **Evidence:** Strong. exposure-run4 stage 3 spent its 2 rounds after 1 h 18 min and shipped a broken build with about 40 min of budget left. Ata's 3.13 has no limit, and its stage 4 closed on a sound build after 4 rejections.
+- **Decision:** `next` keeps printing `FIX` until `ACCEPT` and `PASS`, or until the 2 h stage budget ends with `SHIP_BEST`.
+- **Consequences:** A stage that will not converge now always takes its full 2 h. The worst case for four stages stays about 8 h.

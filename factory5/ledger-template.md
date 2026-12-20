@@ -20,7 +20,7 @@
 <verb> from <Seat>
 
 ## Fix rounds used
-0 of 2
+0
 
 ## Outcome
 open

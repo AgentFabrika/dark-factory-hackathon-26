@@ -213,7 +213,6 @@ STALL = timedelta(minutes=15)
 OPTIMIZATION = timedelta(minutes=45)
 HANDOFF_GRACE = timedelta(minutes=10)
 STAGE_BUDGET = timedelta(hours=2)
-MAX_FIX_ROUNDS = 2
 
 
 def records(messages: list[dict], seat_ids: dict[str, str]) -> list[Record]:
@@ -342,8 +341,6 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         return f"CLOSE:{latest}", "ACCEPT and PASS on the latest BUILD"
     if over_budget:
         return ship_best("stage budget of 2h exceeded")
-    if failed and fix_rounds >= MAX_FIX_ROUNDS:
-        return ship_best(f"fix rounds exhausted ({fix_rounds})")
     if failed:
         # Ladder step 2: a FIX with no new BUILD for 15 min goes back to the Builder once.
         # Measured from the first failing verdict, or from a later Optimizer HANDOFF.
@@ -358,7 +355,7 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         if (not optimizer_owns and base_at is not None and now - base_at > STALL
                 and not any(_nudged_seat(r) == "Builder" for r in since)):
             return "NUDGE:Builder", f"no BUILD for over 15 min after the failing verdict or HANDOFF on {latest}"
-        reason = f"rejected or failed; fix round {fix_rounds + 1} of {MAX_FIX_ROUNDS}"
+        reason = f"rejected or failed; fix round {fix_rounds + 1}"
         if objective:
             reason += f"; optimization box {'open' if box_open else 'closed'}"
         return f"FIX:{latest}", reason
