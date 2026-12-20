@@ -296,10 +296,19 @@ def next_action(recs: list[Record], stage: int, now: datetime,
     over_budget = now - started > STAGE_BUDGET
     latest = shas[-1] if shas else None
 
+    def objective_only(sha):
+        """The final Evaluator verdict on sha is a FAIL on the objective alone, with latency measured."""
+        last = [r for r in progress if r.sha == sha and r.sender_id == "Evaluator" and r.verb in ("PASS", "FAIL")]
+        return (bool(last) and last[-1].verb == "FAIL"
+                and re.search(r"^Failed: objective\s*$", last[-1].body, re.M) is not None
+                and re.search(r"^Latency at max volume: p50 \d", last[-1].body, re.M) is not None)
+
     def ship_best(why):
         final = {sha: verdicts(sha) for sha in shas}
         best = [s for s in shas if final[s].get("Verifier") == "ACCEPT" and final[s].get("Evaluator") == "PASS"]
-        best = best or [s for s in shas if final[s].get("Verifier") == "ACCEPT" and final[s].get("Evaluator") != "FAIL"]
+        # Next best: measured, within the time limit, only no better than the reference. Then a build nobody measured.
+        best = best or [s for s in shas if final[s].get("Verifier") == "ACCEPT" and objective_only(s)]
+        best = best or [s for s in shas if final[s].get("Verifier") == "ACCEPT" and "Evaluator" not in final[s]]
         return (f"SHIP_BEST:{best[-1] if best else 'none'}", why)
 
     # Objective stage: the Optimizer's module may still be on its way. The box runs from its CONTRACT.

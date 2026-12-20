@@ -242,6 +242,25 @@ class NextActionTests(unittest.TestCase):
         self.assertEqual(act(r, 30 + 14)[0], f"FIX:{A}")
         self.assertEqual(act(r, 30 + 16)[0], "NUDGE:Builder")
 
+    def test_ship_best_prefers_a_measured_build_over_an_unjudged_one(self):
+        ev = "\n\nFailed: objective\nLatency at max volume: p50 98 ms, p99 165 ms, budget 1000 ms\n"
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
+                           rec("BUILD", "Builder", B, 10), rec("ACCEPT", "Verifier", B, 11),
+                           rec("FAIL", "Evaluator", B, 12, ev)]
+        self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{B}")
+
+    def test_ship_best_skips_objective_fail_without_measured_latency(self):
+        ev = "\n\nFailed: objective\nLatency at max volume: not measured\n"
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
+                           rec("FAIL", "Evaluator", A, 7, ev)]
+        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+
+    def test_ship_best_skips_a_latency_fail(self):
+        ev = "\n\nFailed: latency\nLatency at max volume: p50 1464 ms, p99 2281 ms, budget 1000 ms\n"
+        r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6),
+                           rec("FAIL", "Evaluator", A, 7, ev)]
+        self.assertEqual(act(r, 121, 0)[0], "SHIP_BEST:none")
+
     def test_stage_budget(self):
         r = contracts() + [rec("BUILD", "Builder", A, 5), rec("ACCEPT", "Verifier", A, 6)]
         self.assertEqual(act(r, 121, 0)[0], f"SHIP_BEST:{A}")
