@@ -484,3 +484,23 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
 - **Reason:** The ADR-026 placement of Pro on the Optimizer was a judgement, never a measured gain (FACTORY.md said so). With a newer, cheaper and stronger model available, the judgement no longer holds.
 - **Decision:** `optimizer.md` and `seats.example.json` name `opencode-go/deepseek-v4.1-flash`, effort high. All five seats now share one model.
 - **Backup:** If the Optimizer's hand-offs get worse on flash (headroom unmeasured, no family tried beyond the reference), compare one stage on each model before switching back.
+
+## ADR-040: The task names the track's simulator; the measuring seats use it without fitting to it
+
+- **Status:** Accepted and built on 20 December 2026. Not run live yet. Amends ADR-016 and ADR-037.
+- **Evidence:** Strong. In exposure-run4 the task never named the simulator, its step 5 said not to build to "the evaluation material", and ground rule 9 could be read both ways. The Optimizer and the Evaluator refused to open it and wrote their own. The Optimizer then rejected a stage 3 policy that gains about 30% on the judges' simulator, and handed off no gain in stages 3 and 4. See `docs/review/2026-12-20-run4-root-cause.md`.
+- **Reference:** Participant guide, "The Exposure score": `world_N.py` is the simulator the judges use, and stage material to open when the stage starts.
+- **Decision:**
+  1. `TASK.md` names the simulator and the scoring facts. Both are track detail, so they stay out of the mandates.
+  2. Ground rule 9 allows the simulator the task names, current and earlier stages, with the seat's own seeds.
+  3. Against overfitting: no code copies its constants, schedules or names; the Verifier audits the policy module for that; the Optimizer also checks its winner on other sizes or lengths; the Evaluator's seeds stay private.
+  4. The Optimizer no longer hands off a reference-equal module early because a candidate failed. The next stage starts from the last winning module.
+  5. One simulated quarter takes about a minute, so the Evaluator starts with 1 instance per variant and stops after 30 min in all.
+- **Backup:** If one instance per variant gives wrong early `FAIL`s, go back to 2.
+
+## ADR-041: Ship a measured build before an unjudged one; report a slow build when found
+
+- **Status:** Accepted and built on 20 December 2026. Not run live yet. Amends ADR-028.
+- **Evidence:** Strong. exposure-run4 shipped stage 3 on a build with no Evaluator verdict. The Evaluator had measured 13.6 s plans on it, but its `FAIL` was never posted. A later build met the time limit and was about 1% worse than the reference at most.
+- **Decision:** `SHIP_BEST` prefers `ACCEPT` and `PASS`, then `ACCEPT` with an objective-only `FAIL` and measured latency, then `ACCEPT` with no verdict. The Builder times the slowest request at maximum volume before each `BUILD`. The Evaluator posts a `FAIL` it has found before it moves to a newer build.
+- **Consequences:** This changes the rule "never ship a build that failed evaluation": a build slightly worse than the reference can ship, because a build over the time limit scores nothing.

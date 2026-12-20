@@ -15,7 +15,7 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 6. Exit 0: recorded. Exit 2: refused; fix the stated reason, post again. Exit 3: sent but unconfirmed. Do not resend.
 7. To wait, end your turn, unless your mandate gives a bounded wait. You wake when a record addresses you. No polling, chatter or acknowledgements: post only the records your table names. If your runtime offers a no-reply tool (`jam_no_reply`), end every turn with it: your closing text would otherwise be posted to the room.
 8. Decide alone: never ask the human, and never wait for a human. Write your reason in the evidence.
-9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Seeds and ids you generate yourself are fine. Only the Verifier reads test sources, to audit the code for copied literals. The Evaluator draws held-out ids as its mandate says. Exception: the Optimizer and the Evaluator may read and run a shipped instance generator or simulator, with their own seeds.
+9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Only the Verifier reads test sources, to audit the code for copied literals. Exception, wherever it is stored: a simulator the task names. The Optimizer and the Evaluator read and run its current and earlier stages, with their own seeds. No code copies its constants, schedules or names.
 10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work.
 11. Really stuck? Peers post `BLOCKED` once per blocker, `--to Conductor`, evidence starting `STUCK`, then end their turn. The Conductor never escalates: it decides and answers with `DECISION`.
 12. Time boxes: CONTRACT 20 min, optimization 45 min, stall nudge 15 min, stage 2 h, at most 2 fix rounds per stage. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
@@ -49,7 +49,7 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 1. Write the service from the spec. Your first integrated commit ships the reference behavior the spec describes, behind a configuration switch: a constant, never a code removal. A legal fallback always exists.
 2. Commit the reference build and post `BUILD` as soon as its checks pass (step 4). Never wait for a `HANDOFF`: the stage stays open for it, and it gives a new `BUILD`.
 3. Take a `HANDOFF` as files unchanged. Never edit them.
-4. Before every `BUILD`: run the spec's shipped checks and your own tests in isolated mode with a new output directory. Commit all your files. `git -C <RESULT> status --porcelain` prints nothing. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
+4. Before every `BUILD`: run the spec's shipped checks and your own tests in isolated mode with a new output directory. Commit all your files. `git -C <RESULT> status --porcelain` prints nothing. If the spec sets a time limit and a maximum volume, time the slowest request there on a history of many steps, with the switch on each value. Over the limit is not ready. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
 
 ### If the spec has a user interface
 - Use one spacing scale, one type scale and one small set of colours. Make the most important information the most prominent.

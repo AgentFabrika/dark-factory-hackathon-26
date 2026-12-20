@@ -261,10 +261,35 @@ class MandateTests(unittest.TestCase):
         ex = next(e for v, _t, e, _c in posts(read("builder.md")) if v == "BUILD")
         self.assertIn("Claim:", ex)
 
-    def test_rule_nine_allows_shipped_generators(self):
+    def test_rule_nine_allows_the_named_simulator(self):
         for name in SEATS:
-            self.assertIn("Exception: the Optimizer and the Evaluator may read and run a shipped "
-                          "instance generator or simulator, with their own seeds.", read(name))
+            self.assertIn("Exception, wherever it is stored: a simulator the task names. The Optimizer and the "
+                          "Evaluator read and run its current and earlier stages, with their own seeds. No code "
+                          "copies its constants, schedules or names.",
+                          read(name))
+
+    def test_measuring_seats_use_the_named_simulator(self):
+        self.assertIn("full-size instances from the simulator the task names", read("optimizer.md"))
+        self.assertIn("held-out instances from the simulator the task names", read("evaluator.md"))
+        self.assertIn("- Simulator: {SIMULATOR}", (FACTORY / "TASK.md").read_text())
+
+    def test_the_simulator_is_not_fitted(self):
+        self.assertIn("of other sizes or lengths", read("optimizer.md"))
+        self.assertIn("copied from the simulator", read("verifier.md"))
+        task = (FACTORY / "TASK.md").read_text()
+        self.assertNotIn("not to the evaluation material", task)
+        self.assertIn("decides only from what the service has been told", task)
+
+    def test_optimizer_cannot_hand_off_the_reference_early(self):
+        text = read("optimizer.md")
+        self.assertNotIn("even if it equals the reference", text)
+        self.assertIn("A rejection holds only for its stage.", text)
+
+    def test_evaluator_posts_a_found_fail_before_moving_on(self):
+        self.assertIn("first post any `FAIL` you already found on this one", read("evaluator.md"))
+
+    def test_builder_times_the_maximum_volume_before_build(self):
+        self.assertIn("time the slowest request there", read("builder.md"))
 
     def test_kit_placeholder_not_hardcoded(self):
         for name in SEATS:
