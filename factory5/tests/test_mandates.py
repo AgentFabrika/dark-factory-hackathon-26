@@ -285,7 +285,8 @@ class MandateTests(unittest.TestCase):
         text = read("optimizer.md")
         for phrase in ("choose units, not single choices", "Sets are never just a fallback",
                        "they can hide a large gain", "is a candidate, not a bound",
-                       "at least two seeds of every variant", "never on one variant"):
+                       "at least two seeds of every variant", "never on one variant",
+                       "Rank by mean gain across variants", "worse than the reference on any variant"):
             self.assertIn(phrase, text)
 
     def test_handoff_example_has_every_line_the_tool_requires(self):
