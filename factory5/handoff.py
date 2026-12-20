@@ -80,7 +80,7 @@ def check_sha(repo: Path, sha: str) -> str:
     return full
 
 
-HANDOFF_LINES = ("Result:", "Units:", "Carried over:", "Rounds:")
+HANDOFF_LINES = ("Result:", "Units:", "Carried over:", "Selection:", "Rounds:")
 
 
 def check_evidence(verb: str, evidence: str) -> None:

@@ -284,7 +284,8 @@ class MandateTests(unittest.TestCase):
         """Run5: sets used only as a fallback cost stage 3 most of its gain, and small instances hid it."""
         text = read("optimizer.md")
         for phrase in ("choose units, not single choices", "Sets are never just a fallback",
-                       "they can hide a large gain", "is a candidate, not a bound"):
+                       "they can hide a large gain", "is a candidate, not a bound",
+                       "at least two seeds of every variant", "never on one variant"):
             self.assertIn(phrase, text)
 
     def test_handoff_example_has_every_line_the_tool_requires(self):

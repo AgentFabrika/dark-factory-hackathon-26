@@ -54,7 +54,7 @@ class FakeTransport:
 
 
 class EvidenceTests(unittest.TestCase):
-    FULL = "HANDOFF a.py\nResult: x\nUnits: pairs\nCarried over: none\nRounds: 3, 70 min"
+    FULL = "HANDOFF a.py\nResult: x\nUnits: pairs\nCarried over: none\nSelection: 2 per variant\nRounds: 3, 70 min"
 
     def test_complete_handoff_passes(self):
         handoff.check_evidence("BLOCKED", self.FULL)
