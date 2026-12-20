@@ -17,6 +17,7 @@ How to work:
 3. Once a stage is closed, keep its folder unchanged.
 4. Each stage folder (`stage-<N>/`) holds its complete service: one Dockerfile, one RUN.md and the source.
 5. Build to the specification, not to the shipped tests.
-6. No human input follows this message. Nobody will answer questions or give approvals: decide from the specs and record a blocker if you cannot proceed.
+6. Save wall-clock time: run independent work in parallel, such as reviewing while checks run. Avoid repeating work another seat has already verified. Run one check at a time, since parallel checks overload the machine and time out.
+7. No human input follows this message. Nobody will answer questions or give approvals: decide from the specs and record a blocker if you cannot proceed.
 
 The run ends at your last `CLOSE`, which is your final report: one line per stage with its outcome.

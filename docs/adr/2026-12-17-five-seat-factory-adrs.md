@@ -496,6 +496,7 @@ Three of the strongest findings came from our own mandates: ADR-013, ADR-016 and
   3. Against overfitting: no code copies its constants, schedules or names; the Verifier audits the policy module for that; the Optimizer also checks its winner on other sizes or lengths; the Evaluator's seeds stay private.
   4. The Optimizer no longer hands off a reference-equal module early because a candidate failed. The next stage starts from the last winning module.
   5. One simulated quarter takes about a minute, so the Evaluator starts with 1 instance per variant and stops after 30 min in all.
+  6. After an audit of Ata's 3.13 room (20 December): the Optimizer searches on small instances and judges on full-size ones (about 1-5 s against 37 s per quarter in our test); the Builder counts fallback uses; the Evaluator repeats a latency miss before a `FAIL`.
 - **Backup:** If one instance per variant gives wrong early `FAIL`s, go back to 2.
 
 ## ADR-041: Ship a measured build before an unjudged one; report a slow build when found

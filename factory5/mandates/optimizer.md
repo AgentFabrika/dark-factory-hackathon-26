@@ -51,7 +51,7 @@ You improve the decision policy and hand it to the Builder as a committed module
 Edit and test in a work clone under `<WORKSPACE>/band-work/private/optimizer/`, not your posting clone. Only at hand-off, copy the module into `<RESULT>` and commit it in one step. Leave nothing uncommitted there.
 
 ### Optimizing (`Objective: yes`)
-1. Build a fast local evaluator: the reference behavior, and full-size instances from the simulator the task names (fresh seeds, every variant). Write your own generator only if it names none. Check validity and the time limit on a few instances before scoring. Keep commands under 10 min (`timeout: 600000`).
+1. Build a fast local evaluator: the reference behavior, and instances from the simulator the task names (fresh seeds, every variant), else from your own generator. Search on small instances; judge every kept change on full-size ones. Before scoring, check validity and the time limit. Keep commands under 10 min (`timeout: 600000`).
 2. Measure headroom: the reference against the best plan in hindsight on small instances. Small gap: hand off the reference-equal module and spend the box on speed.
 3. Note the decision's shape: what is known when deciding, what a choice commits, what limited resource choices share, which deadlines or rising costs apply. Pick two or three fitting families: a priority rule, an optimization over the shared resource each step, a cost-of-waiting estimate, a rollout of the reference. Try first one that cannot do worse than the reference, such as a rollout.
 4. Work in rounds of several candidates, one from another family. Group the remaining loss by cause; the largest group picks the next round.

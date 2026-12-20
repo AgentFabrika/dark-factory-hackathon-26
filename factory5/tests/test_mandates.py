@@ -269,7 +269,7 @@ class MandateTests(unittest.TestCase):
                           read(name))
 
     def test_measuring_seats_use_the_named_simulator(self):
-        self.assertIn("full-size instances from the simulator the task names", read("optimizer.md"))
+        self.assertIn("judge every kept change on full-size ones", read("optimizer.md"))
         self.assertIn("held-out instances from the simulator the task names", read("evaluator.md"))
         self.assertIn("- Simulator: {SIMULATOR}", (FACTORY / "TASK.md").read_text())
 
