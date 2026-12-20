@@ -75,7 +75,7 @@ class NextActionTests(unittest.TestCase):
         r = objective() + good(A, 5)
         self.assertEqual(act(r, 8)[0], "WAIT_BUILD")
         self.assertEqual(act(r, 1 + 55)[0], "WAIT_BUILD")       # Optimizer CONTRACT is at minute 1
-        self.assertEqual(act(r, 1 + 56)[0], f"CLOSE:{A}")
+        self.assertEqual(act(r, 1 + 86)[0], f"CLOSE:{A}")
 
     def test_no_objective_closes_at_once(self):
         r = [rec("ASSIGN", "Conductor", None, 0, "\n\npart 1/1\nObjective: no")] + contracts() + good(A, 5)
@@ -144,13 +144,13 @@ class NextActionTests(unittest.TestCase):
                            rec("FAIL", "Evaluator", A, 6)]
         self.assertIn("optimization box open", act(r, 7)[1])
         r.append(rec("BLOCKED", "Conductor", A, 22, "\n\nNUDGED Builder"))
-        self.assertIn("optimization box closed", act(r, 1 + 46)[1])
+        self.assertIn("optimization box closed", act(r, 1 + 76)[1])
 
     def test_open_box_leaves_an_evaluator_failure_to_the_optimizer(self):
         r = objective() + [handoff_rec(C, 4), rec("BUILD", "Builder", A, 5, f"Module: {C}"),
                            rec("FAIL", "Evaluator", A, 6)]
         self.assertEqual(act(r, 6 + 16)[0], f"FIX:{A}")
-        self.assertEqual(act(r, 1 + 46)[0], "NUDGE:Builder")
+        self.assertEqual(act(r, 1 + 76)[0], "NUDGE:Builder")
         r.append(handoff_rec("d" * 40, 10))
         self.assertEqual(act(r, 10 + 16)[0], "NUDGE:Builder")
 
@@ -168,7 +168,7 @@ class NextActionTests(unittest.TestCase):
 
     def test_box_is_anchored_on_the_first_optimizer_contract(self):
         r = objective() + good(A, 5) + [rec("CONTRACT", "Optimizer", minute=30)]
-        self.assertEqual(act(r, 1 + 56)[0], f"CLOSE:{A}")
+        self.assertEqual(act(r, 1 + 86)[0], f"CLOSE:{A}")
 
     def test_nudge_once(self):
         r = contracts(("Builder", "Optimizer", "Verifier"))
@@ -186,7 +186,7 @@ class NextActionTests(unittest.TestCase):
         r += [rec("CONTRACT", s, minute=1) for s in ("Builder", "Verifier", "Evaluator")]
         r.append(rec("BLOCKED", "Conductor", None, 17, "\n\nNUDGED Optimizer"))
         self.assertEqual(act(r, 1 + 30)[0], "WAIT_CONTRACTS")
-        action, reason = act(r, 1 + 46)
+        action, reason = act(r, 1 + 76)
         self.assertEqual(action, "NUDGE:Builder")
         self.assertNotIn("contracts complete", reason)
         # The Builder posts the reference build and it is judged: close, whoever stayed silent.

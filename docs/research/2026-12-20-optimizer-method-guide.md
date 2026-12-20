@@ -1,9 +1,33 @@
 # Optimizer: why run5 stage 3 gained little, and how to approach the next run
 
-Date: 2026-12-20. Scope: run5 stages 1-3, Ata's 3.13 planner, and a web search. Status: proposal, no mandate changed.
+Date: 2026-12-20. Scope: run5 stages 1-3, Ata's 3.13 planner, and a web search. Status: tested after run5; the mandate changes are in. **Read "Test result" first: it corrects the ranking of causes below.**
 Tags: **[code]** read in the code or logs, **[search]** seen in search results only, full paper not read, **[untested]** our hypothesis.
 
-## Summary
+## Test result (after run5 closed)
+
+We changed run5's stage 3 policy one choice at a time and played full-size quarters in the simulator. Mean gain over the starting policy, three new quarters per variant (nine in all):
+
+| Policy | standard | shared | staggered |
+|---|---|---|---|
+| Run5 as delivered | 27% | 17% | 20% |
+| + value of a shared slot summed over its deployments | 33% | 27% | 27% |
+| + linked sets ranked next to single upgrades | **63%** | **72%** | **72%** |
+
+On the development quarter per variant that Ata's 3.13 was scored on: 41.9 / 75.4 / 72.9 with all changes, against Ata's 47.1 / 74.9 / 70.9 and run5's 31.5 / 17.4 / 23.0. Ours is an in-process prototype, not a checked service.
+
+What this corrects:
+
+1. **Linked sets are the main cause.** Run5 searched them only when no single upgrade fitted, so they rarely got a slot. The summary below named the dropped group value first. That is real but small.
+2. **Net value until the next window added nothing measurable.** It is not in the mandate as a rule.
+3. **Small instances hid the gain.** On four small quarters per variant the same change is worth about 4 to 7 points, against 36 to 55 at full size. Run5 chose its design on small ones.
+4. **Full size is affordable.** A quarter takes about half a minute in process, three or more at a time.
+5. **Stage 4 inherited the flaw.** Its Optimizer handed off 10 minutes after its `CONTRACT`, after one small round of weight changes.
+
+Limits: nine quarters, stage 3 only, one prototype. It shows what run5 missed, not that run6's Optimizer will find it.
+
+Run5 on the 13 development quarters: 53.0 / 55.9 / 24.0 / 19.4, weighted 31.4. Run4: 16.1. Ata 3.13: 58.2. No broken quarter; slowest request 0.21 s.
+
+## Summary (written before the test)
 
 Run5's Optimizer closed stage 3 at +18.8% on average (Evaluator, 30 quarters). Ata's 3.13 scored 64.3 on our development quarters. Different quarters, but a large gap.
 
@@ -81,28 +105,17 @@ Headroom: call it a bound only if the hindsight plan is optimal. A hindsight gre
 
 `TASK.md` item 6 says to run one check at a time. It needs an exception for in-process simulations, and the Evaluator's latency probes need a quiet machine.
 
-## Proposed mandate changes (generic, for run6)
+## What changed for run6
 
-- **Carry-over rule.** "List each idea your last module kept. Dropping one needs a full-size comparison."
-- **Coupling rule.** "If choices share a cost or are valid only together, the first candidate must value and pick them together."
-- **Headroom rule.** "A hindsight plan that is not optimal is a candidate, not a bound. Never stop on it."
-- **Size rule.** "Small instances catch errors. Choose between candidates on full-size ones, every variant."
-- **Order rule.** "Search first, speed second. Keep at least half the box for search."
-- **Longer box.** 45 to 75 minutes. Stage 3 used 2 of its 3 hours.
-- **Checkable HANDOFF.** Add `Carried over:`, `Coupling:` and full-size results for every variant. The Conductor returns a HANDOFF that lacks them. Run5's stage 3 HANDOFF gave a full-size comparison for one variant of three.
+- **Units rule.** Choices valid only together, or sharing a cost, are one unit, ranked by value per unit of the limit against single choices.
+- **Size rule.** Small instances catch errors only. Candidates are compared at full size, up to 3 low-priority processes (`TASK.md` item 6 has the exception).
+- **Carry-over rule.** An idea the last module kept is dropped only on a full-size comparison.
+- **Headroom rule.** A hindsight plan not proven optimal is a candidate, not a bound.
+- **Order rule.** Search first, speed second.
+- **Time.** Optimization box 45 to 75 min; stop early only after three full-size rounds without gain.
+- **Checked by the tool.** `handoff.py` refuses a `HANDOFF` without `Result:`, `Units:`, `Carried over:` and `Rounds:`.
 
-None of these names the track or its simulator, so they hold for another problem.
-
-## Test before run6
-
-After run5 ends, change one thing at a time in its stage 3 policy, on full-size quarters of all three variants:
-
-1. Unchanged.
-2. Add group value per slot, as in our own stage 2.
-3. Add net value until the next window.
-4. Add linked sets as first-class options.
-
-If 2-4 do not close most of the gap, the diagnosis is wrong and the mandate should not be changed on it. Use the result to choose mandate rules only. Do not paste the winning policy into the factory: the next run must find it by itself.
+No rule names the track. The winning prototype stays out of the factory: the next run must find its own policy.
 
 ## Sources
 

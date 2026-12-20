@@ -53,6 +53,25 @@ class FakeTransport:
                 for c in self.sent]
 
 
+class EvidenceTests(unittest.TestCase):
+    FULL = "HANDOFF a.py\nResult: x\nUnits: pairs\nCarried over: none\nRounds: 3, 70 min"
+
+    def test_complete_handoff_passes(self):
+        handoff.check_evidence("BLOCKED", self.FULL)
+
+    def test_handoff_without_a_line_is_refused(self):
+        for key in handoff.HANDOFF_LINES:
+            kept = "\n".join(ln for ln in self.FULL.splitlines() if not ln.startswith(key))
+            with self.assertRaisesRegex(HandoffError, key):
+                handoff.check_evidence("BLOCKED", kept)
+            with self.assertRaises(HandoffError):  # an empty line does not count
+                handoff.check_evidence("BLOCKED", kept + "\n" + key)
+
+    def test_other_records_are_untouched(self):
+        handoff.check_evidence("BLOCKED", "STUCK no tool")
+        handoff.check_evidence("BUILD", "HANDOFF taken")
+
+
 class ParseTests(unittest.TestCase):
     def test_parse_valid(self):
         self.assertEqual(handoff.parse_first_line("BUILD stage=2 sha=" + H), ("BUILD", 2, H))

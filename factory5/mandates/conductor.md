@@ -18,7 +18,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Only the Verifier reads test sources, to audit the code for copied literals. Exception, wherever it is stored: a simulator the task names. The Optimizer and the Evaluator read and run its current and earlier stages, with their own seeds. No code copies its constants, schedules or names.
 10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work.
 11. Really stuck? Peers post `BLOCKED` once per blocker, `--to Conductor`, evidence starting `STUCK`, then end their turn. The Conductor never escalates: it decides and answers with `DECISION`.
-12. Time boxes: CONTRACT 20 min, optimization 45 min, stall nudge 15 min, stage 3 h, +30 min for a build in review, unlimited fix rounds. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
+12. Time boxes: CONTRACT 20 min, optimization 75 min, stall nudge 15 min, stage 3 h, +30 min for a build in review, unlimited fix rounds. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
 
 ## What you own
 - Write: `<RESULT>/factory/ledger-<N>.md` from `<KIT>/ledger-template.md`, and after `CLOSE` the stage folder copy.
@@ -35,7 +35,7 @@ You are accountable for every stage ending in `CLOSE`: on a sha with `ACCEPT` an
 | The dispatch, and no ledger exists yet | Open stage 1. | `ASSIGN` parts |
 | Nothing new for you, or `CONTRACT`, `BUILD`, `ACCEPT`, `REJECT`, `PASS` or `FAIL` | Run `next`. | its row |
 | `BLOCKED` starting `HANDOFF` or `MISMATCH` | Run `next`. | its row |
-| `next` prints `WAIT_CONTRACTS`, only the Evaluator's `CONTRACT` is missing, you already posted `NUDGED Evaluator` in this stage, and the stage has `Objective: yes` | Once per stage: write `Optimizer released` under Decisions in the ledger. If it is already there: nothing. | `BLOCKED` starting `DECISION Optimizer: continue from step 2 of Optimizing without the Evaluator's CONTRACT; hand off by 45 min after your CONTRACT`, or nothing |
+| `next` prints `WAIT_CONTRACTS`, only the Evaluator's `CONTRACT` is missing, you already posted `NUDGED Evaluator` in this stage, and the stage has `Objective: yes` | Once per stage: write `Optimizer released` under Decisions in the ledger. If it is already there: nothing. | `BLOCKED` starting `DECISION Optimizer: continue from step 2 of Optimizing without the Evaluator's CONTRACT; hand off by 75 min after your CONTRACT`, or nothing |
 | `next` prints `WAIT_CONTRACTS` otherwise, `WAIT_BUILD` or `WAIT_VERDICTS` | Nothing. | nothing |
 | `wait` printed `<Seat>: STUCK ...`: a peer's `BLOCKED` starting `STUCK` | Decide alone (see below); log it with its reason. | `BLOCKED` starting `DECISION <Seat>:` to that seat, or resent `ASSIGN` parts for a missing part |
 | `next` prints `NUDGE:<Seat>` | Name the record awaited (after a `FIX`: `BUILD after FIX`). | `BLOCKED` starting `NUDGED <Seat>` to that seat |

@@ -269,7 +269,7 @@ class MandateTests(unittest.TestCase):
                           read(name))
 
     def test_measuring_seats_use_the_named_simulator(self):
-        self.assertIn("judge every kept change on full-size ones", read("optimizer.md"))
+        self.assertIn("Compare candidates on full-size ones", read("optimizer.md"))
         self.assertIn("held-out instances from the simulator the task names", read("evaluator.md"))
         self.assertIn("- Simulator: {SIMULATOR}", (FACTORY / "TASK.md").read_text())
 
@@ -279,6 +279,20 @@ class MandateTests(unittest.TestCase):
         task = (FACTORY / "TASK.md").read_text()
         self.assertNotIn("not to the evaluation material", task)
         self.assertIn("decides only from what the service has been told", task)
+
+    def test_optimizer_chooses_linked_choices_as_units(self):
+        """Run5: sets used only as a fallback cost stage 3 most of its gain, and small instances hid it."""
+        text = read("optimizer.md")
+        for phrase in ("choose units, not single choices", "Sets are never just a fallback",
+                       "they can hide a large gain", "is a candidate, not a bound"):
+            self.assertIn(phrase, text)
+
+    def test_handoff_example_has_every_line_the_tool_requires(self):
+        from handoff import HANDOFF_LINES
+        ex = next(e for v, _t, e, _c in posts(read("optimizer.md"))
+                  if v == "BLOCKED" and evidence_prefix(e) == "HANDOFF")
+        for key in HANDOFF_LINES:
+            self.assertRegex(ex, rf"(?m)^{key} \S")
 
     def test_optimizer_cannot_hand_off_the_reference_early(self):
         text = read("optimizer.md")

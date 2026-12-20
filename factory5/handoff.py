@@ -80,6 +80,19 @@ def check_sha(repo: Path, sha: str) -> str:
     return full
 
 
+HANDOFF_LINES = ("Result:", "Units:", "Carried over:", "Rounds:")
+
+
+def check_evidence(verb: str, evidence: str) -> None:
+    """Refuse a HANDOFF that leaves out a line its reader needs to judge the search."""
+    if verb != "BLOCKED" or not evidence.lstrip().startswith("HANDOFF"):
+        return
+    lines = [ln.strip() for ln in evidence.splitlines()]
+    missing = [k for k in HANDOFF_LINES if not any(ln.startswith(k) and ln != k for ln in lines)]
+    if missing:
+        raise HandoffError("HANDOFF lacks " + ", ".join(f"`{k}`" for k in missing) + "; write `none` with the reason")
+
+
 class Transport(Protocol):
     def send(self, room: str, body_file: Path) -> None: ...
     def history(self, room: str) -> list[dict]: ...
@@ -210,7 +223,8 @@ def wait(room: str, timeout: int = WAIT_TIMEOUT, names: dict | None = None) -> s
 
 CONTRACT_SEATS = ("Builder", "Optimizer", "Verifier", "Evaluator")
 STALL = timedelta(minutes=15)
-OPTIMIZATION = timedelta(minutes=45)
+FIRST_BUILD = timedelta(minutes=45)  # from the Builder's CONTRACT: its first BUILD is due
+OPTIMIZATION = timedelta(minutes=75)
 HANDOFF_GRACE = timedelta(minutes=10)
 STAGE_BUDGET = timedelta(hours=3)
 REVIEW_GRACE = timedelta(minutes=30)  # past the budget, only for a build still waiting for a verdict
@@ -367,7 +381,7 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         missing = [s for s in CONTRACT_SEATS if s not in have]
         builder_contract_at = min((_parse_time(r.at) for r in progress
                                    if r.verb == "CONTRACT" and r.sender_id == "Builder"), default=None)
-        if builder_contract_at is not None and now - builder_contract_at > OPTIMIZATION:
+        if builder_contract_at is not None and now - builder_contract_at > FIRST_BUILD:
             missing = []  # the Builder's first BUILD is due, whoever is silent
         if missing:
             action, expected, reason = "WAIT_CONTRACTS", missing[0], "waiting for CONTRACT from " + ", ".join(missing)
@@ -513,8 +527,9 @@ def main(argv: list[str] | None = None, transport=None, band_run=None) -> int:
             raise HandoffError(f"{a.verb} requires --sha")
         if sha:
             sha = check_sha(Path.cwd(), sha)
-        status = post(transport or BandTransport(), a.room, a.verb, a.stage, sha, handles,
-                      sys.stdin.read())
+        evidence = sys.stdin.read()
+        check_evidence(a.verb, evidence)
+        status = post(transport or BandTransport(), a.room, a.verb, a.stage, sha, handles, evidence)
     except (HandoffError, KeyError, TypeError) as e:
         print(f"refused: {e if isinstance(e, HandoffError) else 'malformed seats file: ' + repr(e)}".replace("\n", " "), file=sys.stderr)
         return 2
