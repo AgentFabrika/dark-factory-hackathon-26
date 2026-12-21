@@ -835,7 +835,7 @@ class Day3:
                 return state
             holder, dep_key, req = problem
             options = []
-            if dep_key not in locked and dep_key in running:
+            if dep_key not in locked and dep_key not in state and dep_key in running:
                 eco_d = dep_key.split("/", 1)[0]
                 cur_d = _order(eco_d, running[dep_key])
                 cands = [v for v in self.targets.get(dep_key, ())
@@ -844,7 +844,7 @@ class Day3:
                 for v in reversed(cands[-version_cap:]):
                     if state.get(dep_key) != v:
                         options.append((dep_key, v))
-            if holder not in locked and holder in running:
+            if holder not in locked and holder not in state and holder in running:
                 eco_h = holder.split("/", 1)[0]
                 cur_h = _order(eco_h, running[holder])
                 cands = [v for v in self.targets.get(holder, ())
