@@ -308,28 +308,34 @@ def build_plan_info(svc, plan_upgrades, context):
 
 def requirement_problem_dep(svc, dep_id, dep_upgrades, extra, context):
     """First requirement of/on an upgraded package that fails after applying upgrades."""
-    running = dict(svc.deployments[dep_id]["packages"])
-    moved = set()
+    base = svc.deployments[dep_id]["packages"]
+    moved = {}
     for upgrade in dep_upgrades:
-        key = (upgrade["ecosystem"], upgrade["package"])
-        running[key] = upgrade["version"]
-        moved.add(key)
+        moved[(upgrade["ecosystem"], upgrade["package"])] = upgrade["version"]
     for upgrade in extra:
-        key = (upgrade["ecosystem"], upgrade["package"])
-        running[key] = upgrade["version"]
-        moved.add(key)
-    for key in sorted(running):
-        version_text = running[key]
+        moved[(upgrade["ecosystem"], upgrade["package"])] = upgrade["version"]
+    if not moved:
+        return None
+    reverse = svc._reverse_requires(dep_id)
+    for key in sorted(moved):
+        version_text = moved[key]
         for target_name, parsed_range in svc._release_requires(
                 key[0], key[1], version_text):
             target_key = (key[0], target_name)
-            if key in moved or target_key in moved:
-                target_version = running.get(target_key)
-                if target_version is None:
-                    return (key, target_key, parsed_range)
-                order_value = context.order(key[0], target_version)
-                if order_value is None or not in_range(order_value, parsed_range):
-                    return (key, target_key, parsed_range)
+            target_version = moved.get(target_key, base.get(target_key))
+            if target_version is None:
+                return (key, target_key, parsed_range)
+            order_value = context.order(key[0], target_version)
+            if order_value is None or not in_range(order_value, parsed_range):
+                return (key, target_key, parsed_range)
+        order_value = context.order(key[0], version_text)
+        if order_value is None:
+            return (key, key, (None, None))
+        for source_key, parsed_range in reverse.get(key, ()):
+            if source_key in moved:
+                continue
+            if not in_range(order_value, parsed_range):
+                return (source_key, key, parsed_range)
     return None
 
 
