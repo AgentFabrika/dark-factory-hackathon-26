@@ -28,31 +28,30 @@ function cargoPanel(i){
   parcel={e:p.e,from:p.from,to:p.to,name:p.name,job:p.job};
   paintParcel();moveTraffic();keep();
 }
+function taskTitle(title){
+  return `<h3><button id="taskToggle" aria-controls="taskInfo" aria-expanded="false" title="Details">${title}</button></h3>`;
+}
 function taskNav(e,to,job){
   // A pinned request can still be open when its answer arrives.
-  const next=job?.end.i===idx&&packetNext(job.end,replyTarget(job,cycle()));
-  return `<div class="taskNav">
-    <button id="taskToggle" aria-controls="taskInfo" aria-expanded="false">Details</button>
-    ${next||packetNext(e,to,job)}
-  </div>`;
+  const answer=job?.end.i===idx&&job.end;
+  const target=answer&&replyTarget(job,cycle());
+  const next=answer&&packetNext(answer,target);
+  const prev=next?packetPrevious(answer,target):packetPrevious(e,to);
+  return `<nav class="taskNav" aria-label="Related packets">${prev}${next||packetNext(e,to,job)}</nav>`;
 }
 function receiptPreview(e,to){
-  const input=cycle().jobs.find(j=>j.end===e);
-  return `<h3>${e.k} · ${e.h||'Stage '+e.s}</h3>
-    ${taskNav(e,to)}
+  return `${taskTitle(e.k+' · '+(e.h||'Stage '+e.s))}
     <div id="taskInfo" hidden>
       <p>${receiptText(e)}</p>
       ${taskArchive(e)}
-      <div class="row"><button data-go="${e.i}">${e.k} · ${e.t} UTC</button>
-        ${input?packetLink(input.start,input.r,'← Input · '+input.start.k,false):''}</div>
-    </div>`;
+      <div class="row"><button data-go="${e.i}">${e.k} · ${e.t} UTC</button></div>
+    </div>
+    ${taskNav(e,to)}`;
 }
 function taskPreview(j,a){
   const e=j.start,reply=j.end,gap=reply.time-e.time;
   const interval=(e.bound?'≥ ':'')+(gap<120?gap+' s':duration(gap));
-  return `<h3>${a.title}${a.observed?' · '+reply.k:''}</h3>
-    <div class="workmeter" aria-hidden="true"><i data-bar="${reply.i}"></i></div>
-    ${taskNav(e,j.r,j)}
+  return `${taskTitle(a.title+(a.observed?' · '+reply.k:''))}
     <div id="taskInfo" hidden>
       <p>${a.brief}</p>
       ${taskArchive(e,j)}
@@ -62,7 +61,9 @@ function taskPreview(j,a){
       <div class="row">${packetLink(e,j.r,(e.k==='BUILD'?'Sent':e.k)+' · '+(e.bound?'≤ ':'')+e.t,false)}<code>${interval} gap</code></div>
       <div class="row">Reply time<code>${reply.t} UTC</code></div>
       ${a.observed?`<p>${receiptText(a.observed)}</p>`:''}
-    </div>`;
+    </div>
+    <div class="workmeter" aria-hidden="true"><i data-bar="${reply.i}"></i></div>
+    ${taskNav(e,j.r,j)}`;
 }
 
 // The rail owns the motion. Read the projected box only while a task is open.
@@ -111,7 +112,7 @@ function paintParcel(){
   const {e,to,from,job}=parcel;
   const heading=job&&e.r===to?roles[to].name:roles[from].name+' → '+roles[to].name;
   const html=`<div class="taskRoute">
-    <button data-seat="${to}" aria-label="Inspect ${roles[to].name}">${heading}</button>
+    <button data-seat="${to}" aria-label="Inspect ${roles[to].name}">${heading}${job&&e.h?' · '+e.h:''}</button>
     <button id="closeParcel" aria-label="Close preview">×</button></div>`+
     (job?taskPreview(job,operation(job)):receiptPreview(e,to));
   const pin='packet-'+e.i+'-'+to,changed=box.dataset.pin!==pin||!box.source;
@@ -185,10 +186,13 @@ function bindHover(){
   window.addEventListener('keydown',clear);
   // The document's data-go handler moves the clock and saves history first.
   window.addEventListener('click',ev=>{
-    const key=ev.target.closest('[data-packet]')?.dataset.packet;
+    const button=ev.target.closest('[data-packet]'),key=button?.dataset.packet;
     if(!key)return;
     readParcel(key);
     paintParcel();moveTraffic();keep();
-    if(!ev.detail)($('packagePreview').querySelector('.taskNav [data-packet]')||$('taskToggle'))?.focus();
+    if(!ev.detail){
+      const direction=button.classList.contains('solid')?'.solid':'.link';
+      ($('packagePreview').querySelector('.taskNav '+direction)||$('taskToggle'))?.focus();
+    }
   });
 }

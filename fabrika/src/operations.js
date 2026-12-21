@@ -141,18 +141,40 @@ function taskArchive(e,job){
 // Follow a job's recorded output, even when another revision arrived first.
 // Delivery to the Conductor shows both checks. A repair returns to the
 // reviewer whose verdict triggered it.
+function repairCause(c){
+  if(!c.fix)return;
+  const failed=c.versions.find(v=>v.e.h===c.fix.h)?.test;
+  if(failed?.k==='FAIL'&&failed.i<c.fix.i)return failed;
+}
 function replyTarget(job,c){
   const e=job.end;
   if(e.k==='HANDOFF')return 1;
-  if(e.k==='BUILD'&&job.start===c.fix){
-    const failed=c.versions.find(v=>v.e.h===c.fix.h)?.test;
-    if(failed?.k==='FAIL'&&failed.i<c.fix.i)return failed.r;
-  }
+  if(e.k==='BUILD'&&job.start===c.fix)return repairCause(c)?.r??0;
   return 0;
 }
 function packetLink(e,to,label,forward=true){
-  const route=roles[e.r].name+' → '+roles[to].name;
+  const route=e.r===to?roles[to].name:roles[e.r].name+' → '+roles[to].name;
   return `<button class="${forward?'solid':'link'}" data-go="${e.i}" data-packet="${e.i}.${to}" title="${route} · ${e.t} UTC">${label}${forward?' →':''}</button>`;
+}
+function nudgedJob(c,e,to){
+  return c.jobs.find(j=>j.r===to&&j.start.i<e.i&&j.end.i>e.i&&
+    (j.start.k!=='BUILD'||j.start.h===e.h));
+}
+// The source belongs to the packet. It must also work on a fresh deep link.
+function packetPrevious(e,to){
+  const c=cycle();
+  const back=(entry,r)=>packetLink(entry,r,'← '+(entry.k==='OPEN'?'ASSIGN':entry.k),false);
+  const input=e.k==='NUDGED'?nudgedJob(c,e,to):c.jobs.find(j=>j.end===e);
+  if(input)return back(input.start,input.r);
+  if(e===c.fix){
+    const failed=repairCause(c);
+    if(failed)return back(failed,0);
+  }
+  const version=c.versions.find(v=>v.e.h===e.h);
+  if(e.k==='BUILD'&&version?.e.i<e.i)return back(version.e,to);
+  if(e.k==='CLOSE'&&version?.test.k==='PASS'&&version.test.i<e.i&&version.check.i<e.i)
+    return back(version.test,0);
+  return '';
 }
 function packetNext(e,to,job){
   const c=cycle(),version=c.versions.find(v=>v.e.h===e.h);
@@ -163,7 +185,7 @@ function packetNext(e,to,job){
     const time=known(end)?end.t:`<span data-remaining="${end.i}"></span>`;
     return packetLink(end,replyTarget(job,c),label+' · '+time);
   }
-  if(e.k==='FAIL'&&c.fix&&c.fix.h===e.h&&c.fix.i>e.i)return packetLink(c.fix,1,'FIX');
+  if(e.k==='FAIL'&&e===repairCause(c))return packetLink(c.fix,1,'FIX');
   if(e.k==='BUILD'&&version){
     // A repeated post may have only one review left. Never send it back
     // to a check that was already finished when the update went out.
@@ -173,8 +195,7 @@ function packetNext(e,to,job){
   if(e.k==='ACCEPT'&&version?.test.i>e.i)return packetLink(version.test,0,'Evaluator');
   if(e.k==='PASS'&&c.close.h===e.h&&version?.check.i<e.i&&c.close.i>e.i)
     return packetLink(c.close,e.r,'CLOSE');
-  const follow=c.jobs.find(j=>j.start===e||
-    (e.k==='NUDGED'&&j.r===to&&j.start.i<e.i&&j.end.i>e.i&&(j.start.k!=='BUILD'||j.start.h===e.h)));
+  const follow=e.k==='NUDGED'?nudgedJob(c,e,to):c.jobs.find(j=>j.start===e);
   if(follow)return packetLink(follow.end,replyTarget(follow,c),follow.start.k==='BUILD'?verdict(follow.end):follow.end.k);
   if(e.k==='HANDOFF'&&e.h){
     // Stage 4 starts the integration from FIX. The Builder names the
@@ -218,8 +239,7 @@ function taskInputs(j,a){
     return `<div class="row"><code>${a.revision}</code>${related(other)}</div>
       <div>Check this revision once.</div>`;
   }
-  const cause=a.kind==='repair'?c.events.find(e=>e.k==='FAIL'&&e.h===a.revision):null;
-  return `<div class="row">${link(j.start,a.input+' '+a.basis)}${cause?link(cause,'FAIL'):''}</div>`;
+  return `<div class="row">${link(j.start,a.input+' '+a.basis)}</div>`;
 }
 function taskWindow(j,a){
   if(!a.due)return '';
