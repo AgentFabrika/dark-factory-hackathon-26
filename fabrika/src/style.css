@@ -219,3 +219,190 @@ body.embedded #factory{max-height:100%}
  .pairGrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.pairGrid .row{margin:0;padding:0}.pairGrid section{padding:0 6px}
  #pair .cap{padding:6px;gap:4px}#pairStamp{font-size:11px}body.embedded #stageinfo{display:none}body.embedded .shipping{padding:1px}}
 @media(max-width:410px){header #brand{gap:4px}#brand b{font-size:23px}#brand svg{width:22px}header .tools{gap:2px}#progress,#versions{padding:5px 4px}#progress:before{display:none}#sources{font-size:11px}}
+
+/* Brutalist Industrial · letterpress, slab dividers and high-visibility freight. */
+:root {
+ --accent:#fe4c06; --ink:#191919; --paper:#f5f2e9;
+ --green:var(--accent); --coral:var(--accent);
+ --sub:color-mix(in srgb,var(--ink) 78%,var(--paper));
+ --rim:color-mix(in srgb,var(--ink) 32%,var(--paper));
+ --fog:color-mix(in srgb,var(--ink) 7%,var(--paper));
+ --bi-on:var(--ink);
+ --bi-pad:clamp(16px,1.75vw,48px);
+ --bi-stripe:repeating-linear-gradient(-58deg,var(--ink) 0 4px,transparent 4px 8px);
+}
+#app { padding-inline:0;grid-template-rows:clamp(56px,7.3vh,75px) auto minmax(0,1fr) auto }
+header { padding-inline:var(--bi-pad);border-bottom:0;background:var(--ink);color:var(--paper);gap:6px }
+#brand { gap:7px }
+#brand svg { color:var(--accent);width:36px }
+#brand b { font:normal clamp(34px,3vw,48px)/.91 var(--head);letter-spacing:-.03em;text-transform:uppercase }
+#brand span { margin-left:9px;padding-left:14px;font-size:11px }
+#modes { align-self:stretch;align-items:stretch;gap:0 }
+#modes button { text-transform:uppercase;letter-spacing:.025em;font:19px/1 var(--head);padding:8px 14px }
+#modes button:hover,header .tools button:hover { background:var(--paper);color:var(--ink) }
+#modes button.on { background:var(--accent);color:var(--bi-on);border:none }
+header .tools { gap:5px }
+header .tools button,#progress { font:12px/1.25 var(--mono);letter-spacing:0;padding:8px }
+#progress { border-color:var(--paper) }
+#progress:before { width:8px;height:8px;border-radius:0 }
+#review { border-top:1px solid var(--paper);padding-inline:var(--bi-pad) }
+#stagebar { align-items:stretch;border-bottom:3px solid var(--ink) }
+#stagebar button { padding:clamp(11px,1.4vh,20px) 1.2vw; gap:.8vw; color:var(--ink) }
+#stagebar button+button { border-left:2px solid var(--ink) }
+#stagebar button code { font:11px var(--mono);letter-spacing:0 }
+#stagebar button span { font:normal clamp(18px,1.55vw,31px)/1 var(--head);text-transform:uppercase;letter-spacing:-.01em }
+#stagebar button small { font-size:10px;letter-spacing:0 }
+#stagebar button.on { background:var(--accent);color:var(--bi-on) }
+#stagebar button.on::after { display:none }
+#stagebar .on code,#stagebar .on small { color:inherit }
+#main { grid-template-columns:minmax(0,1fr) clamp(322px,29vw,590px) }
+#art[data-mode=floor] { padding:clamp(12px,2.2vh,24px) var(--bi-pad) 12px }
+#diagram { margin-left:var(--bi-pad) }
+#diagram h1,#detail h2,#dialogbody h3 { text-transform:uppercase;letter-spacing:-.025em }
+#stageinfo { color:var(--ink);font:11px/1.4 var(--mono);letter-spacing:.02em;margin-bottom:6px }
+#stageinfo::before { content:"";display:inline-block;vertical-align:-1px;width:39px;height:10px;margin-right:8px;background:var(--bi-stripe) }
+#scene { font:normal clamp(36px,3.85vw,78px)/.96 var(--head);letter-spacing:-.032em;text-transform:uppercase;text-wrap:balance }
+.floor-actions { gap:0 }
+.floor-actions button { border:1px solid var(--ink);font:16px/1 var(--head);text-transform:uppercase;white-space:nowrap;padding:9px 10px }
+.floor-actions button:hover,#spread[aria-pressed=true] { background:var(--ink);color:var(--paper) }
+@media(min-width:1101px) { .floor-actions button+button { border-left:0 } }
+.drawing { margin-block:6px }
+#factory .wire { stroke-width:2 }
+#factory .caption rect:first-child { stroke:var(--ink);stroke-width:1.75px;fill:var(--paper);opacity:1 }
+#factory .caption rect:nth-child(2) { fill:var(--ink) }
+#factory .caption text:nth-child(3) { fill:var(--paper) }
+#factory .caption text:nth-child(4) { fill:var(--ink);text-transform:uppercase;font:26px var(--head);letter-spacing:-.015em }
+#factory .caption text:nth-child(5) { fill:var(--ink);font:15px var(--mono) }
+#factory .working .caption rect:nth-child(2) { fill:var(--accent) }
+#factory .working .caption text:nth-child(3) { fill:var(--bi-on) }
+#factory :is(.selected,:focus-visible,:hover).machine .caption rect:first-child { fill:var(--ink);stroke:var(--ink) }
+#factory :is(.selected,:focus-visible,:hover).machine .caption text { fill:var(--paper) }
+#factory :is(.selected,:focus-visible,:hover).machine .caption rect:nth-child(2) { fill:var(--accent) }
+#factory :is(.selected,:focus-visible,:hover).machine .caption text:nth-child(3) { fill:var(--bi-on) }
+#factory .caption .waitbase { fill:var(--rim) }
+#factory .caption rect[id^=fill] { height:5px }
+#factory .runningbelt { stroke:var(--accent);stroke-width:5;stroke-dasharray:12 8 }
+#factory .cargo { color:var(--accent)!important }
+#factory .parcel-label rect { rx:0;fill:var(--accent);stroke:var(--ink);stroke-width:1.25 }
+#factory .parcel-label text { fill:var(--bi-on);font:14px var(--head);letter-spacing:.08em }
+#factory .cargo:hover .parcel-label rect { fill:var(--ink) }
+#factory .cargo:hover .parcel-label text { fill:var(--paper) }
+.shipping { border-top:2px solid var(--ink);padding-top:8px }
+.shipping button { font:14px/1.3 Bold,sans-serif;color:var(--ink);gap:9px }
+.shipping button:hover { text-decoration:underline }
+.packet .tag,.response code,.verdict { font:12px/1.2 var(--mono);text-transform:uppercase;color:var(--paper);background:var(--ink);padding:5px 9px;border:none }
+.response code,.verdict { background:var(--accent);color:var(--bi-on) }
+#detail { padding:clamp(12px,2.2vh,24px) calc(var(--bi-pad) - 6px) 24px var(--bi-pad);border-left:3px solid var(--ink) }
+#detail .dochead small { font-size:11px;color:var(--ink) }
+#detail h2 { font:normal clamp(32px,3.2vw,58px)/.96 var(--head);margin:10px 0 12px }
+#detail .storycopy,#detail .lead { font:clamp(15px,1.12vw,21px)/1.42 Sans,sans-serif }
+#detail .version { font:17px/1.2 var(--head);letter-spacing:.015em;text-transform:uppercase }
+#detail .version code { font:12px var(--mono);text-transform:none }
+#detail .version:hover,.solid:hover,.hollow:hover,#events:hover { background:var(--accent);color:var(--bi-on);border-color:var(--ink) }
+#detail .reply,.line,.trace-row,.reading,.jump { border-color:var(--ink) }
+#detail .reply .agent,.complete { font:19px/1 var(--head);text-transform:uppercase;letter-spacing:.015em }
+.workmeter,.meter { background:var(--fog);height:7px }
+#detail .paperdoc,.entry { background:var(--fog);border:0;border-left:5px solid var(--ink) }
+.link,.reply .skip,.reply .skip:hover,#modalpin,.tag:not(.packet .tag),.ok,.red,.accent { color:var(--ink) }
+.link,.reply .skip,#modalpin { text-decoration:underline var(--accent) 2px;text-underline-offset:3px }
+.link:hover,.reply .skip:hover,#modalpin:hover { text-decoration-color:var(--ink) }
+.popup,dialog { border:2px solid var(--ink);box-shadow:6px 6px var(--ink) }
+.cap { border-bottom:2px solid var(--ink) }
+footer { border-top:3px solid var(--ink);padding:9px var(--bi-pad) 10px }
+#controls { gap:0;border:1px solid var(--ink) }
+#controls button { height:34px;padding:7px 10px }
+#controls button+button { border-left:1px solid var(--ink) }
+#controls #play { background:var(--accent);color:var(--bi-on);width:42px }
+#controls button:hover,#controls #play:hover { background:var(--ink);color:var(--paper) }
+#stamp { font:normal 25px/1 var(--head);letter-spacing:0 }
+#trail { color:var(--ink) }
+#events { background:var(--ink);color:var(--paper);border-color:var(--ink);font:17px/1 var(--head);text-transform:uppercase;padding:9px 16px }
+#laneNames button { color:var(--ink);text-transform:uppercase }
+#laneNames .active,#laneNames button:hover { background:var(--ink);color:var(--paper) }
+#bars>span { background:var(--paper);border-color:var(--ink) }
+#bars>span:nth-of-type(even) { background:var(--fog) }
+#bars:before { background:repeating-linear-gradient(180deg,transparent 0 11px,var(--rim) 11px 12px) }
+#bars .cursor { width:3px }
+#bars .cursor:before { left:-5px;border-width:7px }
+@media(min-width:801px) and (max-width:1220px) {
+ #brand span { display:none }
+ #modes button { font-size:16px;padding-inline:8px }
+ header .tools { gap:2px }
+ header .tools button,#progress { font-size:11px;padding:6px 5px }
+ #scene { font-size:34px }
+ #stageinfo { font-size:10px }
+ .floor-actions button { font-size:15px;padding:6px }
+ .shipping button { font-size:12px;gap:6px }
+}
+@media(max-width:1100px) {
+ #stagebar button { padding:10px 8px;gap:6px }
+ #stagebar button span { font-size:17px }
+ #stagebar button code { font-size:10px }
+ #stageinfo::before { width:24px }
+ .floor-actions button { border:0;padding:4px 1px;font-size:15px }
+ #scene { font-size:32px }
+}
+@media(max-height:740px) and (min-width:801px) {
+ #stagebar button { padding-block:9px }
+ #art[data-mode=floor],#detail { padding-block:12px }
+ footer { padding-block:5px }
+ .drawing { margin-block:4px }
+ #scene { font-size:clamp(32px,3.2vw,46px) }
+}
+@media(max-width:800px) {
+ :root { --bi-pad:13px }
+ header { gap:6px;padding-block:9px 0 }
+ #brand { gap:5px }
+ #brand b { font-size:27px }
+ #brand svg { width:24px }
+ #modes { margin-inline:calc(-1*var(--bi-pad));width:calc(100% + 2*var(--bi-pad)) }
+ #modes button { font-size:16px;flex:1;padding:9px 4px }
+ header .tools { flex-wrap:wrap;gap:2px;justify-content:flex-end }
+ header .tools button,#progress { font:11px/1.2 Sans,sans-serif;padding:6px 4px }
+ #progress:before { width:5px;height:5px;margin-right:4px }
+ #stagebar button { padding:8px 6px;line-height:1.1 }
+ #stagebar button+button { border-left-width:1px }
+ #stagebar button span { font-size:15px }
+ #stagebar button code { font-size:9px }
+ #art[data-mode=floor] { padding-block:11px }
+ #diagram { margin-right:var(--bi-pad) }
+ #stageinfo { font-size:9px }
+ #scene { font-size:30px }
+ .floor-actions button { font-size:14px;padding:5px }
+ #detail { border-left:0;border-top:3px solid var(--ink);padding:14px var(--bi-pad) 24px }
+ .shipping button { font-size:12px;gap:3px }
+ .packet .tag,.response code { font-size:10px;padding:4px 6px }
+ footer { padding-block:4px }
+ #controls button { padding:4px;height:30px }
+ #controls #play { width:30px;height:30px }
+ #events { font-size:14px;padding:8px }
+ #stamp { font-size:18px }
+ #laneNames button { font-size:8px }
+}
+@media(max-width:580px) {
+ #scene { font-size:27px }
+ #stageinfo { font-size:8px }
+ #stageinfo::before { display:none }
+ .floor-actions button { font-size:13px;padding:4px 0 }
+ #factory .caption text:nth-child(4){font-size:29px}
+ #factory .caption text:nth-child(5){font-size:19px}
+ .shipping button { font-size:11px }
+ #stamp { font-size:16px }
+ #events { padding:8px 5px }
+}
+/* Version controls set the selected accent on the root element. */
+:root:is([style*="1b50c2" i],[style*="1573da" i]) {--bi-on:var(--paper)}
+#versions { border-color:transparent;max-width:none;white-space:nowrap }
+#versions[aria-expanded=true] { background:var(--paper);color:var(--ink) }
+#laneNames button.active { color:var(--paper);box-shadow:inset -4px 0 var(--accent) }
+#review #place[aria-pressed=true] { color:var(--bi-on) }
+.packet .tag { width:fit-content }
+@media(min-width:1261px) and (max-width:1400px){
+ #stagebar button { padding-inline:.8vw;gap:.55vw }
+ #stagebar button span {font-size:19px}
+}
+@media(max-width:920px){#versions {font:12px/1.25 Sans,sans-serif;max-width:8em;white-space:normal}}
+@media(max-width:400px){
+ #brand b {font-size:23px}
+ header .tools {margin-left:auto}
+}
