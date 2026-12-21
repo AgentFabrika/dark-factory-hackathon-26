@@ -1,13 +1,25 @@
 // A private board is selected solely by its URL fragment. Never include it in a note.
 if(hosted){
   let placing=false,notes=[],draft=null,loading=false,showingNotes=false;
-  let pinnedFrame=0,request=0,saving=false;
+  let pinnedFrame=0,request=0,saving=false,received=false;
+  function noteScene(n){
+    const q=new URLSearchParams(n.view);q.delete('src');return q.toString();
+  }
+  function noteSource(n){
+    const source=new URLSearchParams(n.view).get('src');
+    if(source&&/^(ata|irem|lab-[a-z0-9-]{1,28})$/.test(source))return viewName(source);
+    const views=Object.keys(releases).filter(k=>releases[k].some(r=>r.build===n.v));
+    return views.length===1?viewName(views[0]):'Build '+n.v;
+  }
   const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
   const view=()=>state()+(panel?'&p='+panel:'');
   const keyOf=hash=>new URLSearchParams(hash.slice(1)).get('review')||'';
   const storageKey='fabrika:draft';
-  const targetFor=n=>all('[data-pin]').find(el=>el.dataset.pin===n.target&&el.getClientRects().length&&(!$("modal").open||$("modal").contains(el)));
+  const targetFor=n=>all('[data-pin]').find(el=>(el.dataset.pin===n.target||n.target==='parcel'&&el.id==='packagePreview')&&el.getClientRects().length&&(!$("modal").open||$("modal").contains(el)));
   function sceneLabel(target){
+    if(target.id==='packagePreview'&&parcel)return roles[parcel.from].name+' → '+roles[parcel.to].name+' · '+parcel.name;
+    if(target.matches('.cargo'))return target.getAttribute('aria-label');
+    if(target.id==='cargoHint')return target.querySelector('small')?.textContent||'Preview';
     const el=target.closest('[data-seat]'),e=log[idx];
     return el?roles[+el.dataset.seat].name:panel?$('cap').textContent:
       target.matches('.reading')?'Peak request · '+target.querySelector('.big').textContent:
@@ -25,7 +37,7 @@ if(hosted){
     schedule();
   }
   function switchBoard(k){
-    request++;loading=false;notes=[];draft=null;
+    request++;loading=false;received=false;notes=[];draft=null;
     board=/^[a-f0-9]{48}$/.test(k)?k:'';
     $('review').hidden=!board;
     $('notes').textContent='Notes (0)';setPlace(false);
@@ -47,7 +59,7 @@ if(hosted){
     if(!board||placing||run||showingNotes)return;
     const v=view();
     const draw=(n,i)=>{
-      if(n.view!==v)return;
+      if(noteScene(n)!==v)return;
       const el=targetFor(n);if(!el)return;
       const rect=el.getBoundingClientRect();
       const x=rect.left+n.x*rect.width,y=rect.top+n.y*rect.height;
@@ -66,7 +78,7 @@ if(hosted){
   function edit(){
     $('target').textContent=draft.label;$('message').value=draft.note;
     $('author').value=draft.by;$('error').textContent='';
-    $('context').textContent='Stage '+log[idx].s+' · '+stamp(clock)+' UTC';
+    $('context').textContent=viewName(viewKey)+' · Stage '+log[idx].s+' · '+stamp(clock)+' UTC · '+draft.target;
     if(!$('write').open)$('write').showModal();
     $('message').focus();
   }
@@ -76,7 +88,9 @@ if(hosted){
     const el=ev.target.closest('[data-pin]')||ev.target.closest('#modal,main')||document.body;
     const rect=el.getBoundingClientRect();
     let by='';try{by=localStorage.getItem('fabrika:by')||''}catch{}
-    draft={id:random(12),by,note:'',v:VER,view:view(),label:sceneLabel(el).trim().slice(0,110),
+    // Same player build can back several independent branches.
+    const scene=view().replaceAll('%2C',','),source=scene+'&src='+viewKey;
+    draft={id:random(12),by,note:'',v:VER,view:source.length<=100?source:scene,label:sceneLabel(el).trim().slice(0,110),
       target:el.dataset.pin,x:clamp((ev.clientX-rect.left)/rect.width,0,1),y:clamp((ev.clientY-rect.top)/rect.height,0,1)};
     setPlace(false);edit();
   }
@@ -101,7 +115,8 @@ if(hosted){
       if(!res.ok)throw Error(res.status===429?'Too many notes. Try again later.':res.status===413?'Please shorten this note.':'Could not save. Try again.');
       if(board!==k)return;
       try{localStorage.setItem('fabrika:by',draft.by)}catch{}
-      clearDraft();toast('Note saved');await sync(true);
+      const subject=draft.label;
+      clearDraft();toast('Note saved · '+viewName(viewKey)+' / '+subject);await sync(true);
     }catch(e){$('error').textContent=e.message}
     finally{saving=false;$('send').disabled=false;$('discard').disabled=false}
   }
@@ -114,7 +129,13 @@ if(hosted){
       const fresh=await response.json();
       if(n!==request)return;
       $('notes').textContent='Notes ('+fresh.length+')';
+      const notify=received&&!force&&fresh.length>notes.length;
+      received=true;
       if(notes.length===fresh.length)return;
+      if(notify){
+        const note=fresh.at(-1);
+        toast('New note · '+noteSource(note)+' / '+note.label);
+      }
       notes=fresh;schedule();
       if(showingNotes)list();
     }catch{if(n===request)$('notes').textContent='Notes · offline'}
@@ -140,10 +161,13 @@ if(hosted){
       const el=document.createElement('button');el.className='note';
       const data=new URLSearchParams(n.view),e=log[+data.get('e')];
       const seatName=roles[+data.get('r')]?.name;
-      const parts=[n.by||'Guest',n.label];
-      const caption=['#'+(i+1),e?'S'+e.s:'',data.has('r')?seatName:actor(e||log[0]),stamp(+data.get('t')||first)+' UTC',n.v===VER?'':'build '+n.v];
+      const parts=[n.label,n.by||'Guest'];
+      const caption=['#'+(i+1),noteSource(n),n.target,e?'S'+e.s:'',stamp(+data.get('t')||first)+' UTC',n.v===VER?'':'build '+n.v];
       for(const [tag,value] of [['small',caption.filter(Boolean).join(' · ')],['b',parts.join(' / ')],['span',n.note]]){
         const child=document.createElement(tag);child.textContent=value;el.append(child);
+      }
+      if(data.has('r')&&seatName&&!n.label.includes(seatName)){
+        const panel=document.createElement('small');panel.textContent='Inspector open · '+seatName;el.append(panel);
       }
       el.onclick=()=>jump(n);container.append(el);
     });
@@ -170,8 +194,8 @@ hooks.start=()=>{
     $('notes').onclick=()=>showNotes();
     $('share').onclick=async()=>{
       keep();
-      try{await navigator.clipboard.writeText(location.href);toast('Review link copied · anyone with the link can add notes')}
-      catch{modal('Copy this private link','<input readonly id="copyurl" aria-label="Review link">');$('copyurl').value=location.href;$('copyurl').select()}
+      try{await navigator.clipboard.writeText(inDesk?parent.location.href:location.href);toast('Review link copied · anyone with the link can add notes')}
+      catch{modal('Copy this private link','<input readonly id="copyurl" aria-label="Review link">');$('copyurl').value=inDesk?parent.location.href:location.href;$('copyurl').select()}
     };
     $('send').onclick=submit;$('discard').onclick=clearDraft;
     $('write').oncancel=ev=>{ev.preventDefault();if(!saving)clearDraft()};
@@ -195,7 +219,7 @@ hooks.start=()=>{
       const d=JSON.parse(sessionStorage.getItem(storageKey));
       if(d&&d.board===board&&d.draft){
         draft=d.draft;
-        if(draft.view!==view())jump(draft);
+        if(noteScene(draft)!==view())jump(draft);
         reveal(draft);edit();
       }
     }catch{}
