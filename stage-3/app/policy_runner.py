@@ -1,12 +1,13 @@
-"""Policy snapshot, stage-2 starting policy, optimized-plan validation and invocation."""
+"""Policy snapshot, stage-3 starting policy, optimized-plan validation and invocation."""
 
+import heapq
 import importlib.util
 import os
 import sys
 import threading
 import time
 
-from .versions import ECOSYSTEM_SET, in_ranges, version_order
+from .versions import ECOSYSTEM_SET, in_range, in_ranges, version_order
 
 POLICY_WAIT_SECONDS = 0.5
 POLICY_BUDGET_MS = 400
@@ -28,9 +29,13 @@ def _advisory_view(advisory):
     }
 
 
-class PlanContext:
-    """Per-request caches for ecosystem orders and the oldest closing release."""
+def _requires_copy(requires):
+    return [{"package": r["package"],
+             "range": {"introduced": r["range"]["introduced"],
+                       "fixed": r["range"]["fixed"]}} for r in requires]
 
+
+class PlanContext:
     def __init__(self, svc, day):
         self.svc = svc
         self.day = day
@@ -164,7 +169,7 @@ def _exposure_summary(svc, day):
 
 
 def build_snapshot(svc, day, slots):
-    """Fresh JSON-serialisable snapshot handed to the stage-2 policy module."""
+    """Fresh JSON-serialisable snapshot handed to the stage-3 policy module."""
     frozen = svc.frozen_set(day)
     deployments = []
     for dep_id in sorted(svc.deployments):
@@ -191,6 +196,7 @@ def build_snapshot(svc, day, slots):
             "day": entry["day"],
             "yanked": entry["yanked_day"] is not None,
             "yanked_day": entry["yanked_day"],
+            "requires": _requires_copy(entry["requires"]),
         })
     releases_by_package = {}
     for key in sorted(svc.releases_sorted, key=lambda k: (k[0], k[1])):
@@ -198,7 +204,8 @@ def build_snapshot(svc, day, slots):
         for _order, entry in svc.releases_sorted[key]:
             rows.append({"version": entry["version"], "day": entry["day"],
                          "yanked": entry["yanked_day"] is not None,
-                         "yanked_day": entry["yanked_day"]})
+                         "yanked_day": entry["yanked_day"],
+                         "requires": _requires_copy(entry["requires"])})
         releases_by_package[f"{key[0]}/{key[1]}"] = rows
     yanked_releases = []
     for entry in svc.releases:
@@ -217,6 +224,7 @@ def build_snapshot(svc, day, slots):
             "ecosystem": exp["ecosystem"],
             "package": exp["package"],
             "version": exp["version"],
+            "via": list(exp.get("via", [])),
             "opened_day": exp["opened_day"],
             "fix_by": exp["fix_by"],
             "exploited": advisory["exploited_day"] is not None,
@@ -266,8 +274,258 @@ def _weight(svc, exp, day):
             * (5 if overdue else 1))
 
 
+# ---- stage-3 requirements, slots and rule 4 --------------------------------------------
+
+def build_plan_info(svc, plan_upgrades, context):
+    done = set()
+    by_dep = {}
+    groups = set()
+    plain = 0
+    for upgrade in plan_upgrades:
+        dep_id = upgrade["deployment_id"]
+        key = (upgrade["ecosystem"], upgrade["package"])
+        done.add((dep_id, key))
+        by_dep.setdefault(dep_id, []).append(upgrade)
+        if upgrade["ecosystem"] == "plain":
+            plain += 1
+        else:
+            groups.add((upgrade["ecosystem"], upgrade["package"],
+                        context.order(upgrade["ecosystem"], upgrade["version"])))
+    return {"done": done, "by_dep": by_dep, "groups": groups, "plain": plain,
+            "cost": plain + len(groups)}
+
+
+def requirement_problem_dep(svc, dep_id, dep_upgrades, extra, context):
+    """First requirement of/on an upgraded package that fails after applying upgrades."""
+    running = dict(svc.deployments[dep_id]["packages"])
+    moved = set()
+    for upgrade in dep_upgrades:
+        key = (upgrade["ecosystem"], upgrade["package"])
+        running[key] = upgrade["version"]
+        moved.add(key)
+    for upgrade in extra:
+        key = (upgrade["ecosystem"], upgrade["package"])
+        running[key] = upgrade["version"]
+        moved.add(key)
+    for key in sorted(running):
+        version_text = running[key]
+        for target_name, parsed_range in svc._release_requires(
+                key[0], key[1], version_text):
+            target_key = (key[0], target_name)
+            if key in moved or target_key in moved:
+                target_version = running.get(target_key)
+                if target_version is None:
+                    return (key, target_key, parsed_range)
+                order_value = context.order(key[0], target_version)
+                if order_value is None or not in_range(order_value, parsed_range):
+                    return (key, target_key, parsed_range)
+    return None
+
+
+def _newer_versions(svc, day, dep_id, plan_done, package_key, context):
+    if (dep_id, package_key) in plan_done:
+        return []
+    dep = svc.deployments[dep_id]
+    running_text = dep["packages"].get(package_key)
+    if running_text is None:
+        return []
+    running_order = context.order(package_key[0], running_text)
+    if running_order is None:
+        return []
+    out = []
+    for order_value, entry in svc.releases_sorted.get(package_key, ()):
+        if order_value <= running_order:
+            continue
+        if entry["yanked_day"] is not None:
+            continue
+        out.append(entry["version"])
+    return out
+
+
+def _closing_targets(svc, dep_id, exposure, context):
+    key = (exposure["ecosystem"], exposure["package"])
+    dep = svc.deployments[dep_id]
+    running_text = dep["packages"].get(key)
+    if running_text is None:
+        return []
+    running_order = context.order(key[0], running_text)
+    if running_order is None:
+        return []
+    ranges = svc.ranges_parsed[exposure["advisory_id"]]
+    out = []
+    for order_value, entry in svc.releases_sorted.get(key, ()):
+        if order_value <= running_order:
+            continue
+        if entry["yanked_day"] is not None:
+            continue
+        if in_ranges(order_value, ranges):
+            continue
+        out.append(entry["version"])
+    return out
+
+
+def find_closing_set(svc, plan_upgrades, slots, day, dep_id, exposure, context,
+                     minimal=False, plan_info=None):
+    """Return upgrades for `dep_id` that rule 3 allows to add to the plan together and
+    that close `exposure`; with minimal=True, one with the fewest upgrades."""
+    if plan_info is None:
+        plan_info = build_plan_info(svc, plan_upgrades, context)
+    key = (exposure["ecosystem"], exposure["package"])
+    if (dep_id, key) in plan_info["done"]:
+        return None
+    dep = svc.deployments[dep_id]
+    if dep_id in svc.frozen_set(day) or (day % 7) not in dep["windows"]:
+        return None
+    targets = _closing_targets(svc, dep_id, exposure, context)
+    if not targets:
+        return None
+    plan_dep_upgrades = plan_info["by_dep"].get(dep_id, [])
+    base_groups = plan_info["groups"]
+    base_cost = plan_info["cost"]
+    advisory_ranges = svc.ranges_parsed[exposure["advisory_id"]]
+    newer_cache = {}
+
+    def newer(package_key):
+        if package_key not in newer_cache:
+            newer_cache[package_key] = _newer_versions(
+                svc, day, dep_id, plan_info["done"], package_key, context)
+        return newer_cache[package_key]
+
+    def extras_of(chosen):
+        return [{"deployment_id": dep_id, "ecosystem": k[0], "package": k[1],
+                 "version": v} for k, v in chosen.items()]
+
+    def cost_ok(chosen):
+        extra_plain = 0
+        extra_groups = set()
+        for pkg_key, version_text in chosen.items():
+            if pkg_key[0] == "plain":
+                extra_plain += 1
+            else:
+                group = (pkg_key[0], pkg_key[1],
+                         context.order(pkg_key[0], version_text))
+                if group not in base_groups:
+                    extra_groups.add(group)
+        return base_cost + extra_plain + len(extra_groups) <= slots
+
+    def is_closed(chosen):
+        version_text = chosen.get(key)
+        if version_text is None:
+            return False
+        order_value = context.order(key[0], version_text)
+        return order_value is not None and not in_ranges(order_value, advisory_ranges)
+
+    def options_for(chosen, problem):
+        holder_key, required_key, parsed_range = problem
+        options = []
+        if required_key not in chosen:
+            for version_text in newer(required_key):
+                order_value = context.order(required_key[0], version_text)
+                if order_value is not None and in_range(order_value, parsed_range):
+                    options.append((required_key, version_text))
+        if holder_key not in chosen:
+            for version_text in newer(holder_key):
+                options.append((holder_key, version_text))
+        return options
+
+    if not minimal:
+        seen = set()
+
+        def visit_first(chosen):
+            state = frozenset(chosen.items())
+            if state in seen:
+                return None
+            seen.add(state)
+            if not cost_ok(chosen):
+                return None
+            extras = extras_of(chosen)
+            problem = requirement_problem_dep(svc, dep_id, plan_dep_upgrades, extras,
+                                              context)
+            if problem is None:
+                return extras if is_closed(chosen) else None
+            for pkg_key, version_text in options_for(chosen, problem):
+                found = visit_first({**chosen, pkg_key: version_text})
+                if found is not None:
+                    return found
+            return None
+
+        for target in targets:
+            found = visit_first({key: target})
+            if found is not None:
+                return found
+        return None
+
+    best = None
+    seen_min = set()
+
+    def visit_min(chosen):
+        nonlocal best
+        if best is not None and len(chosen) >= len(best):
+            return
+        state = frozenset(chosen.items())
+        if state in seen_min:
+            return
+        seen_min.add(state)
+        if not cost_ok(chosen):
+            return
+        extras = extras_of(chosen)
+        problem = requirement_problem_dep(svc, dep_id, plan_dep_upgrades, extras, context)
+        if problem is None:
+            if is_closed(chosen):
+                if best is None or len(chosen) < len(best):
+                    best = extras
+            return
+        for pkg_key, version_text in options_for(chosen, problem):
+            visit_min({**chosen, pkg_key: version_text})
+
+    for target in targets:
+        visit_min({key: target})
+    return best
+
+
+class _PlanState:
+    def __init__(self, svc, slots, context, plan_upgrades=None):
+        self.svc = svc
+        self.slots = slots
+        self.context = context
+        self.upgrades = []
+        self.done = set()
+        self.by_dep = {}
+        self.groups = set()
+        self.plain = 0
+        for upgrade in plan_upgrades or []:
+            self.add(upgrade)
+
+    def cost(self):
+        return self.plain + len(self.groups)
+
+    def can_add_cost(self, upgrade):
+        if upgrade["ecosystem"] == "plain":
+            return self.cost() + 1
+        group = (upgrade["ecosystem"], upgrade["package"],
+                 self.context.order(upgrade["ecosystem"], upgrade["version"]))
+        return self.cost() + (0 if group in self.groups else 1)
+
+    def add(self, upgrade):
+        self.upgrades.append(upgrade)
+        key = (upgrade["ecosystem"], upgrade["package"])
+        self.done.add((upgrade["deployment_id"], key))
+        self.by_dep.setdefault(upgrade["deployment_id"], []).append(upgrade)
+        if upgrade["ecosystem"] == "plain":
+            self.plain += 1
+        else:
+            self.groups.add((upgrade["ecosystem"], upgrade["package"],
+                             self.context.order(upgrade["ecosystem"],
+                                                upgrade["version"])))
+
+    def info(self):
+        return {"done": set(self.done), "by_dep": self.by_dep,
+                "groups": self.groups, "plain": self.plain,
+                "cost": self.plain + len(self.groups)}
+
+
 def compute_reference_plan(svc, day, slots, context=None):
-    """Stage-2 starting policy: stage-1 §14 with ecosystems, shared slots, freezes, yanks."""
+    """Stage-3 starting policy."""
     if slots <= 0:
         return []
     if context is None:
@@ -291,54 +549,128 @@ def compute_reference_plan(svc, day, slots, context=None):
         weight = _weight(svc, exp, day)
         candidates.append((-weight, dep_id, exp["advisory_id"], ecosystem, package))
     candidates.sort(key=lambda item: (item[0], item[1], item[2]))
-    planned_pairs = set()
-    planned_groups = set()
-    plain_count = 0
-    upgrades = []
+    state = _PlanState(svc, slots, context)
+
+    meta = []
+    candidates_by_dep = {}
+    group_candidates = {}
     for _neg_weight, dep_id, advisory_id, ecosystem, package in candidates:
-        pair = (dep_id, ecosystem, package)
-        if pair in planned_pairs:
-            continue
+        key = (ecosystem, package)
         dep = svc.deployments[dep_id]
-        package_key = (ecosystem, package)
-        running_text = dep["packages"].get(package_key)
+        running_text = dep["packages"].get(key)
         if running_text is None:
             continue
         running_order = context.order(ecosystem, running_text)
         if running_order is None:
             continue
         ranges = svc.ranges_parsed[advisory_id]
-        current_cost = plain_count + len(planned_groups)
-        chosen = None
-        for order_value, entry in svc.releases_sorted.get(package_key, ()):
+        closing = []
+        for order_value, entry in svc.releases_sorted.get(key, ()):
             if order_value <= running_order:
                 continue
             if entry["yanked_day"] is not None:
                 continue
             if in_ranges(order_value, ranges):
                 continue
-            if ecosystem == "plain":
-                added = 1
-            else:
-                added = 0 if (ecosystem, package, order_value) in planned_groups else 1
-            if current_cost + added <= slots:
-                chosen = (entry["version"], order_value)
-                break
-        if chosen is None:
+            closing.append((order_value, entry["version"]))
+        if not closing:
             continue
-        version_text, order_value = chosen
-        planned_pairs.add(pair)
-        if ecosystem == "plain":
-            plain_count += 1
-        else:
-            planned_groups.add((ecosystem, package, order_value))
-        upgrades.append({"deployment_id": dep_id, "ecosystem": ecosystem,
-                         "package": package, "version": version_text})
-    return upgrades
+        index = len(meta)
+        info = {"dep_id": dep_id, "advisory_id": advisory_id,
+                "ecosystem": ecosystem, "package": package, "key": key,
+                "pair": (dep_id, key), "closing": closing}
+        meta.append(info)
+        candidates_by_dep.setdefault(dep_id, []).append(index)
+        if ecosystem != "plain":
+            for order_value, _version_text in closing:
+                group_candidates.setdefault(
+                    (ecosystem, package, order_value), []).append(index)
+    total = len(meta)
+    dirty = [True] * total
+    heap = list(range(total))
+    heapq.heapify(heap)
+
+    def mark_dirty(indices):
+        for index in indices:
+            if index < total and not dirty[index]:
+                dirty[index] = True
+                heapq.heappush(heap, index)
+
+    def add_and_mark(upgrade):
+        ecosystem = upgrade["ecosystem"]
+        package = upgrade["package"]
+        version_text = upgrade["version"]
+        dep_id = upgrade["deployment_id"]
+        new_group = False
+        group = None
+        if ecosystem != "plain":
+            group = (ecosystem, package,
+                     context.order(ecosystem, version_text))
+            new_group = group not in state.groups
+        state.add(upgrade)
+        mark_dirty(candidates_by_dep.get(dep_id, ()))
+        if new_group:
+            mark_dirty(group_candidates.get(group, ()))
+
+    def try_candidate(info):
+        dep_id = info["dep_id"]
+        key = info["key"]
+        if (dep_id, key) in state.done:
+            return None
+        dep_upgrades = state.by_dep.get(dep_id, [])
+        for _order_value, version_text in info["closing"]:
+            upgrade = {"deployment_id": dep_id, "ecosystem": info["ecosystem"],
+                       "package": info["package"], "version": version_text}
+            if state.can_add_cost(upgrade) > slots:
+                continue
+            if requirement_problem_dep(svc, dep_id, dep_upgrades, [upgrade],
+                                       context) is not None:
+                continue
+            return upgrade
+        return None
+
+    def single_walk():
+        while heap:
+            index = heapq.heappop(heap)
+            if not dirty[index]:
+                continue
+            dirty[index] = False
+            info = meta[index]
+            if info["pair"] in state.done:
+                continue
+            upgrade = try_candidate(info)
+            if upgrade is not None:
+                add_and_mark(upgrade)
+                return True
+        return False
+
+    while True:
+        while single_walk():
+            pass
+        added_set = False
+        info_plan = state.info()
+        for info in meta:
+            dep_id = info["dep_id"]
+            if info["pair"] in state.done:
+                continue
+            exposure = svc.exposures_open.get((dep_id, info["advisory_id"]))
+            if exposure is None:
+                continue
+            extras = find_closing_set(svc, state.upgrades, slots, day, dep_id,
+                                      exposure, context, minimal=True,
+                                      plan_info=info_plan)
+            if extras:
+                for upgrade in extras:
+                    add_and_mark(upgrade)
+                added_set = True
+                break
+        if not added_set:
+            break
+    return state.upgrades
 
 
 def validate_policy_result(svc, upgrades, day, slots, context=None):
-    """Return True when `upgrades` satisfies stage-2 rules 3 and 4 for `day`/`slots`."""
+    """Return True when `upgrades` satisfies stage-3 rule 3 and rule 4."""
     if type(upgrades) is not list:
         return False
     if context is None:
@@ -348,6 +680,7 @@ def validate_policy_result(svc, upgrades, day, slots, context=None):
     pairs = set()
     groups = set()
     plain_count = 0
+    by_dep = {}
     for upgrade in upgrades:
         if type(upgrade) is not dict:
             return False
@@ -389,6 +722,7 @@ def validate_policy_result(svc, upgrades, day, slots, context=None):
         if running_order is None or not (running_order < target_order):
             return False
         pairs.add(pair)
+        by_dep.setdefault(dep_id, []).append(upgrade)
         if ecosystem == "plain":
             plain_count += 1
         else:
@@ -396,7 +730,11 @@ def validate_policy_result(svc, upgrades, day, slots, context=None):
     cost = plain_count + len(groups)
     if cost > slots:
         return False
+    for dep_id, dep_upgrades in by_dep.items():
+        if requirement_problem_dep(svc, dep_id, dep_upgrades, [], context) is not None:
+            return False
     if cost < slots:
+        plan_info = build_plan_info(svc, upgrades, context)
         for exp in svc.exposures_open.values():
             dep_id = exp["deployment_id"]
             if dep_id in frozen:
@@ -404,14 +742,11 @@ def validate_policy_result(svc, upgrades, day, slots, context=None):
             dep = svc.deployments[dep_id]
             if weekday not in dep["windows"]:
                 continue
-            ecosystem = exp["ecosystem"]
-            package = exp["package"]
-            if (dep_id, ecosystem, package) in pairs:
+            key = (exp["ecosystem"], exp["package"])
+            if (dep_id, exp["ecosystem"], exp["package"]) in pairs:
                 continue
-            package_key = (ecosystem, package)
-            running_text = dep["packages"].get(package_key, exp["version"])
-            if context.oldest_closer(ecosystem, package, running_text,
-                                     exp["advisory_id"]) is not None:
+            if find_closing_set(svc, upgrades, slots, day, dep_id, exp, context,
+                                minimal=False, plan_info=plan_info) is not None:
                 return False
     return True
 
@@ -431,15 +766,15 @@ class PolicyRunner:
             if not os.path.exists(POLICY_PATH):
                 self._load_error = "policy module not found"
                 return
-            spec = importlib.util.spec_from_file_location("exposure_policy_s2", POLICY_PATH)
+            spec = importlib.util.spec_from_file_location("exposure_policy_s3", POLICY_PATH)
             module = importlib.util.module_from_spec(spec)
-            sys.modules["exposure_policy_s2"] = module
+            sys.modules["exposure_policy_s3"] = module
             spec.loader.exec_module(module)
-            function = getattr(module, "build_plan", None)
+            function = getattr(module, "plan_upgrades", None)
             if not callable(function):
-                function = getattr(module, "plan_upgrades", None)
+                function = getattr(module, "build_plan", None)
             if not callable(function):
-                self._load_error = "policy module has no build_plan or plan_upgrades"
+                self._load_error = "policy module has no plan_upgrades or build_plan"
                 return
             self._module = module
             self._function = function

@@ -12,17 +12,19 @@ from .errors import ApiError
 from .persistence import Store
 from .policy_runner import (PlanContext, PolicyRunner, build_snapshot,
                             compute_reference_plan, _advisory_view,
-                            validate_policy_result)
+                            _requires_copy, validate_policy_result)
 from .versions import (ECOSYSTEM_SET, in_ranges, parse_ranges, version_order)
 
 ID_RE = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 
-STATE_KEYS = (
+STATE2_KEYS = (
     "accepted_day", "teams", "feed_token", "scanner_token", "ops_token",
     "used_tokens", "deployments", "releases", "advisories", "scans", "changes",
     "token_rotations", "yanks", "freezes", "exposures", "plans", "idempotency",
 )
+
+STATE_KEYS = STATE2_KEYS + ("as_of_min", "as_of_base", "as_of_history")
 
 S1_STATE_KEYS = (
     "accepted_day", "teams", "feed_token", "scanner_token", "ops_token",
@@ -205,13 +207,34 @@ def _check_token_value(value):
         validation_failed("invalid token")
 
 
+def _check_requires(value, ecosystem, own_package):
+    """Validate and normalize a release's `requires` list."""
+    if type(value) is not list or len(value) > 10:
+        validation_failed("invalid requires")
+    out = []
+    seen = set()
+    for item in value:
+        _check_object(item, ("package", "range"))
+        _check_package(item["package"])
+        if item["package"] == own_package:
+            validation_failed("a release cannot require itself")
+        if item["package"] in seen:
+            validation_failed("duplicate requirement package")
+        seen.add(item["package"])
+        parsed = _check_ranges([item["range"]], ecosystem)
+        out.append({"package": item["package"], "range": parsed[0]})
+    return out
+
+
 def validate_body(route, body):
     if route == "releases":
-        _check_object(body, ("package", "version", "day"), ("ecosystem",))
+        _check_object(body, ("package", "version", "day"), ("ecosystem", "requires"))
         ecosystem = _ecosystem_of(body)
         _check_package(body["package"])
         _check_version(body["version"], ecosystem)
         _check_day(body["day"])
+        if "requires" in body:
+            _check_requires(body["requires"], ecosystem, body["package"])
     elif route == "advisories":
         _check_object(body, ("advisory_id", "package", "ranges", "severity",
                              "likelihood", "day"), ("ecosystem",))
@@ -287,12 +310,18 @@ def _parse_json(raw):
     return value
 
 
-def _parse_query(query):
+def _parse_day_param(raw):
+    if re.fullmatch(r"[0-9]+", raw) is None:
+        validation_failed("invalid as_of")
+    return int(raw)
+
+
+def _parse_exposures_query(query, accepted_day, as_of_min):
     from urllib.parse import parse_qs
     parsed = parse_qs(query, keep_blank_values=True)
     out = {}
     for key, values in parsed.items():
-        if key not in ("deployment_id", "limit", "after", "ecosystem"):
+        if key not in ("deployment_id", "limit", "after", "ecosystem", "as_of"):
             validation_failed("unknown query parameter")
         if len(values) != 1:
             validation_failed("repeated query parameter")
@@ -314,9 +343,30 @@ def _parse_query(query):
                 or ID_RE.fullmatch(parts[1]) is None:
             validation_failed("invalid after")
         out["after"] = (parts[0], parts[1])
+    if "as_of" in out:
+        as_of = _parse_day_param(out["as_of"])
+        if as_of < as_of_min or as_of > accepted_day:
+            validation_failed("invalid as_of")
+        out["as_of"] = as_of
     if "ecosystem" in out:
         if out["ecosystem"] not in ECOSYSTEM_SET:
             validation_failed("invalid ecosystem")
+    return out
+
+
+def _parse_as_of_only_query(query, accepted_day, as_of_min):
+    from urllib.parse import parse_qs
+    parsed = parse_qs(query, keep_blank_values=True)
+    out = {"as_of": None}
+    for key, values in parsed.items():
+        if key != "as_of":
+            validation_failed("unknown query parameter")
+        if len(values) != 1:
+            validation_failed("repeated query parameter")
+        as_of = _parse_day_param(values[0])
+        if as_of < as_of_min or as_of > accepted_day:
+            validation_failed("invalid as_of")
+        out["as_of"] = as_of
     return out
 
 
@@ -341,6 +391,9 @@ def _empty_state_dict():
         "exposures": [],
         "plans": [],
         "idempotency": [],
+        "as_of_min": 0,
+        "as_of_base": {},
+        "as_of_history": [],
     }
 
 
@@ -401,6 +454,13 @@ def validate_reset_body(body):
     state["ops_token"] = ops_token
     state["used_tokens"] = sorted(tokens)
     state["deployments"] = dep_rows
+    state["as_of_min"] = 0
+    state["as_of_base"] = {
+        row["deployment_id"]: {"criticality": row["criticality"],
+                               "windows": list(row["windows"])}
+        for row in dep_rows
+    }
+    state["as_of_history"] = []
     return state
 
 
@@ -497,11 +557,11 @@ def _validate_idempotency(idempotency):
     return rows
 
 
-def validate_state_dict(sd):
+def validate_state2_state_dict(sd):
     """Validate and normalize a stage-2 state document."""
     if type(sd) is not dict:
         validation_failed("invalid state document")
-    _check_object(sd, STATE_KEYS)
+    _check_object(sd, STATE2_KEYS)
     accepted_day = sd["accepted_day"]
     _check_day(accepted_day)
     team_rows, team_ids, feed_token, scanner_token, ops_token, used_set = \
@@ -774,6 +834,129 @@ def validate_state_dict(sd):
     }
 
 
+def _validate_via_list(value):
+    if type(value) is not list:
+        validation_failed("invalid via")
+    out = []
+    for name in value:
+        if type(name) is not str or PACKAGE_RE.fullmatch(name) is None:
+            validation_failed("invalid via")
+        out.append(name)
+    if out != sorted(set(out)):
+        validation_failed("invalid via order")
+    return out
+
+
+def validate_state_dict(sd):
+    """Validate and normalize a stage-3 state document."""
+    if type(sd) is not dict:
+        validation_failed("invalid state document")
+    _check_object(sd, STATE_KEYS)
+    as_of_min = sd["as_of_min"]
+    _check_day(as_of_min)
+    releases_orig = sd["releases"]
+    exposures_orig = sd["exposures"]
+    if type(releases_orig) is not list or type(exposures_orig) is not list:
+        validation_failed("invalid state lists")
+    stripped = {key: sd[key] for key in STATE2_KEYS}
+    requires_by_index = []
+    stripped_releases = []
+    for item in releases_orig:
+        if type(item) is not dict:
+            validation_failed("invalid release")
+        _check_object(item, ("ecosystem", "package", "version", "day",
+                             "yanked_day", "requires"))
+        _check_ecosystem(item["ecosystem"])
+        _check_package(item["package"])
+        requires_by_index.append(_check_requires(item["requires"], item["ecosystem"],
+                                                 item["package"]))
+        stripped_releases.append({k: item[k] for k in
+                                  ("ecosystem", "package", "version", "day",
+                                   "yanked_day")})
+    extras_by_index = []
+    stripped_exposures = []
+    for item in exposures_orig:
+        if type(item) is not dict:
+            validation_failed("invalid exposure")
+        _check_object(item, ("deployment_id", "advisory_id", "ecosystem", "package",
+                             "version", "via", "opened_day", "fix_by", "closed_day",
+                             "history"))
+        ecosystem = item["ecosystem"]
+        _check_ecosystem(ecosystem)
+        _check_package(item["package"])
+        _check_version(item["version"], ecosystem)
+        via_names = _validate_via_list(item["via"])
+        history = item["history"]
+        if type(history) is not list or not history:
+            validation_failed("invalid exposure history")
+        hist_rows = []
+        last_day = None
+        for event in history:
+            _check_object(event, ("day", "version", "via"))
+            _check_day(event["day"])
+            _check_version(event["version"], ecosystem)
+            event_via = _validate_via_list(event["via"])
+            if last_day is not None and event["day"] < last_day:
+                validation_failed("exposure history days decrease")
+            last_day = event["day"]
+            hist_rows.append({"day": event["day"], "version": event["version"],
+                              "via": event_via})
+        if hist_rows[0]["day"] != item["opened_day"]:
+            validation_failed("exposure history start")
+        if hist_rows[-1]["version"] != item["version"] \
+                or hist_rows[-1]["via"] != via_names:
+            validation_failed("exposure history end")
+        extras_by_index.append({"via": via_names, "history": hist_rows})
+        stripped_exposures.append({k: item[k] for k in
+                                   ("deployment_id", "advisory_id", "ecosystem",
+                                    "package", "version", "opened_day", "fix_by",
+                                    "closed_day")})
+    stripped["releases"] = stripped_releases
+    stripped["exposures"] = stripped_exposures
+    normalized = validate_state2_state_dict(stripped)
+    if as_of_min > normalized["accepted_day"]:
+        validation_failed("invalid as_of_min")
+    dep_ids = {row["deployment_id"] for row in normalized["deployments"]}
+    base = sd["as_of_base"]
+    if type(base) is not dict or set(base.keys()) != dep_ids:
+        validation_failed("invalid as_of_base")
+    base_rows = {}
+    for dep_id, row in base.items():
+        _check_object(row, ("criticality", "windows"))
+        _check_int_range(row["criticality"], 1, 5)
+        _check_windows(row["windows"])
+        base_rows[dep_id] = {"criticality": row["criticality"],
+                             "windows": list(row["windows"])}
+    history = sd["as_of_history"]
+    if type(history) is not list:
+        validation_failed("invalid as_of_history")
+    history_rows = []
+    for item in history:
+        _check_object(item, ("deployment_id", "day"), ("criticality", "windows"))
+        if type(item["deployment_id"]) is not str \
+                or item["deployment_id"] not in dep_ids:
+            validation_failed("unknown deployment in as_of_history")
+        _check_day(item["day"])
+        if "criticality" not in item and "windows" not in item:
+            validation_failed("empty as_of_history record")
+        row = {"deployment_id": item["deployment_id"], "day": item["day"]}
+        if "criticality" in item:
+            _check_int_range(item["criticality"], 1, 5)
+            row["criticality"] = item["criticality"]
+        if "windows" in item:
+            _check_windows(item["windows"])
+            row["windows"] = list(item["windows"])
+        history_rows.append(row)
+    for index, release in enumerate(normalized["releases"]):
+        release["requires"] = requires_by_index[index]
+    for index, exposure in enumerate(normalized["exposures"]):
+        exposure.update(extras_by_index[index])
+    normalized["as_of_min"] = as_of_min
+    normalized["as_of_base"] = base_rows
+    normalized["as_of_history"] = history_rows
+    return normalized
+
+
 def _check_old_packages_list(value):
     if type(value) is not list:
         validation_failed("packages must be a list")
@@ -1019,6 +1202,27 @@ def convert_s1_to_s2(s1):
     return payload
 
 
+def convert_s2_to_s3(s2):
+    payload = copy.deepcopy(s2)
+    accepted = payload["accepted_day"]
+    for release in payload["releases"]:
+        release["requires"] = []
+    for exposure in payload["exposures"]:
+        package = exposure["package"]
+        exposure["via"] = [package]
+        exposure["history"] = [{"day": exposure["opened_day"],
+                                "version": exposure["version"],
+                                "via": [package]}]
+    payload["as_of_min"] = accepted
+    payload["as_of_base"] = {
+        dep["deployment_id"]: {"criticality": dep["criticality"],
+                               "windows": list(dep["windows"])}
+        for dep in payload["deployments"]
+    }
+    payload["as_of_history"] = []
+    return payload
+
+
 def validate_import_document(doc):
     if type(doc) is not dict:
         validation_failed("invalid export document")
@@ -1037,11 +1241,15 @@ def validate_import_document(doc):
     if checksum != expected:
         validation_failed("checksum mismatch")
     fmt = doc.get("format")
-    if fmt == "exposure.stage2.export":
+    if fmt == "exposure.stage3.export":
         return validate_state_dict(state)
+    if fmt == "exposure.stage2.export":
+        s2 = validate_state2_state_dict(state)
+        return validate_state_dict(convert_s2_to_s3(s2))
     if fmt == "exposure.stage1.export":
         s1 = validate_s1_state_dict(state)
-        return validate_state_dict(convert_s1_to_s2(s1))
+        s2 = validate_state2_state_dict(convert_s1_to_s2(s1))
+        return validate_state_dict(convert_s2_to_s3(s2))
     validation_failed("not an export document")
 
 
@@ -1102,6 +1310,10 @@ class Service:
         self.idempotency = {}
         self._sorted_cache = None
         self._order_cache = {}
+        self._req_cache = {}
+        self.as_of_min = 0
+        self.as_of_base = {}
+        self.as_of_history = []
 
     def _order(self, ecosystem, text):
         key = (ecosystem, text)
@@ -1110,6 +1322,69 @@ class Service:
         result = version_order(ecosystem, text)
         self._order_cache[key] = result
         return result
+
+    def _release_requires(self, ecosystem, package, version_text):
+        """List of (required_package_name, (introduced_order|None, fixed_order|None))."""
+        order_value = self._order(ecosystem, version_text)
+        cache_key = (ecosystem, package, order_value)
+        cached = self._req_cache.get(cache_key)
+        if cached is not None:
+            return cached
+        entry = self.release_lookup.get((ecosystem, package), {}).get(order_value)
+        if entry is None:
+            return []
+        parsed = []
+        for requirement in entry.get("requires", []):
+            range_pair = parse_ranges([requirement["range"]], ecosystem)[0]
+            parsed.append((requirement["package"], range_pair))
+        self._req_cache[cache_key] = parsed
+        return parsed
+
+    def _compute_via(self, packages):
+        running = packages
+        edges = {}
+        required = set()
+        for key in running:
+            targets = []
+            for target_name, _parsed_range in self._release_requires(
+                    key[0], key[1], running[key]):
+                target_key = (key[0], target_name)
+                if target_key in running:
+                    targets.append(target_key)
+            edges[key] = targets
+            required.update(targets)
+        tops = sorted(set(running) - required)
+        via = {key: set() for key in running}
+        for top in tops:
+            name = top[1]
+            seen = set()
+            stack = [top]
+            while stack:
+                current = stack.pop()
+                if current in seen:
+                    continue
+                seen.add(current)
+                via[current].add(name)
+                stack.extend(edges.get(current, ()))
+        return {key: sorted(names) for key, names in via.items()}
+
+    def _deployment_state_at(self, dep_id, day):
+        base = self.as_of_base.get(dep_id)
+        if base is None:
+            dep = self.deployments[dep_id]
+            criticality = dep["criticality"]
+            windows = list(dep["windows"])
+        else:
+            criticality = base["criticality"]
+            windows = list(base["windows"])
+        for change in self.as_of_history:
+            if change["deployment_id"] != dep_id or change["day"] > day:
+                continue
+            if "criticality" in change:
+                criticality = change["criticality"]
+            if "windows" in change:
+                windows = list(change["windows"])
+        return criticality, windows
 
     def _load_state_dict(self, sd):
         self._blank()
@@ -1139,13 +1414,15 @@ class Service:
         for row in sd["releases"]:
             entry = {"ecosystem": row["ecosystem"], "package": row["package"],
                      "version": row["version"], "day": row["day"],
-                     "yanked_day": row["yanked_day"]}
+                     "yanked_day": row["yanked_day"],
+                     "requires": _requires_copy(row.get("requires", []))}
             self.releases.append(entry)
             order_value = self._order(entry["ecosystem"], entry["version"])
             key = (entry["ecosystem"], entry["package"])
             self.release_lookup.setdefault(key, {})[order_value] = entry
             bisect.insort(self.releases_sorted.setdefault(key, []),
                           (order_value, entry))
+        self._req_cache = {}
         for row in sd["advisories"]:
             record = {
                 "advisory_id": row["advisory_id"],
@@ -1179,12 +1456,29 @@ class Service:
         self.freezes = [dict(row) for row in sd["freezes"]]
         for row in sd["exposures"]:
             record = dict(row)
+            record["via"] = list(row.get("via", []))
+            record["history"] = [{"day": event["day"],
+                                  "version": event["version"],
+                                  "via": list(event["via"])}
+                                 for event in row.get("history", [])]
             self.exposures_all.append(record)
             if record["closed_day"] is None:
                 key = (record["deployment_id"], record["advisory_id"])
                 self.exposures_open[key] = record
                 self.open_by_dep.setdefault(record["deployment_id"], set()).add(
                     record["advisory_id"])
+        self.as_of_min = sd.get("as_of_min", 0)
+        self.as_of_base = {dep_id: {"criticality": row["criticality"],
+                                    "windows": list(row["windows"])}
+                           for dep_id, row in sd.get("as_of_base", {}).items()}
+        self.as_of_history = []
+        for row in sd.get("as_of_history", []):
+            item = {"deployment_id": row["deployment_id"], "day": row["day"]}
+            if "criticality" in row:
+                item["criticality"] = row["criticality"]
+            if "windows" in row:
+                item["windows"] = list(row["windows"])
+            self.as_of_history.append(item)
         for row in sd["plans"]:
             record = {"day": row["day"], "slots": row["slots"],
                       "upgrades": [dict(u) for u in row["upgrades"]]}
@@ -1225,7 +1519,8 @@ class Service:
                              "package": entry["package"],
                              "version": entry["version"],
                              "day": entry["day"],
-                             "yanked_day": entry["yanked_day"]})
+                             "yanked_day": entry["yanked_day"],
+                             "requires": _requires_copy(entry["requires"])})
         advisories = [_advisory_view(self.advisories[aid])
                       for aid in sorted(self.advisories)]
         exposures = []
@@ -1240,9 +1535,13 @@ class Service:
                 "ecosystem": row["ecosystem"],
                 "package": row["package"],
                 "version": row["version"],
+                "via": list(row.get("via", [])),
                 "opened_day": row["opened_day"],
                 "fix_by": row["fix_by"],
                 "closed_day": row["closed_day"],
+                "history": [{"day": event["day"], "version": event["version"],
+                             "via": list(event["via"])}
+                            for event in row.get("history", [])],
             })
         plans = [{"day": rec["day"], "slots": rec["slots"],
                   "upgrades": [dict(u) for u in rec["upgrades"]]}
@@ -1271,12 +1570,17 @@ class Service:
             "exposures": exposures,
             "plans": plans,
             "idempotency": idem,
+            "as_of_min": self.as_of_min,
+            "as_of_base": {dep_id: {"criticality": row["criticality"],
+                                    "windows": list(row["windows"])}
+                           for dep_id, row in sorted(self.as_of_base.items())},
+            "as_of_history": copy.deepcopy(self.as_of_history),
         }
 
     def export_document(self):
         state = self.export_state_dict()
         checksum = hashlib.sha256(canonical_json(state).encode("utf-8")).hexdigest()
-        return {"format": "exposure.stage2.export", "version": 1,
+        return {"format": "exposure.stage3.export", "version": 1,
                 "state": state, "checksum": checksum}
 
     def _replace_state(self, state_dict):
@@ -1339,12 +1643,14 @@ class Service:
     def _add_release(self, record):
         entry = {"ecosystem": record["ecosystem"], "package": record["package"],
                  "version": record["version"], "day": record["day"],
-                 "yanked_day": record.get("yanked_day")}
+                 "yanked_day": record.get("yanked_day"),
+                 "requires": _requires_copy(record.get("requires", []))}
         self.releases.append(entry)
         order_value = self._order(entry["ecosystem"], entry["version"])
         key = (entry["ecosystem"], entry["package"])
         self.release_lookup.setdefault(key, {})[order_value] = entry
         bisect.insort(self.releases_sorted.setdefault(key, []), (order_value, entry))
+        self._req_cache = {}
 
     def _add_yank(self, yank):
         key = (yank["ecosystem"], yank["package"])
@@ -1355,16 +1661,19 @@ class Service:
                            "version": entry["version"], "day": yank["day"]})
 
     def _open_exposure(self, dep_id, adv_id, ecosystem, package, version, day,
-                       severity):
+                       severity, via=None):
+        via_list = list(via) if via is not None else []
         record = {
             "deployment_id": dep_id,
             "advisory_id": adv_id,
             "ecosystem": ecosystem,
             "package": package,
             "version": version,
+            "via": via_list,
             "opened_day": day,
             "fix_by": day + self._delta(severity),
             "closed_day": None,
+            "history": [{"day": day, "version": version, "via": list(via_list)}],
         }
         self.exposures_all.append(record)
         self.exposures_open[(dep_id, adv_id)] = record
@@ -1386,9 +1695,11 @@ class Service:
                 continue
             order_value = self._order(key[0], version_text)
             if in_ranges(order_value, parsed_ranges):
+                via_map = self._compute_via(dep["packages"])
                 self._open_exposure(dep_id, advisory_id, key[0], key[1],
                                     version_text, advisory["published_day"],
-                                    advisory["severity"])
+                                    advisory["severity"],
+                                    via=via_map.get(key, []))
 
     def _do_scan(self, dep_id, day, packages):
         dep = self.deployments[dep_id]
@@ -1404,6 +1715,7 @@ class Service:
         dep["last_scan_day"] = day
         self.scans.append({"deployment_id": dep_id, "day": day,
                            "packages": history_packages})
+        via_map = self._compute_via(new_packages)
         exposed = {}
         for key, version_text in new_packages.items():
             order_value = self._order(key[0], version_text)
@@ -1422,13 +1734,21 @@ class Service:
                 self.open_by_dep.pop(dep_id, None)
         for adv_id, (ecosystem, package, version_text) in exposed.items():
             key = (dep_id, adv_id)
+            key_pair = (ecosystem, package)
+            new_via = via_map.get(key_pair, [])
             record = self.exposures_open.get(key)
             if record is not None:
+                changed = record["version"] != version_text or record["via"] != new_via
                 record["version"] = version_text
+                record["via"] = list(new_via)
+                if changed:
+                    record["history"].append({"day": day, "version": version_text,
+                                              "via": list(new_via)})
             else:
                 self._open_exposure(dep_id, adv_id, ecosystem, package,
                                     version_text, day,
-                                    self.advisories[adv_id]["severity"])
+                                    self.advisories[adv_id]["severity"],
+                                    via=new_via)
 
     def _do_change(self, change_record):
         dep_id = change_record["deployment_id"]
@@ -1443,6 +1763,7 @@ class Service:
         if "windows" in change_record:
             stored["windows"] = list(change_record["windows"])
         self.changes.append(stored)
+        self.as_of_history.append(copy.deepcopy(stored))
 
     def _do_token(self, rotation):
         new_token = rotation["token"]
@@ -1535,16 +1856,19 @@ class Service:
             package = body["package"]
             version = body["version"]
             day = body["day"]
+            requires = _requires_copy(body.get("requires", []))
             key = (ecosystem, package)
             order_value = self._order(ecosystem, version)
             if order_value in self.release_lookup.get(key, {}):
                 raise ApiError(409, "already_released", "release already published")
             record = {"ecosystem": ecosystem, "package": package,
-                      "version": version, "day": day, "yanked_day": None}
+                      "version": version, "day": day, "yanked_day": None,
+                      "requires": requires}
             self._add_release(record)
             return 201, {"release": {"ecosystem": ecosystem, "package": package,
-                                     "version": version, "day": day}}, \
-                {"kind": "release", "day": day, "release": record}
+                                     "version": version, "day": day,
+                                     "requires": _requires_copy(requires)}}, \
+                {"kind": "release", "day": day, "release": copy.deepcopy(record)}
 
         if route == "advisories":
             adv_id = body["advisory_id"]
@@ -1668,6 +1992,10 @@ class Service:
                 {"kind": "freeze", "day": day, "freeze": copy.deepcopy(freeze_record)}
 
         if route == "get_deployment":
+            as_of = query.get("as_of") if query else None
+            if as_of is not None:
+                return 200, {"deployment": self._deployment_view_as_of(
+                    params["deployment_id"], as_of)}, None
             return 200, {"deployment": self._deployment_view(params["deployment_id"])}, None
 
         if route == "get_advisory":
@@ -1677,9 +2005,81 @@ class Service:
             return self._op_exposures(query, caller)
 
         if route == "summary":
-            return self._op_summary()
+            return self._op_summary(query)
 
         raise ApiError(404, "not_found", "unknown endpoint")
+
+    def _exposure_view(self, exp, day):
+        advisory = self.advisories[exp["advisory_id"]]
+        exploited_day = advisory["exploited_day"]
+        return {
+            "deployment_id": exp["deployment_id"],
+            "advisory_id": exp["advisory_id"],
+            "ecosystem": exp["ecosystem"],
+            "package": exp["package"],
+            "version": exp["version"],
+            "via": list(exp.get("via", [])),
+            "opened_day": exp["opened_day"],
+            "fix_by": exp["fix_by"],
+            "exploited": exploited_day is not None and exploited_day <= day,
+            "overdue": day > exp["fix_by"],
+        }
+
+    def _exposure_view_as_of(self, exp, as_of):
+        event = None
+        for item in exp.get("history", []):
+            if item["day"] <= as_of:
+                event = item
+            else:
+                break
+        version_text = event["version"] if event is not None else exp["version"]
+        via = list(event["via"]) if event is not None else list(exp.get("via", []))
+        advisory = self.advisories[exp["advisory_id"]]
+        exploited_day = advisory["exploited_day"]
+        return {
+            "deployment_id": exp["deployment_id"],
+            "advisory_id": exp["advisory_id"],
+            "ecosystem": exp["ecosystem"],
+            "package": exp["package"],
+            "version": version_text,
+            "via": via,
+            "opened_day": exp["opened_day"],
+            "fix_by": exp["fix_by"],
+            "exploited": exploited_day is not None and exploited_day <= as_of,
+            "overdue": as_of > exp["fix_by"],
+        }
+
+    def _open_records_at(self, as_of):
+        rows = []
+        for exp in self.exposures_all:
+            if exp["opened_day"] <= as_of and (exp["closed_day"] is None
+                                               or exp["closed_day"] > as_of):
+                rows.append(exp)
+        return rows
+
+    def _deployment_view_as_of(self, dep_id, as_of):
+        dep = self.deployments[dep_id]
+        criticality, windows = self._deployment_state_at(dep_id, as_of)
+        last_scan = None
+        for scan in self.scans:
+            if scan["deployment_id"] == dep_id and scan["day"] <= as_of:
+                last_scan = scan
+        packages = []
+        last_scan_day = None
+        if last_scan is not None:
+            last_scan_day = last_scan["day"]
+            packages = sorted(
+                [{"ecosystem": item["ecosystem"], "package": item["package"],
+                  "version": item["version"]} for item in last_scan["packages"]],
+                key=lambda item: (item["ecosystem"], item["package"]))
+        return {
+            "deployment_id": dep["deployment_id"],
+            "team_id": dep["team_id"],
+            "criticality": criticality,
+            "windows": list(windows),
+            "packages": packages,
+            "last_scan_day": last_scan_day,
+        }
 
     def _op_exposures(self, query, caller):
         dep_filter = query.get("deployment_id")
@@ -1692,60 +2092,72 @@ class Service:
         eco_filter = query.get("ecosystem")
         limit = query.get("limit", 100)
         after = query.get("after")
-        if dep_filter is not None:
-            keys = sorted((dep_filter, aid)
-                          for aid in self.open_by_dep.get(dep_filter, ()))
-        elif caller[0] == "team":
-            team_id = caller[1]
-            keys = []
-            for dep_id, dep in self.deployments.items():
-                if dep["team_id"] == team_id:
-                    for aid in self.open_by_dep.get(dep_id, ()):
-                        keys.append((dep_id, aid))
-            keys.sort()
-        else:
-            keys = self._sorted_open_keys()
-        if eco_filter is not None:
-            keys = [key for key in keys
-                    if self.exposures_open[key]["ecosystem"] == eco_filter]
+        as_of = query.get("as_of")
+        if as_of is None:
+            effective_day = self.accepted_day
+            records = {}
+            for key in self._sorted_open_keys():
+                exp = self.exposures_open[key]
+                if dep_filter is not None and exp["deployment_id"] != dep_filter:
+                    continue
+                if caller[0] == "team" and \
+                        self.deployments[exp["deployment_id"]]["team_id"] != caller[1]:
+                    continue
+                if eco_filter is not None and exp["ecosystem"] != eco_filter:
+                    continue
+                records[key] = exp
+            keys = sorted(records)
+            if after is not None:
+                index = bisect.bisect_right(keys, after)
+                keys = keys[index:]
+            page = keys[:limit]
+            has_more = len(keys) > limit
+            rows = [self._exposure_view(records[key], effective_day) for key in page]
+            return 200, {"exposures": rows, "has_more": has_more}, None
+        records = {}
+        for exp in self._open_records_at(as_of):
+            if dep_filter is not None and exp["deployment_id"] != dep_filter:
+                continue
+            if caller[0] == "team" and \
+                    self.deployments[exp["deployment_id"]]["team_id"] != caller[1]:
+                continue
+            if eco_filter is not None and exp["ecosystem"] != eco_filter:
+                continue
+            records[(exp["deployment_id"], exp["advisory_id"])] = exp
+        keys = sorted(records)
         if after is not None:
             index = bisect.bisect_right(keys, after)
             keys = keys[index:]
         page = keys[:limit]
         has_more = len(keys) > limit
-        day = self.accepted_day
-        rows = []
-        for key in page:
-            exp = self.exposures_open[key]
-            advisory = self.advisories[exp["advisory_id"]]
-            rows.append({
-                "deployment_id": exp["deployment_id"],
-                "advisory_id": exp["advisory_id"],
-                "ecosystem": exp["ecosystem"],
-                "package": exp["package"],
-                "version": exp["version"],
-                "opened_day": exp["opened_day"],
-                "fix_by": exp["fix_by"],
-                "exploited": advisory["exploited_day"] is not None,
-                "overdue": day > exp["fix_by"],
-            })
+        rows = [self._exposure_view_as_of(records[key], as_of) for key in page]
         return 200, {"exposures": rows, "has_more": has_more}, None
 
-    def _op_summary(self):
-        day = self.accepted_day
-        open_count = len(self.exposures_open)
+    def _op_summary(self, query):
+        as_of = query.get("as_of") if query else None
+        if as_of is None:
+            day = self.accepted_day
+            exposures = list(self.exposures_open.values())
+        else:
+            day = as_of
+            exposures = self._open_records_at(as_of)
+        open_count = len(exposures)
         overdue = 0
         exploited_open = 0
         risk = 0
-        for exp in self.exposures_open.values():
+        for exp in exposures:
             advisory = self.advisories[exp["advisory_id"]]
-            exploited = advisory["exploited_day"] is not None
+            exploited_day = advisory["exploited_day"]
+            exploited = exploited_day is not None and exploited_day <= day
             is_overdue = day > exp["fix_by"]
             if exploited:
                 exploited_open += 1
             if is_overdue:
                 overdue += 1
-            criticality = self.deployments[exp["deployment_id"]]["criticality"]
+            if as_of is None:
+                criticality = self.deployments[exp["deployment_id"]]["criticality"]
+            else:
+                criticality = self._deployment_state_at(exp["deployment_id"], day)[0]
             risk += (criticality * advisory["severity"]
                      * (10 if exploited else 1) * (5 if is_overdue else 1))
         return 200, {"day": day, "open_exposures": open_count, "overdue": overdue,
@@ -1811,7 +2223,11 @@ class Service:
                     canon = canonical_json(body)
             else:
                 if route == "exposures":
-                    query_data = _parse_query(query)
+                    query_data = _parse_exposures_query(query, self.accepted_day,
+                                                        self.as_of_min)
+                elif route in ("summary", "get_deployment"):
+                    query_data = _parse_as_of_only_query(query, self.accepted_day,
+                                                         self.as_of_min)
             caller_id = _caller_str(caller)
             if route in IDEMPOTENT_ROUTES:
                 existing = self.idempotency.get((caller_id, key))

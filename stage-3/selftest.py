@@ -214,9 +214,243 @@ def test_stage1_document():
         h.close()
 
 
+def test_stage2_document():
+    oldcanon = canonical({"ecosystem": "wren", "package": "libz",
+                          "version": "1.0.0", "day": 0})
+    state2 = {
+        "accepted_day": 3,
+        "teams": [{"team_id": "t1", "token": "tt"}],
+        "feed_token": "ft", "scanner_token": "st", "ops_token": "ot",
+        "used_tokens": ["ft", "ot", "st", "tt"],
+        "deployments": [{"deployment_id": "d1", "team_id": "t1",
+                         "criticality": 3, "windows": [0, 1, 2, 3, 4, 5, 6],
+                         "packages": [{"ecosystem": "wren", "package": "libz",
+                                       "version": "1.0.0"}],
+                         "last_scan_day": 2}],
+        "releases": [
+            {"ecosystem": "wren", "package": "libz", "version": "1.0.0",
+             "day": 0, "yanked_day": None},
+            {"ecosystem": "wren", "package": "libz", "version": "2.0.0",
+             "day": 3, "yanked_day": None},
+        ],
+        "advisories": [{"advisory_id": "W1", "ecosystem": "wren",
+                        "package": "libz",
+                        "ranges": [{"introduced": "1.0.0", "fixed": "2.0.0"}],
+                        "severity": 80, "likelihood": 10, "published_day": 1,
+                        "exploited_day": None}],
+        "scans": [{"deployment_id": "d1", "day": 2,
+                   "packages": [{"ecosystem": "wren", "package": "libz",
+                                 "version": "1.0.0"}]}],
+        "changes": [], "token_rotations": [], "yanks": [], "freezes": [],
+        "exposures": [{"deployment_id": "d1", "advisory_id": "W1",
+                       "ecosystem": "wren", "package": "libz",
+                       "version": "1.0.0", "opened_day": 1, "fix_by": 31,
+                       "closed_day": None}],
+        "plans": [],
+        "idempotency": [{"caller": "feed", "key": "oldk", "path": "/releases",
+                         "body_canon": oldcanon, "status": 201,
+                         "body": {"release": {"ecosystem": "wren",
+                                              "package": "libz",
+                                              "version": "1.0.0", "day": 0}}}],
+    }
+    doc = {"format": "exposure.stage2.export", "version": 1, "state": state2,
+           "checksum": hashlib.sha256(canonical(state2).encode()).hexdigest()}
+    h = Harness()
+    try:
+        c = h.client
+        status, _ = c.request("POST", "/_test/import", body=doc)
+        check(status == 204, f"stage2 import {status}")
+        dep = c.get("/deployments/d1", "ot")[1]["deployment"]
+        check(dep["packages"] == [{"ecosystem": "wren", "package": "libz",
+                                   "version": "1.0.0"}], f"stage2 dep {dep}")
+        exp = c.get("/exposures", "ot")[1]["exposures"][0]
+        check(exp["via"] == ["libz"] and exp["ecosystem"] == "wren",
+              f"stage2 exposure {exp}")
+        check(c.get("/exposures?as_of=2", "ot")[0] == 422, "as_of below floor")
+        check(c.get("/exposures?as_of=3", "ot")[0] == 200, "as_of at floor")
+        status, body = c.post("/releases", "ft",
+                              {"ecosystem": "wren", "package": "libz",
+                               "version": "1.0.0", "day": 0}, "oldk")
+        check(status == 201 and body ==
+              {"release": {"ecosystem": "wren", "package": "libz",
+                           "version": "1.0.0", "day": 0}},
+              f"stage2 old response replay {status} {body}")
+        status, body = c.post("/releases", "ft",
+                              {"ecosystem": "wren", "package": "newp",
+                               "version": "1.0.0", "day": 4}, h.key())
+        check(status == 201 and body["release"]["requires"] == [],
+              "new release after stage2 import has requires")
+        check(c.get("/exposures?as_of=3", "ot")[0] == 200, "as_of floor still ok")
+        check(c.get("/exposures?as_of=2", "ot")[0] == 422, "below floor still bad")
+        check(c.get("/exposures?as_of=4", "ot")[0] == 200, "as_of new day")
+    finally:
+        h.close()
+
+
+def test_requires_via_plan_asof():
+    h = Harness()
+    c = h.client
+    try:
+        reset_body = {
+            "teams": [{"team_id": "t1", "token": "tt"},
+                      {"team_id": "t2", "token": "t2t"}],
+            "deployments": [
+                {"deployment_id": "d1", "team_id": "t1", "criticality": 3,
+                 "windows": [0, 1, 2, 3, 4, 5, 6]},
+                {"deployment_id": "d2", "team_id": "t2", "criticality": 5,
+                 "windows": [0, 1, 2, 3, 4, 5, 6]},
+            ],
+            "feed_token": "ft", "scanner_token": "st", "ops_token": "ot",
+        }
+        status, _ = c.request("POST", "/_test/reset", body=reset_body)
+        check(status == 204, "reset for requires test")
+        # requires validation
+        bad_releases = [
+            {"package": "app", "version": "1.0.0", "day": 0,
+             "requires": [{"package": "app", "range": {"introduced": None,
+                                                       "fixed": None}}]},
+            {"package": "app", "version": "1.0.0", "day": 0,
+             "requires": [{"package": "libz", "range": {"introduced": "1.0.0",
+                                                       "fixed": "1.1.0"}},
+                          {"package": "libz", "range": {"introduced": None,
+                                                       "fixed": None}}]},
+            {"package": "app", "version": "1.0.0", "day": 0,
+             "requires": [{"package": "libz", "range": {"introduced": "1.1.0",
+                                                       "fixed": "1.0.0"}}]},
+            {"package": "app", "version": "1.0.0", "day": 0,
+             "requires": "bad"},
+            {"package": "app", "version": "1.0.0", "day": 0,
+             "requires": [{"package": "libz",
+                           "range": {"introduced": None, "fixed": None},
+                           "extra": 1}]},
+            {"package": "app", "version": "1.0.0", "day": 0,
+             "requires": [{"package": f"p{i}",
+                           "range": {"introduced": None, "fixed": None}}
+                          for i in range(11)]},
+        ]
+        for item in bad_releases:
+            check(c.post("/releases", "ft", item, h.key())[0] == 422,
+                  f"bad requires accepted {item}")
+
+        def rel(package, version, day, requires=None, eco=None):
+            body = {"package": package, "version": version, "day": day}
+            if eco is not None:
+                body["ecosystem"] = eco
+            if requires is not None:
+                body["requires"] = requires
+            st, resp = c.post("/releases", "ft", body, h.key())
+            assert st == 201, (st, resp)
+            return resp
+
+        rng = lambda intro, fixed: {"introduced": intro, "fixed": fixed}
+        resp = rel("app", "1.0.0", 0, [{"package": "libz",
+                                        "range": rng("1.0.0", "1.1.0")}])
+        check(resp["release"]["requires"] ==
+              [{"package": "libz", "range": rng("1.0.0", "1.1.0")}], "requires echo")
+        rel("app", "2.0.0", 0, [{"package": "libz",
+                                 "range": rng("1.1.0", None)}])
+        rel("worker", "1.0.0", 0, [{"package": "libz",
+                                    "range": rng(None, "1.1.0")}])
+        rel("worker", "2.0.0", 0, [{"package": "libz",
+                                    "range": rng("1.1.0", "2.0.0")}])
+        rel("libz", "1.0.0", 0)
+        rel("libz", "1.1.0", 0)
+        rel("libz", "2.0.0", 0)
+        # scan d1 with app, worker, libz; d2 with libz
+        st, _ = c.post("/deployments/d1/scans", "st",
+                       {"day": 1, "packages": [
+                           {"package": "app", "version": "1.0.0"},
+                           {"package": "worker", "version": "1.0.0"},
+                           {"package": "libz", "version": "1.0.0"}]}, h.key())
+        check(st == 200, "d1 scan")
+        st, _ = c.post("/deployments/d2/scans", "st",
+                       {"day": 1, "packages": [
+                           {"package": "libz", "version": "1.0.0"}]}, h.key())
+        check(st == 200, "d2 scan")
+        st, body = c.post("/advisories", "ft",
+                          {"advisory_id": "A1", "package": "libz",
+                           "ranges": [rng("1.0.0", "1.1.0")],
+                           "severity": 75, "likelihood": 10, "day": 1}, h.key())
+        check(st == 201, "advisory A1")
+        rows = c.get("/exposures", "ot")[1]["exposures"]
+        by_dep = {row["deployment_id"]: row for row in rows}
+        check(by_dep["d1"]["via"] == ["app", "worker"], f"d1 via {by_dep['d1']}")
+        check(by_dep["d2"]["via"] == ["libz"], f"d2 via {by_dep['d2']}")
+        # deployment as_of before scans
+        dep0 = c.get("/deployments/d1?as_of=0", "ot")[1]["deployment"]
+        check(dep0["packages"] == [] and dep0["last_scan_day"] is None
+              and dep0["criticality"] == 3, f"dep as_of 0 {dep0}")
+        # change d1 day2, scan remove worker day2
+        st, _ = c.post("/deployments/d1/changes", "ot",
+                       {"day": 2, "criticality": 5}, h.key())
+        check(st == 200, "change d1")
+        st, _ = c.post("/deployments/d1/scans", "st",
+                       {"day": 2, "packages": [
+                           {"package": "app", "version": "1.0.0"},
+                           {"package": "libz", "version": "1.0.0"}]}, h.key())
+        check(st == 200, "d1 rescan")
+        # as_of=1 shows old d1 via and deployment state
+        rows1 = c.get("/exposures?as_of=1", "ot")[1]["exposures"]
+        d1_row1 = [r for r in rows1 if r["deployment_id"] == "d1"][0]
+        check(d1_row1["via"] == ["app", "worker"], f"as_of1 via {d1_row1}")
+        dep1 = c.get("/deployments/d1?as_of=1", "ot")[1]["deployment"]
+        check(dep1["criticality"] == 3 and len(dep1["packages"]) == 3
+              and dep1["last_scan_day"] == 1, f"dep as_of1 {dep1}")
+        dep2 = c.get("/deployments/d1?as_of=2", "ot")[1]["deployment"]
+        check(dep2["criticality"] == 5 and len(dep2["packages"]) == 2
+              and dep2["last_scan_day"] == 2, f"dep as_of2 {dep2}")
+        rows2 = c.get("/exposures?as_of=2", "ot")[1]["exposures"]
+        d1_row2 = [r for r in rows2 if r["deployment_id"] == "d1"][0]
+        check(d1_row2["via"] == ["app"], f"as_of2 via {d1_row2}")
+        # summary as_of
+        s1 = c.get("/summary?as_of=1", "ot")[1]
+        check(s1 == {"day": 1, "open_exposures": 2, "overdue": 0,
+                     "exploited_open": 0, "risk": 600}, f"summary as_of1 {s1}")
+        s2 = c.get("/summary?as_of=2", "ot")[1]
+        check(s2 == {"day": 2, "open_exposures": 2, "overdue": 0,
+                     "exploited_open": 0, "risk": 750}, f"summary as_of2 {s2}")
+        # exploit day3
+        st, _ = c.post("/advisories/A1/exploited", "ft", {"day": 3}, h.key())
+        check(st == 200, "exploit")
+        check(c.get("/summary?as_of=2", "ot")[1]["exploited_open"] == 0,
+              "as_of before exploit")
+        s3 = c.get("/summary", "ot")[1]
+        check(s3["day"] == 3 and s3["exploited_open"] == 2 and s3["risk"] == 7500,
+              f"summary current {s3}")
+        # as_of validation
+        for bad in ("-1", "abc", "", "4", "1.5"):
+            check(c.get(f"/exposures?as_of={bad}", "ot")[0] == 422,
+                  f"bad as_of exposures {bad}")
+            check(c.get(f"/summary?as_of={bad}", "ot")[0] == 422,
+                  f"bad as_of summary {bad}")
+            check(c.get(f"/deployments/d1?as_of={bad}", "ot")[0] == 422,
+                  f"bad as_of deployment {bad}")
+        # plan with requirements at day3 slots 3
+        st, body = c.post("/plans", "ot", {"day": 3, "slots": 3}, h.key())
+        check(st == 201, f"plan req {st} {body}")
+        ups = {(u["deployment_id"], u["ecosystem"], u["package"]): u["version"]
+               for u in body["plan"]["upgrades"]}
+        check(("d1", "plain", "libz") in ups and ("d1", "plain", "app") in ups
+              and ("d2", "plain", "libz") in ups and len(ups) == 3,
+              f"requirement plan {ups}")
+        check(ups[("d1", "plain", "app")] == "2.0.0", f"app target {ups}")
+        check(ups[("d1", "plain", "libz")] in ("1.1.0", "2.0.0"), f"libz target {ups}")
+        # plan does not mutate what runs
+        dep_now = c.get("/deployments/d1", "ot")[1]["deployment"]
+        check(dep_now["packages"][0]["version"] == "1.0.0", "plan no mutation req")
+        # slots 2 cannot close d1 (needs app+libz) and can close d2
+        st, body = c.post("/plans", "ot", {"day": 4, "slots": 2}, h.key())
+        check(st == 201 and len(body["plan"]["upgrades"]) >= 1,
+              f"plan slots2 {st} {body}")
+    finally:
+        h.close()
+
+
 def run():
     test_versions()
     test_stage1_document()
+    test_stage2_document()
+    test_requires_via_plan_asof()
     h = Harness()
     c = h.client
     try:
@@ -235,7 +469,8 @@ def run():
         status, body = c.post("/releases", "feedtok",
                               {"package": "libz", "version": "1.0.0", "day": 0}, h.key())
         check(status == 201 and body["release"] ==
-              {"ecosystem": "plain", "package": "libz", "version": "1.0.0", "day": 0},
+              {"ecosystem": "plain", "package": "libz", "version": "1.0.0", "day": 0,
+               "requires": []},
               f"plain release {body}")
         status, body = c.post("/releases", "feedtok",
                               {"ecosystem": "heron", "package": "libz",
@@ -298,7 +533,9 @@ def run():
         check(status == 201 and body["advisory"]["ecosystem"] == "heron", "advisory heron")
         status, body = c.get("/exposures", "opstok")
         check(len(body["exposures"]) == 1 and body["exposures"][0]["ecosystem"] == "heron"
-              and body["exposures"][0]["fix_by"] == 9, f"heron exposure {body}")
+              and body["exposures"][0]["fix_by"] == 9
+              and body["exposures"][0]["via"] == ["libz"],
+              f"heron exposure {body}")
         check(c.get("/exposures?ecosystem=heron", "opstok")[1]["exposures"] ==
               body["exposures"], "ecosystem filter")
         check(c.get("/exposures?ecosystem=plain", "opstok")[1]["exposures"] == [],
@@ -426,7 +663,7 @@ def run():
               f"yank persisted {body}")
         # stage2 export/import roundtrip
         doc = c.get("/_test/export")[1]
-        check(doc["format"] == "exposure.stage2.export", "stage2 format")
+        check(doc["format"] == "exposure.stage3.export", "stage3 format")
         h2 = Harness()
         try:
             st, _ = h2.client.request("POST", "/_test/import", body=doc)
