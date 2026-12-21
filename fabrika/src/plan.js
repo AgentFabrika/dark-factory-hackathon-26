@@ -1,12 +1,12 @@
 // Run 08's roles and directed work are fixed. These controls edit the drawing only.
 const originalPlan={origins,bends};
-const paths=Object.keys(bends).filter(k=>k!=='23');
-const planNames={original:'Run 08',short:'Short routes',open:'Open centre',custom:'My layout'};
+const drawnPaths=plan=>Object.keys(plan.bends).filter(k=>k!=='23');
+const planNames={original:'Run 08',lanes:'Clear lanes',short:'Short routes',open:'Open centre',custom:'My layout'};
 let planName='original',editing=false,planRevision=0,customPlan=null;
 const copyPlan=p=>JSON.parse(JSON.stringify(p));
 let moving=null,undoPlan=null;
 const floorDistance=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])/.48);
-const floorLinks=Object.fromEntries(paths.map(k=>[k,0]));
+const floorLinks=Object.fromEntries(drawnPaths(originalPlan).map(k=>[k,0]));
 for(const e of cycles[0].events){
   const links=routes(e).map(to=>[e.r,to]);
   for(const j of cycles[0].jobs)if(j.start===e&&!links.some(([a,b])=>a===j.from&&b===j.r))links.push([j.from,j.r]);
@@ -16,13 +16,23 @@ for(const e of cycles[0].events){
 }
 function planCost(p){
   let total=0;
-  for(const k of paths){
+  for(const k of drawnPaths(p)){
     const line=[p.origins[k[0]],...p.bends[k],p.origins[k[1]]];
     for(let i=1;i<line.length;i++)total+=floorDistance(line[i],line[i-1])*floorLinks[k];
   }
   return total;
 }
-const suggestions={original:originalPlan};
+// The two interior links branch off the centreline. Route the long 04
+// transfer outside the verifier so it never cuts across its incoming belt.
+// There is no direct 23 or 34 handoff in the recording.
+const suggestions={original:originalPlan,lanes:{
+  origins:[[500,125],[500,281],[175,281],[825,281],[500,437]],
+  bends:{
+    '01':[[500,172],[386,226.5]],'02':[],'03':[],
+    '04':[[650,53],[996,219],[996,344],[670,500],[500,500]],
+    '12':[],'13':[],'14':[[500,333],[608,385]],'24':[]
+  }
+}};
 function suggested(name){
   if(name==='custom')return customPlan;
   if(suggestions[name])return suggestions[name];
@@ -43,8 +53,9 @@ function loadCustom(){
   try{
     const p=JSON.parse(localStorage.getItem('fabrika:layout:run8'));
     const point=a=>Array.isArray(a)&&a.length===2&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<=1400);
-    if(p&&p.origins.length===5&&p.origins.every(point)&&Object.keys(p.bends).length===10&&
-      Object.keys(originalPlan.bends).every(k=>Array.isArray(p.bends[k])&&p.bends[k].length<=6&&p.bends[k].every(point)))customPlan=p;
+    if(p&&p.origins.length===5&&p.origins.every(point)&&
+      Object.keys(suggestions.lanes.bends).every(k=>Object.hasOwn(p.bends,k))&&
+      Object.keys(p.bends).every(k=>Object.hasOwn(originalPlan.bends,k)&&Array.isArray(p.bends[k])&&p.bends[k].length<=6&&p.bends[k].every(point)))customPlan=p;
   }catch{}
 }
 loadCustom();
@@ -72,6 +83,7 @@ function planStatus(){
   $('undoMove').disabled=!undoPlan;
   $('editFloor').setAttribute('aria-pressed',String(editing));
   $('planHint').textContent=editing?'Drag a building or an orange joint. Changes stay in My layout on this device.':
+    planName==='lanes'?'Eight connected pairs. The outer lane separates Evaluator traffic from Verifier traffic.':
     ['open','short'].includes(planName)?'Shortest weighted path across 120 assignments to these five sites. Based on Stage 1 handoffs.':
     'Positions and rail bends only. Recorded work stays unchanged.';
   const delta=Math.round(100*planCost({origins,bends})/planCost(originalPlan))-100;
@@ -92,7 +104,7 @@ function togglePlans(on){
 }
 function editHandles(){
   if(!editing)return '';
-  return `<g class="joints">${paths.map(k=>{
+  return `<g class="joints">${drawnPaths({bends}).map(k=>{
     const b=bends[k],pts=b.length?b:[segment(trackPoints(+k[0],+k[1]),.5)];
     return pts.map((p,i)=>{
       const [x,y]=ground(p);
@@ -155,7 +167,7 @@ function paintMove(){
   // Reuse the buildings and the running packages. Reproject only changed rails.
   const affected=k=>hit.k?k===hit.k:k.includes(String(hit.index));
   const bed=$('tracks').children;
-  paths.forEach((k,i)=>{
+  drawnPaths({bends}).forEach((k,i)=>{
     if(!affected(k))return;
     const d=chain(trackPoints(+k[0],+k[1]).map(ground));
     for(let j=i*3;j<i*3+3;j++)bed[j].setAttribute('d',d);

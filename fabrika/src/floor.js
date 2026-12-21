@@ -95,6 +95,8 @@ function drawFloor() {
   if(gap>0&&labels[4][0]+208>labels[3][0])labels[4][0]=labels[3][0]-210;
   const adjusted=planName!=='original'||Math.abs(camera.yaw)>19||camera.tilt>.59||camera.tilt<.40;
   if(editing)labels=centers.map(([x,y],i)=>[x-[61,42,55,46,55][i],y+camera.tilt*99+14]);
+  else if(planName==='lanes'&&Math.abs(camera.yaw)<.1&&Math.abs(camera.tilt-.48)<.0001)
+    labels=[[184,33],[653,350],[69,357],[801,43],[180,448]];
   else if(adjusted)labels=placeLabels(centers);
   const wires=labels.map(([x,y],i)=>{
     const [a,b]=centers[i];
