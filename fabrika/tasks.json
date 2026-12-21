@@ -1,19 +1,15 @@
 {
   "done": [
-    "Verify all four closing Git trees",
-    "Connect DNS and embed the original type and mark",
-    "Index 52 commits and 61 ledger or archive records",
-    "Replay the timeline and inspect five stations",
-    "Check all 113 records in Chromium",
-    "Publish v0 over HTTPS and verify the live file",
-    "Pin notes to the current scene and export JSON",
-    "Recover a draft after a build change in Chromium"
+    "Verify all four closing Git trees and 52 agent commits",
+    "Follow the work across five stations and four stages",
+    "Read 28 ledger revisions and selected Git changes",
+    "Check all 113 events and both overlapping build pairs",
+    "Publish the replay and the offline file",
+    "Test notes in separate browsers and recover a draft during deployment",
+    "Check playback in Firefox and Chromium at 320–1920 px"
   ],
-  "doing": [
-    "Verify shared notes on phones and desktop browsers"
-  ],
+  "doing": [],
   "next": [
-    "Check live board isolation",
-    "Match the BAND export when available"
+    "Match the full BAND room export when available"
   ]
 }

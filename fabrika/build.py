@@ -57,6 +57,38 @@ with TemporaryDirectory() as td:
         files=[rec.split('\t') for rec in git('show','--format=','--numstat',sha).splitlines() if rec]
         add(t,r,'COMMIT',s,sha[:8],title,'agent-history.bundle',files=files,full=sha)
     assert len(events)==52
+    # Only authored, display-safe excerpts of the published product and its stage ledger.
+    # Never emit a transcript, private path, arbitrary diff or test fixture.
+    for e in events:
+        n,h=e['s'],e['full']
+        ledger_path=f'factory/ledger-{n}.md'
+        paths=[rec[2] for rec in e['files']]
+        if ledger_path in paths:
+            body=git('show',f'{h}:{ledger_path}')
+            def section(name):
+                return body.split('## '+name+'\n',1)[1].split('\n## ',1)[0].strip()
+            selected=[line[2:] for line in section('Decisions').splitlines()
+                      if line.startswith('- ') and 'failed for all four seats' not in line]
+            assert selected
+            excerpt=re.sub(r'[0-9a-f]{40}',lambda m:m[0][:8],selected[-1])
+            e['book']=dict(wait=section('Expected next record'),entry=excerpt,
+                     outcome=section('Outcome'),fixes=section('Fix rounds used'),
+                     checks=[i for i,line in enumerate(section('Requirements').splitlines()) if line.startswith('- [x]')])
+        if e['r'] not in (1,2):continue
+        # Keep only non-test definitions, public interface lines and the policy switch.
+        samples=[]
+        for f in paths:
+            if not (f.endswith('/INTERFACE.md') or (f.endswith('.py') and 'test' not in f)):continue
+            diff=git('show','--format=','--unified=0',h,'--',f).splitlines()
+            lines=[]
+            for line in diff:
+                if not line.startswith(('+','-')):continue
+                if re.match(r'^[+-]\s*(?:def \w+\([^#]*\)|class \w+|POLICY_SWITCH\s*=)',line):
+                    lines.append(line[0]+' '+line[1:].lstrip().split('#')[0][:120])
+            if lines:samples.append([f,lines[:14]])
+        if samples:e['samples']=samples[:8]
+    assert len([e for e in events if 'book' in e])==28
+
     for i,(a,b) in enumerate(zip(['818d8ef','ccbe139','13f5453','526d76a'],stages),1):
         file=f'stage-{i}/policy.py'
         assert not git('diff','--stat',a,b['sha'],'--',file)

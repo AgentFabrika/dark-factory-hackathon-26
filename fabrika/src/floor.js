@@ -80,27 +80,35 @@ function drawFloor() {
       +box(-33,18,10,50,13,8,paper,edge)+many(6,i=>tube(-27+i*7,25,18,2,1.5,i>3?neon:paper));
   }
   // seat order: conductor, builder, optimizer, verifier, evaluator
-  const centers=[[465,133],[465,270],[207,255],[723,255],[465,393]];
-  const labels=[[185,36],[584,118],[30,318],[754,318],[626,383]];
-  const wires=['M347 61H385L428 79','M575 143H557L504 189','M119 315V301L151 283','M820 315V303L783 283','M618 407H594L554 390'];
+  const labels=[[212,37],[642,123],[14,346],[812,346],[698,447]];
+  const wires=['M415 57H431L486 79','M632 145H605L551 205','M107 345V319L136 304','M909 345V319L878 304','M689 464H646L591 451'];
   const machines=[tower,mill,search,check,bench];
-  const rail=(d)=>`<path d="${d}" stroke="${ink}" stroke-width="14"/><path d="${d}" stroke="${paper}" stroke-width="12"/><path d="${d}" stroke="${edge}" stroke-width="8" stroke-dasharray="1.4 4"/>`;
+  const device=[
+    '<circle class="signal" cy="-123" r="10" stroke="currentColor" fill="none" stroke-width="2"/>',
+    '<g class="press" fill="currentColor"><path d="M-13 -86l8 4v7l-8 -4zM5 -64l8 4v7l-8 -4z"/></g>',
+    '<path class="scan" d="M-30 -63l57 27" stroke="currentColor" stroke-width="5"/>',
+    '<path class="scan" d="M-38 -63l36 17 33 -16" fill="none" stroke="currentColor" stroke-width="4"/>',
+    '<path class="scan" d="M-45 -45l38 18" stroke="#ff9559" stroke-width="3"/>'
+  ];
   const plant=centers.map(([x,y],i)=>`<g class="machine" data-seat="${i}" data-pin="machine-${i}" role="button" tabindex="0" aria-label="Inspect ${DATA.roles[i].name}">
     <g transform="translate(${x},${y})"><path d="M-110 12L0 -42L110 12L0 67Z" fill="#aec2b9" opacity=".45"/>
     <path class="halo" d="M-120 4L0 -53L120 4L0 62Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="6 4"/>
-    <g class="unit">${deck()}${machines[i]()}</g></g>
+    <g transform="scale(.92)">${deck()}<g class="unit">${machines[i]()}${device[i]}</g></g></g>
     <path class="wire" d="${wires[i]}" fill="none" stroke="currentColor" stroke-width="1.3"/>
     <g class="caption" transform="translate(${labels[i].join(',')})">
-      <rect x="-5" y="-5" width="160" height="59" fill="${paper}" opacity=".96"/>
+      <rect x="-5" y="-5" width="201" height="67" fill="${paper}" opacity=".96"/>
       <rect width="23" height="23" fill="currentColor"/><text x="11.5" y="16.5" text-anchor="middle" fill="${paper}" font-size="13" font-family="Mono">0${i+1}</text>
-      <text x="31" y="19" font-size="24" font-family="Head" fill="currentColor">${DATA.roles[i].name}</text>
-      <text x="1" y="44" font-size="13.5" font-family="Mono" fill="currentColor" id="state${i}"></text>
+      <text x="31" y="19" font-size="26" font-family="Head" fill="currentColor">${DATA.roles[i].name}</text>
+      <text x="1" y="44" font-size="15" font-family="Mono" fill="currentColor" id="state${i}"></text>
+      <rect class="waitbase" x="1" y="52" height="3" width="181" fill="#c5d1c9"/><rect id="fill${i}" x="1" y="52" height="3" width="0" fill="currentColor"/>
     </g></g>`).join('');
-  return `<svg id="factory" viewBox="0 0 940 470" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round">
+  return `<svg id="factory" viewBox="0 0 1030 522" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round">
     <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0" stroke="#91a89d" stroke-width=".8"/></pattern>
     <pattern id="iso" patternUnits="userSpaceOnUse" width="64" height="30.72"><path d="M0 0L64 30.72M64 0L0 30.72" stroke="#86a59a" stroke-width=".65" opacity=".42"/></pattern></defs>
-    <path d="M2 245L465 24L928 245L465 468Z" fill="url(#iso)"/>
-    <path d="M58 256L465 62L872 256L465 450Z" fill="none" stroke="#53766e" stroke-dasharray="4 6" opacity=".6"/>
-    <g fill="none">${rail('M207 255L465 133L723 255L465 393Z')}${rail('M207 255L330 314L465 250L600 314L723 255')}${rail('M465 105V398')}</g>
-    ${plant}</svg>`;
+    <path d="M2 267L515 21L1028 267L515 513Z" fill="url(#iso)"/>
+    <path d="M30 270L515 38L1000 270L515 502Z" fill="none" stroke="#53766e" stroke-dasharray="4 6" opacity=".6"/>
+    <g fill="none">${beltNetwork()}</g>
+    <g id="belts" fill="none" pointer-events="none"></g>
+    ${plant}
+    <g id="packages"></g></svg>`;
 }

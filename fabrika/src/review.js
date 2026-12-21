@@ -53,7 +53,7 @@ if(hosted){
       const x=rect.left+n.x*rect.width,y=rect.top+n.y*rect.height;
       if(x<0||x>innerWidth||y<0||y>innerHeight)return;
       const hit=document.elementFromPoint(x,y);
-      if(!hit||!(el.contains(hit)||hit.contains(el)||el.matches('.machine')&&hit.closest('#factory')))return;
+      if(!hit||!(el.contains(hit)||hit.contains(el)||el.matches('.machine,.cargo')&&hit.closest('#factory')))return;
       const pin=document.createElement('button');
       pin.className='pin';pin.style.left=x+'px';pin.style.top=y+'px';
       pin.textContent=i<0?'+':String(i+1);pin.title=n.note||'New annotation';

@@ -35,9 +35,10 @@ function keep(){
 }
 function restore(h){
   const q=new URLSearchParams(h.replace(/^#/,''));
-  idx=q.has('e')&&log[+q.get('e')]?+q.get('e'):failureEvent.i;
+  idx=q.has('e')&&log[+q.get('e')]?+q.get('e'):intro.i;
   const e=log[idx];clock=clamp(+q.get('t')||e.time,e.time,Math.max(e.time,(log[idx+1]?.time??last+1)-1));
   seat=q.has('r')&&roles[+q.get('r')]?+q.get('r'):-1;
+  progress=clamp((clock-e.time)/Math.max(1,(log[idx+1]?.time??clock)-e.time),0,1);
   exploded=q.get('x')==='1';
   mode=q.get('v')==='overview'?'overview':'floor';
 }
@@ -58,44 +59,36 @@ function explanation(e){
   }
 }
 function bars(){
-  const stagesHTML=stages.map((s,i)=>`<button data-stage="${i+1}" data-pin="stage-${i+1}"><code>${two(i+1)}</code>${s.title}<small></small></button>`).join('');
+  const stagesHTML=stages.map((s,i)=>`<button data-stage="${i+1}" data-pin="stage-${i+1}"><code>Stage ${i+1}</code><span>${cycleNames[i]}</span><small></small></button>`).join('');
   $('stagebar').innerHTML=stagesHTML;
+  $('laneNames').innerHTML=roles.map((r,i)=>`<button data-seat="${i}" aria-label="Inspect ${r.name}">${r.name}</button>`).join('');
   $('time').min=first;$('time').max=last;
   const pos=t=>100*(t-first)/(last-first);
   $('bars').innerHTML=stages.map((s,i)=>{
     const left=i?pos(log.find(e=>e.s===i+1).time):0;
     const right=i===stages.length-1?100:pos(log.find(e=>e.s===i+2).time);
     return `<span style="left:${left}%;width:${right-left}%"></span><small style="left:${left}%">${i?s.start.slice(0,5):log[0].t.slice(0,5)}</small>`;
-  }).join('')+log.map(e=>`<i style="left:${pos(e.time)}%;top:${e.r<0?0:2+e.r*8}px;background:${e.k==='FAIL'||e.k==='FIX'?'var(--coral)':e.k==='COMMIT'?'#71908a':'var(--ink)'};${e.r<0?'height:40px':e.k==='FAIL'?'width:6px':''}"></i>`).join('')+
+  }).join('')+log.map(e=>`<i style="left:${pos(e.time)}%;top:${e.r<0?0:3+e.r*12}px;background:${e.k==='FAIL'||e.k==='FIX'?'var(--coral)':e.k==='COMMIT'?'#71908a':'var(--ink)'};${e.r<0?'height:58px':e.k==='FAIL'?'width:6px':''}"></i>`).join('')+
     `<small style="right:0">${log.at(-1).t.slice(0,5)}</small><div class="cursor" id="cursor"></div>`;
 }
 function floor(){
-  return `<div class="plate-top"><div><small>Exposure &nbsp; / &nbsp; BAND RUN 08</small><h1>Factory floor</h1></div>
-    <button id="spread" class="hollow" aria-pressed="false">⤢ &nbsp; Explode</button></div>
+  return `<div class="plate-top"><div><small id="stageinfo"></small><h1 id="scene"></h1></div>
+    <div class="floor-actions"><button data-replay="0">↺ Start run</button>
+    <button data-replay="${intro.i}">Watch repair</button><button id="spread" aria-pressed="false">⤢ Explode</button></div></div>
     <div class="drawing">${drawFloor()}</div>
-    <div class="plate-bottom"><small>FIG. 01 &nbsp; / &nbsp; Select a station to inspect</small><code>5 seats &nbsp;·&nbsp; 52 commits</code></div>`;
+    <div class="shipping" data-pin="handoff"><div id="sequence"></div><div id="waiting"></div></div>`;
 }
 function overview(){
   return `<div id="diagram" data-pin="brief"><small>Memory Leak &nbsp; / &nbsp; EXPOSURE &nbsp; / &nbsp; RUN 08</small>
   <h1>What gets patched<br>today?</h1><p class="lead">A fleet has more vulnerable packages than maintenance slots. Every day an upgrade waits, the cost grows. Five agents built a service to decide which upgrades go first.</p>
-  <div class="row"><button class="solid" data-go="0">Start at dispatch &nbsp; →</button>
-  <button class="hollow" data-go="${failureEvent.i}">See the failed load test &nbsp; ↗</button></div>
+  <div class="row"><button class="solid" data-replay="0">Start at dispatch &nbsp; →</button>
+  <button class="hollow" data-replay="${intro.i}">Watch the repair &nbsp; ↗</button></div>
   <div class="facts">${fields([['BAND · Exposure-10','1 dispatch / 5 agents'],['OpenCode Go','DeepSeek V4.1 Flash · high'],['Service','Python 3.12 · Docker'],['First to last agent message','5 h 08 m 49 s']])}</div></div>`;
 }
 function summary(){
   return `<small>Run 08 &nbsp; / &nbsp; 21 Dec 2026</small><h2>Four stages closed</h2><p>Each closing revision passed both checks. Select a stage to see the measured result.</p>`+
     stages.map((s,i)=>clickTo(closeOf(i+1),s.title)).join('')+
     `<p class="meta">Evaluator measurements · team archive</p><button class="link" data-action="diff">Compare the two stage 4 builds ↗</button>`;
-}
-function seatPanel(e){
-  const r=roles[seat],items=log.filter(a=>a.r===seat&&a.s===e.s),recent=items.filter(a=>a.i<=idx).at(-1);
-  return `<div class="row"><small>Station ${two(seat+1)} / ${r.job}</small><button class="link" data-action="follow">← Event</button></div>
-    <h2>${r.name}</h2><p class="lead">${r.desc}</p>
-    <button class="hollow" data-action="mandate" data-pin="mandate-${seat}">Read mandate ↗</button>
-    <p class="meta">Entire run · ${r.calls} tool calls · ${log.filter(a=>a.r===seat&&a.k==='COMMIT').length} commits</p>
-    <div class="line"><small>Stage ${two(e.s)} · latest by ${stamp(clock)}</small></div>
-    ${recent?clickTo(recent)+`<p>${explanation(recent)}</p>`:'<p>No record from this station yet.</p>'}
-    <p class="meta">All stage records</p>${items.map(a=>clickTo(a,a.h||'—')).join('')}`;
 }
 function measure(s,failed=false){
   const data=failed?failure:s;
@@ -104,26 +97,8 @@ function measure(s,failed=false){
     <div class="meter ${failed?'red':'ok'}"><div style="width:${100*data.peak/1400}%"></div><i></i></div>
     <div class="row"><code>p99 &nbsp;${data.p99} ms</code><code>2 CPUs · 3 GB</code></div></div>`;
 }
-function eventPanel(e){
-  const s=stages[e.s-1],failed=e.k==='FAIL',final=e.h===s.sha&&['PASS','CLOSE','END'].includes(e.k);
-  const commit=log.find(a=>a.k==='COMMIT'&&a.h===e.h);
-  const linked=milestones.filter(a=>a.i>idx)[0];
-  const title=failed?'Too slow under load':e.k==='CLOSE'?s.title:e.k==='END'?'All stages closed':e.k==='FIX'?'One repair round':e.k==='DISPATCH'?'A single dispatch':actor(e);
-  return `<div class="row"><small>Stage ${two(e.s)} &nbsp; / &nbsp; ${e.bound?'by ':''}${e.t} UTC</small>
-    <span class="verdict ${tone(e.k)}">${e.k}</span></div>
-    <h2>${title}</h2><p class="lead">${explanation(e)}</p>
-    ${failed||final?measure(s,failed):''}
-    ${e.files?fileList(e.files):''}
-    ${e.k==='HANDOFF'?fields([['policy.py · Git blob',s.blob]]):''}
-    ${e.r>=0?`<button class="jump" data-seat="${e.r}" data-pin="station-link"><small>Station</small><span>${actor(e)} ↗</span></button>`:''}
-    ${commit?`<button class="jump" data-go="${commit.i}" data-pin="revision-link"><small>Git commit</small><span><code>${e.h}</code> ↗</span></button>`:''}
-    ${e.s===failureEvent.s&&linked?`<button class="solid advance" data-go="${linked.i}">Next &nbsp; / &nbsp; ${actor(linked)} · ${linked.k} &nbsp; →</button>`:''}
-    ${e.s===failureEvent.s?'<button class="link" data-action="diff">Compare builds ↗</button>':''}
-    ${final?`<p class="meta">Mean loss reduction vs. starting policy</p>${fields(s.gains.map(([k,v])=>[k.replace('_',' '),v+'%']))}<p>${s.checks} shipped checks passed.</p>`:''}
-    <button class="link" data-action="req">Stage requirements ↗</button>
-    <p class="meta source">${esc(e.src)}${e.bound?' · FIX recorded by this time':''}${e.k==='NUDGED'?' · minute precision':''}</p>`;
-}
 function drawTime(){
+  moveTraffic();
   $('time').value=Math.floor(clock);$('stamp').textContent=stamp(clock)+' UTC';
   $('cursor').style.left=100*(clock-first)/(last-first)+'%';
 }
@@ -135,45 +110,48 @@ function render(){
   }
   art.classList.toggle('explode',exploded);
   if($('spread'))$('spread').setAttribute('aria-pressed',String(exploded));
+  all('#laneNames button').forEach((b,i)=>b.classList.toggle('active',i===(seat<0?e.r:seat)));
   all('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
   $('inspect').classList.toggle('on',mode==='floor'&&seat>=0);
   all('#stagebar button').forEach((b,i)=>{
     const current=e.s===i+1;b.classList.toggle('on',current);
     b.querySelector('small').textContent=idx>=closeOf(i+1).i?'✓ Closed':current?'In progress':'';
   });
-  all('.machine').forEach((g,i)=>{
-    const recent=log.slice(0,idx+1).reverse().find(a=>a.r===i&&a.s===e.s);
-    g.classList.toggle('selected',i===(seat<0?e.r:seat));
-    g.classList.toggle('alarm',recent?.k==='FAIL'||recent?.k==='FIX');
-    g.setAttribute('aria-pressed',String(i===seat));
-    $('state'+i).textContent=recent?recent.k+(innerWidth<590?'':' · '+recent.t.slice(0,5)):'—';
-  });
-  $('detail').innerHTML=mode==='overview'?summary():seat>=0?seatPanel(e):eventPanel(e);
-  $('detail').scrollTop=0;
+  if(mode==='floor')showTraffic(e);
+  const detail=$('detail'),persist=detail.dataset.station===String(seat)&&seat>=0;
+  const scroll=persist?detail.scrollTop:0;
+  detail.dataset.station=seat;
+  detail.innerHTML=mode==='overview'?summary():seat>=0?stationTrace(seat):journal(e);
+  detail.scrollTop=scroll;
   $('trail').textContent=`${idx+1} / ${log.length}   ·   ${actor(e)}  /  ${e.k}  ${e.h}`;
   $('prev').disabled=!idx;$('next').disabled=idx===log.length-1;
   drawTime();keep();hooks.render?.();
 }
 function pause(){
-  cancelAnimationFrame(run);run=0;previous=0;$('play').textContent='▶';
-  $('play').setAttribute('aria-label','Play replay');keep();
+  cancelAnimationFrame(run);run=0;previous=0;
+  setPlaying(false);keep();hooks.render?.();
 }
 function openPanel(key){
   if(key==='events')showLog();
   if(key==='sources')$('sources').click();
-  if(['diff','req'].includes(key)||key==='mandate'&&seat>=0)actions[key]();
+  if(/^cargo[0-9]+$/.test(key))cargoPanel(+key.slice(5));
+  if(['diff','req','trace','ledger'].includes(key)||key==='mandate'&&seat>=0)actions[key]();
 }
 function go(i,r=-1,v='floor'){
   pause();if($('modal').open)$('modal').close();panel='';
-  idx=clamp(i,0,log.length-1);clock=log[idx].time;seat=r;mode=v;render();
+  idx=clamp(i,0,log.length-1);clock=log[idx].time;progress=0;seat=r;mode=v;render();
 }
 function seek(t){
   clock=clamp(t,first,last);
   const i=log.findLastIndex(e=>e.time<=clock);
+  progress=clamp((clock-log[i].time)/Math.max(1,(log[i+1]?.time??clock)-log[i].time),0,1);
   if(i!==idx||mode!=='floor'){idx=i;mode='floor';render()}else drawTime();
 }
 function tick(now){
-  if(previous)seek(clock+Math.min(now-previous,300)*speed/1000);
+  if(previous){
+    const dt=Math.min(now-previous,300)/1000;
+    if(pace==='story')storyStep(dt);else seek(clock+dt*speed);
+  }
   previous=now;
   if(clock>=last)return pause();
   run=requestAnimationFrame(tick);
@@ -182,7 +160,7 @@ function togglePlay(){
   if(run)return pause();
   if(clock>=last)go(0);
   if(mode!=='floor'){mode='floor';render()}
-  $('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause replay');run=requestAnimationFrame(tick);
+  setPlaying(true);run=requestAnimationFrame(tick);hooks.render?.();
 }
 function worklist(data){
   if(!data)return;
@@ -240,7 +218,7 @@ function bind(){
   $('brand').onclick=()=>{pause();mode='overview';seat=-1;render()};
   $('prev').onclick=()=>go(idx-1,seat);$('next').onclick=()=>go(idx+1,seat);
   $('time').oninput=()=>{pause();seek(+$('time').value);keep()};
-  $('speed').onclick=()=>{speed=({30:60,60:120,120:300,300:600,600:30})[speed];$('speed').textContent=speed+'×'};
+  hooksForFloor();
   $('play').onclick=togglePlay;$('events').onclick=showLog;
   $('modal').addEventListener('close',()=>{
     if(!$('modal').open){panel='';keep();hooks.render?.()}
@@ -249,18 +227,21 @@ function bind(){
   $('progress').onclick=()=>{$('todo').hidden=!$('todo').hidden;$('progress').setAttribute('aria-expanded',String(!$('todo').hidden))};
   $('sources').onclick=()=>modal('Sources / '+VER,`<h2>Exposure · BAND Run 08</h2><p class="lead">One human dispatch, five agents and four stages. A reconstruction of the run on 21 December 2026.</p>
     <h3>What the clock shows</h3><p>${log.length} records from the four stage ledgers, the archive summary and 52 agent commits. The full BAND room is absent from the source revision. Nudge times are precise to the minute. The FIX timestamp is an upper bound from Git. The final sender is unknown.</p>
-    <p>Each lane is one station in number order. Pale ticks indicate commits and dark ticks indicate records. Red marks the failed check and repair. The floor is a schematic. Each station shows its most recent record in this stage.</p>
+    <p>The five lanes run from Conductor to Evaluator in station number order. Story playback compresses long intervals and holds short events. The timer counts down to the recorded reply and includes waiting. SPEC and LOAD carry the build number. The Conductor’s ledger can lag behind the reply until its next commit. The belts show selected handoffs from the role contracts. Package positions show replay progress, not network timing. Pale ticks indicate commits and dark ticks indicate records. Red marks the failed check and repair. Select a station for its trace or a package to inspect its destination. Ledger excerpts are selected from the recorded Git revisions.</p>
     <h3>What can be verified</h3><p>All four closing trees match the archived stage folders. Policy files match their handoffs. Every performance number here comes from the team’s Evaluator. Official scores are unknown.</p>
     <p><code>factory5 · archive ${DATA.archive} · band-run8-2026-12-21<br>README.md · agent-history.bundle · ledger-1…4.md</code></p>
     ${hosted?'<a class="hollow" href="/Fabrika.html" download="Fabrika.html">Download offline replay ↓</a>':''}`,'sources');
   document.addEventListener('click',ev=>{
     const el=ev.target.closest('button,[data-seat]');
+    if(el?.matches('[data-go],[data-seat],[data-stage],[data-mode],[data-replay]')&&!el.matches('#play')){
+      keep();try{history.pushState(null,'',location.hash)}catch{}
+    }
     if(!ev.target.closest('#progress,#todo')&&!$('todo').hidden)$('progress').click();
     if(!el)return;
     const d=el.dataset;
     if(d.go!=null)go(+d.go);
     if(d.mode){pause();mode=d.mode;seat=-1;render()}
-    if(d.stage)go(closeOf(+d.stage).i);
+    if(d.stage){const start=cycles[+d.stage-1].open.i;if(run)replayAt(start);else go(start)}
     if(d.seat!=null){pause();mode='floor';seat=+d.seat;render()}
     if(d.action)actions[d.action]?.();
     if(el.id==='spread'){exploded=!exploded;render()}
@@ -276,15 +257,20 @@ function bind(){
   });
 }
 function start(){
+  const replay=new URLSearchParams(location.hash.slice(1)).get('play');
+  const auto=(!location.hash||replay==='repair'||replay==='run')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   restore(location.hash);bars();bind();
   if(hosted){$('progress').textContent='Worklist';refresh();setInterval(refresh,9000)}
   else $('progress').hidden=true;
   const key=new URLSearchParams(location.hash.slice(1)).get('p');
   hooks.start?.();render();openPanel(key);hooks.ready?.();
+  if(auto&&!panel&&!$('write').open){if(replay==='run')go(0);togglePlay()}
 }
 window.addEventListener('DOMContentLoaded',start);
 window.addEventListener('hashchange',()=>{pauseBeforeHash()});
 matchMedia('(max-width:589px)').addEventListener('change',render);
 function pauseBeforeHash(){
   const h=location.hash;pause();if($('modal').open)$('modal').close();panel='';restore(h);hooks.hash?.(h);render();openPanel(new URLSearchParams(h.slice(1)).get('p'));
+  const replay=new URLSearchParams(h.slice(1)).get('play');
+  if(replay==='repair'||replay==='run')replayAt(replay==='repair'?intro.i:0);
 }
