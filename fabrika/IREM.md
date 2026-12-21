@@ -8,10 +8,12 @@ cd fabrika-irem/fabrika
 python3 build.py
 ~~~
 
+Yeni kamerayı ve çalışma alanlarını almak istersen önce çalışma ağacının temiz olduğunu doğrula. `fabrika-irem` dalındayken `git fetch origin fabrika-run8` ve ardından `git merge --ff-only FETCH_HEAD` çalıştırabilirsin. Dallar ayrıldıysa bu komut değişiklikleri ezmeden durur. Önce farkları incele. Görünümün bağımsız çalışması için kendi sunucunu kurman gerekmez.
+
 Ajan için görev
 
 - İrem'in tasarımını yalnızca `fabrika-irem` dalında geliştir. `irem` arşiv dalını, `Ata`, `fabrika-run8`, diğer tasarımları ve ajanların ürettiği ürün klasörlerini değiştirme. Bir çalışma dizini zaten varsa önce dalı ve kaydedilmemiş işleri kontrol et.
-- `src/page.html` kabuk, `src/style.css` stil, `src/floor.js` binalar, `src/flow.js` paketler ve kayıtlar, `src/app.js` oynatıcı, `src/review.js` notlar, `src/versions.js` sürümler. Bağımsız JS dosyaları alfabetik eklenir. Aynı sayfada ve çevrimdışı çalışacak şekilde geliştir. Dış bağımlılık yükleme.
+- `src/page.html` kabuk, `src/style.css` stil, `src/floor.js` binalar, `src/flow.js` kayıtlar ve yönler, `src/operations.js` eylemler, `src/parcel.js` paketler, `src/story.js` açılış, `src/trace.js` istasyon geçmişi, `src/motion.js` hareket, `src/app.js` oynatıcı, `src/review.js` notlar, `src/versions.js` sürümler. Bağımsız JS dosyaları alfabetik eklenir. Aynı sayfada ve çevrimdışı çalışacak şekilde geliştir. Dış bağımlılık yükleme.
 - Ortak deneme sahnesi Stage 1. Kullanıcı tek bakışta amacı, eldeki işi, cevabı kimin beklediğini ve çıktıyı görebilsin. Önceki onay başka bir sürüme aktarılamaz. Kayıt dışı ajan sözü, niyet veya ölçüm üretme. Paket hareketi şematiktir.
 - Tek bir görsel fikri dene. Yeni logoyu Ata ayrıca çalışıyor. Kemik beyazı, karbon ve tek vurgu kullan. Versiyon seçiciyi, aynı ana dönüşü, karşılaştırmayı, notları ve klavye kullanımını koru.
 - `python3 build.py` sonrasında `out/index.html` dosyasını tarayıcıda aç. İstersen yerel olarak `python3 -m http.server 8080 --bind 127.0.0.1 --directory out` kullan. Paylaşılan notlar ve sürüm servisi yayında çalışır. Masaüstünde ve telefonda paketi, istasyonu, sahne atlamayı ve zaman çizgisini dene.
