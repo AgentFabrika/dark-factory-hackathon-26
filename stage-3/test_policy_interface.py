@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Interface tests for stage-2/policy.py (Optimizer-owned, stdlib only).
+"""Interface tests for stage-3/policy.py (Optimizer-owned, stdlib only).
 
 Run from the repository root with:
-    python3 stage-2/test_policy_interface.py
+    python3 stage-3/test_policy_interface.py
 """
 
 from __future__ import annotations
@@ -281,6 +281,61 @@ def check_plan(snap, plan):
               for u in plan if u["ecosystem"] != "plain"}
     cost = len(groups) + sum(1 for u in plan if u["ecosystem"] == "plain")
     assert cost <= slots, f"slot cost {cost} > {slots}"
+    # Stage-3 rule 3: requirements incident to upgraded packages must hold after
+    # all of a deployment's upgrades are carried out together.
+    req_index = {}
+    raw_rel = snap.get("releases")
+    rel_rows = []
+    if isinstance(raw_rel, list) and raw_rel:
+        rel_rows = raw_rel
+    else:
+        grouped = snap.get("releases_by_package") or {}
+        if isinstance(grouped, dict):
+            for k, rows in grouped.items():
+                if isinstance(rows, list):
+                    eco = k.split("/", 1)[0] if "/" in k else "plain"
+                    pkg = k.split("/", 1)[1] if "/" in k else k
+                    for r in rows:
+                        if isinstance(r, dict):
+                            rel_rows.append({"ecosystem": eco, "package": pkg, **r})
+                elif isinstance(rows, dict):
+                    for pkg, vals in rows.items():
+                        for r in vals:
+                            if isinstance(r, dict):
+                                rel_rows.append({"ecosystem": k, "package": pkg, **r})
+            if isinstance(raw_rel, dict):
+                for pkg, vals in raw_rel.items():
+                    for r in vals:
+                        if isinstance(r, dict):
+                            rel_rows.append({"ecosystem": "plain", "package": pkg, **r})
+    for r in rel_rows:
+        eco = r.get("ecosystem", "plain")
+        pkg = r["package"]
+        reqs = r.get("requires") or []
+        if reqs:
+            req_index[(eco, pkg, vorder(eco, r["version"]))] = [
+                (f"{eco}/{rq['package']}", rq["range"]) for rq in reqs]
+    upgrades_by_dep = {}
+    for u in plan:
+        upgrades_by_dep.setdefault(u["deployment_id"], {})[
+            f"{u['ecosystem']}/{u['package']}"] = u["version"]
+    for dep_id, upmap in upgrades_by_dep.items():
+        d = deps[dep_id]
+        running = {(p.get("ecosystem", "plain"), p["package"]): p["version"]
+                   for p in d["packages"]}
+        final = {f"{e}/{p}": v for (e, p), v in running.items()}
+        final.update(upmap)
+        moved = set(upmap)
+        for key, ver in final.items():
+            eco_k, pkg_k = key.split("/", 1)
+            for dep_key, rng in req_index.get(
+                    (eco_k, pkg_k, vorder(eco_k, ver)), ()):
+                if key in moved or dep_key in moved:
+                    dep_eco, _ = dep_key.split("/", 1)
+                    dep_ver = final.get(dep_key)
+                    assert dep_ver is not None and inside(
+                        dep_eco, dep_ver, [rng]), \
+                        f"stage-3 requirement broken on {dep_id}: {key} {ver} needs {dep_key}"
     if cost < slots:
         done = {(u["deployment_id"], u["ecosystem"], u["package"]) for u in plan}
         for e in snap.get("open_exposures") or ():
@@ -755,6 +810,96 @@ def test_bounded_decision_time_at_max_shape():
     elapsed_ms = (time.perf_counter() - t0) * 1000
     check_plan(snap, plan)
     assert elapsed_ms < 400.0, f"decision took {elapsed_ms:.1f} ms"
+
+
+@test
+def test_upgraded_package_requirement_forces_dependency_upgrade():
+    snap = {
+        "day": 0, "slots": 2,
+        "deployments": [dep("d1", [("wren", "liba", "1.0.0"),
+                                   ("wren", "libb", "1.0.0")])],
+        "releases": [
+            {"ecosystem": "wren", "package": "liba", "version": "1.0.0",
+             "day": 0, "yanked": False, "requires": [
+                 {"package": "libb", "range": {"introduced": "1.0.0",
+                                               "fixed": "2.0.0"}}]},
+            {"ecosystem": "wren", "package": "liba", "version": "2.0.0",
+             "day": 0, "yanked": False, "requires": [
+                 {"package": "libb", "range": {"introduced": "2.0.0",
+                                               "fixed": None}}]},
+            {"ecosystem": "wren", "package": "libb", "version": "1.0.0",
+             "day": 0, "yanked": False, "requires": []},
+            {"ecosystem": "wren", "package": "libb", "version": "2.0.0",
+             "day": 0, "yanked": False, "requires": []},
+        ],
+        "advisories": [adv("A1", "wren", "liba",
+                           [{"introduced": "1.0.0", "fixed": "2.0.0"}])],
+        "open_exposures": [exp("d1", "A1", "wren", "liba", "1.0.0")],
+    }
+    plan = POLICY.build_plan(snap)
+    by_pkg = {u["package"]: u["version"] for u in plan}
+    assert by_pkg.get("liba") == "2.0.0" and by_pkg.get("libb") == "2.0.0", plan
+    assert check_plan(snap, plan) == 2
+
+
+@test
+def test_requirement_on_upgraded_package_forces_client_upgrade():
+    snap = {
+        "day": 0, "slots": 2,
+        "deployments": [dep("d1", [("wren", "liba", "1.0.0"),
+                                   ("wren", "libc", "1.0.0")])],
+        "releases": [
+            {"ecosystem": "wren", "package": "liba", "version": "1.0.0",
+             "day": 0, "yanked": False, "requires": []},
+            {"ecosystem": "wren", "package": "liba", "version": "2.0.0",
+             "day": 0, "yanked": False, "requires": []},
+            {"ecosystem": "wren", "package": "libc", "version": "1.0.0",
+             "day": 0, "yanked": False, "requires": [
+                 {"package": "liba", "range": {"introduced": "1.0.0",
+                                               "fixed": "2.0.0"}}]},
+            {"ecosystem": "wren", "package": "libc", "version": "2.0.0",
+             "day": 0, "yanked": False, "requires": [
+                 {"package": "liba", "range": {"introduced": "2.0.0",
+                                               "fixed": None}}]},
+        ],
+        "advisories": [adv("A1", "wren", "liba",
+                           [{"introduced": "1.0.0", "fixed": "2.0.0"}])],
+        "open_exposures": [exp("d1", "A1", "wren", "liba", "1.0.0")],
+    }
+    plan = POLICY.build_plan(snap)
+    by_pkg = {u["package"]: u["version"] for u in plan}
+    assert by_pkg.get("liba") == "2.0.0" and by_pkg.get("libc") == "2.0.0", plan
+    assert check_plan(snap, plan) == 2
+
+
+@test
+def test_requirements_from_grouped_release_summary():
+    snap = {
+        "day": 0, "slots": 2,
+        "deployments": [dep("d1", [("wren", "liba", "1.0.0"),
+                                   ("wren", "libb", "1.0.0")])],
+        "releases_by_package": {
+            "wren/liba": [
+                {"version": "1.0.0", "day": 0, "yanked": False, "requires": [
+                    {"package": "libb", "range": {"introduced": "1.0.0",
+                                                  "fixed": "2.0.0"}}]},
+                {"version": "2.0.0", "day": 0, "yanked": False, "requires": [
+                    {"package": "libb", "range": {"introduced": "2.0.0",
+                                                  "fixed": None}}]},
+            ],
+            "wren/libb": [
+                {"version": "1.0.0", "day": 0, "yanked": False, "requires": []},
+                {"version": "2.0.0", "day": 0, "yanked": False, "requires": []},
+            ],
+        },
+        "advisories": [adv("A1", "wren", "liba",
+                           [{"introduced": "1.0.0", "fixed": "2.0.0"}])],
+        "open_exposures": [exp("d1", "A1", "wren", "liba", "1.0.0")],
+    }
+    plan = POLICY.build_plan(snap)
+    assert {u["package"]: u["version"] for u in plan} == {
+        "liba": "2.0.0", "libb": "2.0.0"}, plan
+    assert check_plan(snap, plan) == 2
 
 
 def main():

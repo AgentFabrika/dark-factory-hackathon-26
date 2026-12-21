@@ -622,3 +622,596 @@ def _fill_spare(st: _Day, chosen_units, chosen_groups, cost, slots):
 
 
 plan_upgrades = build_plan
+
+
+
+
+GAP_OFFSET = 11
+
+
+
+
+
+
+
+
+class Day3:
+    def __init__(self, snap):
+        base = _Day(snap)
+        self.snap = snap
+        self.base = base
+        self.day = base.day
+        self.slots = base.slots
+        self.deps = base.deps
+        self.targets = base.targets
+        self.advisories_by_key = base.advisories_by_key
+        self.open_by_unit = base.open_by_unit
+        self.adv_by_id = {}
+        for rows in self.advisories_by_key.values():
+            for adv in rows:
+                self.adv_by_id[adv["id"]] = adv
+        self.reqs = {}
+        raw = snap.get("releases")
+        rows = []
+        if isinstance(raw, list) and raw:
+            rows = raw
+        else:
+            grouped = snap.get("releases_by_package")
+            if isinstance(grouped, dict):
+                for k, vals in grouped.items():
+                    if isinstance(vals, list):
+                        if "/" in k:
+                            eco, pkg = k.split("/", 1)
+                        else:
+                            eco, pkg = "plain", k
+                        for r in vals:
+                            if isinstance(r, dict):
+                                rows.append({"ecosystem": eco, "package": pkg, **r})
+                    elif isinstance(vals, dict):
+                        for pkg, sub in vals.items():
+                            for r in sub:
+                                if isinstance(r, dict):
+                                    rows.append({"ecosystem": k, "package": pkg, **r})
+            elif isinstance(raw, dict):
+                for pkg, vals in raw.items():
+                    for r in vals:
+                        if isinstance(r, dict):
+                            rows.append({"ecosystem": "plain", "package": pkg, **r})
+        for row in rows:
+            if not isinstance(row, dict) or "ecosystem" not in row:
+                continue
+            eco = row.get("ecosystem", "plain")
+            pkg = row["package"]
+            key = f"{eco}/{pkg}"
+            at = _order(eco, row["version"])
+            req_list = []
+            for req in row.get("requires") or ():
+                rng = req.get("range") or {}
+                intro = rng.get("introduced")
+                fixed = rng.get("fixed")
+                req_list.append((f"{eco}/{req['package']}",
+                                 _order(eco, intro) if intro is not None else None,
+                                 _order(eco, fixed) if fixed is not None else None))
+            self.reqs[(key, at)] = req_list
+
+    def needs(self, key, version_text):
+        eco, _ = key.split("/", 1)
+        return self.reqs.get((key, _order(eco, version_text)), ())
+
+    def holds(self, dep_key, version_text, req):
+        if version_text is None:
+            return False
+        eco, _ = dep_key.split("/", 1)
+        intro, fixed = req[1], req[2]
+        at = _order(eco, version_text)
+        if intro is not None and at < intro:
+            return False
+        if fixed is not None and at >= fixed:
+            return False
+        return True
+
+    def running(self, dep_id):
+        return dict(self.deps[dep_id]["packages"])
+
+    def broken_map(self, dep_id, upgrades_map):
+        running = self.running(dep_id)
+        moved = set(upgrades_map)
+        for k, v in upgrades_map.items():
+            running[k] = v
+        if not moved:
+            return None
+        for key, ver in running.items():
+            for req in self.needs(key, ver):
+                dep_key = req[0]
+                if key in moved or dep_key in moved:
+                    if not self.holds(dep_key, running.get(dep_key), req):
+                        return key, dep_key, req
+        return None
+
+    def value_map(self, dep_id, upgrades_map):
+        dep = self.deps[dep_id]
+        crit = dep["criticality"]
+        gap = dep["gap"]
+        day = self.day
+        running = self.running(dep_id)
+        net = 0
+        exps = self.open_by_unit
+        for key, target_text in upgrades_map.items():
+            cur_text = running.get(key)
+            if cur_text is None:
+                continue
+            eco, _ = key.split("/", 1)
+            cur_o = _order(eco, cur_text)
+            tgt_o = _order(eco, target_text)
+            if cur_o == tgt_o:
+                continue
+            exp_by_adv = {e["advisory_id"]: e
+                          for e in exps.get((dep_id, key), ())}
+            for adv in self.advisories_by_key.get(key, ()):
+                cur_in = _inside(cur_o, adv["ranges"])
+                tgt_in = _inside(tgt_o, adv["ranges"])
+                if cur_in == tgt_in:
+                    continue
+                if cur_in:
+                    e = exp_by_adv.get(adv["id"])
+                    due = e["fix_by"] if e else _fix_by(day, adv["severity"])
+                else:
+                    due = _fix_by(day, adv["severity"])
+                val = _exposure_value(crit, adv, day, due)
+                net += val if cur_in and not tgt_in else -val
+        return net * (gap + GAP_OFFSET)
+
+    def newer_versions(self, key, version_limit=True):
+        running = self.running_cur
+        if key not in running:
+            return []
+        cur_o = _order(*key.split("/", 1)[:1], running[key]) if False else \
+            _order(key.split("/", 1)[0], running[key])
+        vals = [v for v in self.targets.get(key, ())
+                if _order(key.split("/", 1)[0], v) > cur_o]
+        return vals
+
+    def find_closure(self, dep_id, key, target_version, locked=None,
+                     max_states=300, version_cap=5, initial=None):
+        """Find a rule-3 valid upgrade map for dep moving key to target_version."""
+        locked = locked or set()
+        running = self.running(dep_id)
+        self.running_cur = running
+        start = dict(initial or {})
+        start[key] = target_version
+        stack = [start]
+        seen = {frozenset(start.items())}
+        while stack and len(seen) <= max_states:
+            state = stack.pop()
+            problem = self.broken_map(dep_id, state)
+            if problem is None:
+                return state
+            holder, dep_key, req = problem
+            options = []
+            if dep_key not in locked and dep_key in running:
+                eco_d = dep_key.split("/", 1)[0]
+                cur_d = _order(eco_d, running[dep_key])
+                cands = [v for v in self.targets.get(dep_key, ())
+                         if _order(eco_d, v) > cur_d
+                         and self.holds(dep_key, v, req)]
+                for v in reversed(cands[-version_cap:]):
+                    if state.get(dep_key) != v:
+                        options.append((dep_key, v))
+            if holder not in locked and holder in running:
+                eco_h = holder.split("/", 1)[0]
+                cur_h = _order(eco_h, running[holder])
+                cands = [v for v in self.targets.get(holder, ())
+                         if _order(eco_h, v) > cur_h]
+                for v in reversed(cands[-version_cap:]):
+                    if state.get(holder) != v:
+                        options.append((holder, v))
+            for pkg, v in options:
+                nxt = dict(state)
+                nxt[pkg] = v
+                sig = frozenset(nxt.items())
+                if sig in seen:
+                    continue
+                seen.add(sig)
+                stack.append(nxt)
+                if len(seen) > max_states:
+                    break
+        return None
+
+    def resources_for(self, dep_id, move_map):
+        res = []
+        for key, vtext in move_map.items():
+            eco, pkg = key.split("/", 1)
+            at = _order(eco, vtext)
+            if eco == "plain":
+                res.append(("P", dep_id, key, at, vtext))
+            else:
+                res.append(("G", eco, pkg, at, vtext))
+        return frozenset(res)
+
+
+def _res_pref(res):
+    return tuple(sorted((tok[3] for tok in res), reverse=True))
+
+
+def build_plan3(snapshot: dict, opts=None) -> list[dict]:
+    opts = opts or {}
+    day = snapshot["day"]
+    slots = snapshot["slots"]
+    if slots <= 0:
+        return []
+    st = Day3(snapshot)
+    if not st.deps:
+        return []
+    # Generate candidate valid moves per deployment for exposed packages.
+    moves_by_dep = {}
+    all_resources = set()
+    exposures_by_dep = {}
+    for (dep_id, key) in st.open_by_unit:
+        exposures_by_dep.setdefault(dep_id, set()).add(key)
+    target_cap = opts.get("target_cap", 6)
+    for dep_id in sorted(st.deps):
+        dep = st.deps[dep_id]
+        if dep["frozen"] or day % 7 not in dep["windows"]:
+            continue
+        keys = sorted(exposures_by_dep.get(dep_id, ()))
+        if not keys:
+            continue
+        running = st.running(dep_id)
+        dep_moves = {}
+        focus_by_res = {}
+        for key in keys:
+            if key not in running:
+                continue
+            eco = key.split("/", 1)[0]
+            cur_o = _order(eco, running[key])
+            exp_rows = st.open_by_unit.get((dep_id, key), ())
+            newer = [v for v in st.targets.get(key, ())
+                     if _order(eco, v) > cur_o]
+            relevant = []
+            for v in newer:
+                vo = _order(eco, v)
+                closes = False
+                for e in exp_rows:
+                    adv = st.adv_by_id.get(e["advisory_id"])
+                    if adv and not _inside(vo, adv["ranges"]):
+                        closes = True
+                        break
+                if closes:
+                    relevant.append(v)
+            # newest-first, capped
+            for v in reversed(relevant[-target_cap:]):
+                move = st.find_closure(dep_id, key, v,
+                                       max_states=opts.get("max_states", 300),
+                                       version_cap=opts.get("version_cap", 5))
+                if not move:
+                    continue
+                val = st.value_map(dep_id, move)
+                if val <= 0:
+                    continue
+                res = st.resources_for(dep_id, move)
+                if res not in dep_moves or val > dep_moves[res][0]:
+                    dep_moves[res] = (val, move)
+                    focus_by_res[res] = key
+        if dep_moves:
+            # Multi-key composite moves: greedily union compatible single moves
+            # so a deployment can close several packages in one day.
+            singles = [(res, val, mv) for res, (val, mv) in dep_moves.items()]
+            singles.sort(key=lambda x: (-x[1], tuple(sorted(x[0]))))
+            comp_map = {}
+            for _res, _val, mv in singles[:opts.get("composite_inputs", 12)]:
+                if set(mv) & set(comp_map):
+                    continue
+                trial = dict(comp_map)
+                trial.update(mv)
+                if st.broken_map(dep_id, trial) is not None:
+                    continue
+                comp_map = trial
+                comp_res = st.resources_for(dep_id, comp_map)
+                comp_val = st.value_map(dep_id, comp_map)
+                if comp_val > 0:
+                    if comp_res not in dep_moves or comp_val > dep_moves[comp_res][0]:
+                        dep_moves[comp_res] = (comp_val, dict(comp_map))
+                        focus_by_res.setdefault(comp_res, None)
+            # Prune per deployment, keeping global top moves plus best moves
+            # focused on each exposed package.
+            all_items = sorted(dep_moves.items(), key=lambda kv: -kv[1][0])
+            keep_res = [res for res, _val in
+                        all_items[:opts.get("max_moves_per_dep", 12)]]
+            per_key_keep = opts.get("per_key_keep", 2)
+            by_key = {}
+            for res, (val, mv) in all_items:
+                fk = focus_by_res.get(res)
+                if fk is not None:
+                    by_key.setdefault(fk, []).append(res)
+            for fk, lst in by_key.items():
+                keep_res.extend(lst[:per_key_keep])
+            seen_res = set()
+            kept = []
+            for res in keep_res:
+                if res in seen_res:
+                    continue
+                seen_res.add(res)
+                val, mv = dep_moves[res]
+                kept.append((res, val, mv))
+            moves_by_dep[dep_id] = kept
+            for res, val, mv in kept:
+                all_resources.add(res)
+
+    # deterministic within and across processes
+    for dep_id, moves in moves_by_dep.items():
+        pass
+    dep_ids = sorted(moves_by_dep)
+    all_tokens = set()
+    for moves in moves_by_dep.values():
+        for res, _val, _mv in moves:
+            all_tokens.update(res)
+    token_ids = {tok: tid for tid, tok in enumerate(sorted(all_tokens))}
+    encoded_moves = {}
+    for dep_id, moves in moves_by_dep.items():
+        em = []
+        for res, val, mv in moves:
+            em.append((frozenset(token_ids[tok] for tok in res), val, mv))
+        encoded_moves[dep_id] = em
+    dep_index = {dep_id: i for i, dep_id in enumerate(dep_ids)}
+    moves_flat = []
+    token_index = {}
+    option_set = set()
+    for dep_id, moves in encoded_moves.items():
+        di = dep_index[dep_id]
+        for res, val, mv in moves:
+            mi = len(moves_flat)
+            moves_flat.append((di, res, val))
+            option_set.add(res)
+            for tok in res:
+                token_index.setdefault(tok, []).append(mi)
+    selected = frozenset()
+    current_best = [0.0] * len(dep_ids)
+    cost = 0
+    options = sorted(option_set, key=lambda res: tuple(sorted(res)))
+    while cost < slots and options:
+        best = None
+        for res in options:
+            new_tokens = res - selected
+            nc = len(new_tokens)
+            if nc == 0 or cost + nc > slots:
+                continue
+            pool = selected | res
+            cand = set()
+            for tok in new_tokens:
+                lst = token_index.get(tok)
+                if lst:
+                    cand.update(lst)
+            dep_best = {}
+            get_best = dep_best.get
+            for mi in cand:
+                di, mres, mval = moves_flat[mi]
+                if mval > get_best(di, 0.0) and mres <= pool:
+                    dep_best[di] = mval
+            gain = 0.0
+            updates = {}
+            for di, mval in dep_best.items():
+                old = current_best[di]
+                if mval > old:
+                    gain += mval - old
+                    updates[di] = mval
+            if gain <= 0:
+                continue
+            key_cmp = (gain / nc, gain, tuple(sorted(new_tokens)))
+            if best is None or key_cmp > best[0]:
+                best = (key_cmp, res, nc, updates)
+        if best is None:
+            break
+        _score, chosen_res, nc, updates = best
+        selected = selected | chosen_res
+        cost += nc
+        for di, val in updates.items():
+            current_best[di] = val
+        options = [r for r in options if r != chosen_res]
+
+    # Choose each deployment's best feasible move under selected resources.
+    chosen_moves = {}
+    for dep_id, moves in encoded_moves.items():
+        best_val = 0.0
+        best_mv = None
+        best_res = None
+        for res, val, mv in moves:
+            if res <= selected and (val > best_val or (
+                    val == best_val and best_mv is not None
+                    and tuple(sorted(res)) > tuple(sorted(best_res)))):
+                best_val = val
+                best_mv = mv
+                best_res = res
+        if best_mv is not None:
+            chosen_moves[dep_id] = (best_val, best_mv)
+
+    plan = []
+    used_res = set()
+    for dep_id in sorted(chosen_moves):
+        val, mv = chosen_moves[dep_id]
+        for key in sorted(mv):
+            eco, pkg = key.split("/", 1)
+            plan.append({"deployment_id": dep_id, "ecosystem": eco,
+                         "package": pkg, "version": mv[key]})
+        # Count resources for final chosen moves using original token mapping.
+    used_tokens = set()
+    for d in plan:
+        key = f"{d['ecosystem']}/{d['package']}"
+        used_tokens.add((d["ecosystem"], d["package"], _order(d["ecosystem"], d["version"]),
+                         d["deployment_id"] if d["ecosystem"] == "plain" else None))
+    cost = len(used_tokens)
+
+    cost = len(used_res)
+    if cost < slots:
+        if opts.get("pad", False):
+            plan = _pad_to_slots(st, plan, slots, used_res, opts)
+        plan = _rule4_finish(st, plan, slots)
+    plan.sort(key=lambda u: (u["deployment_id"], u["ecosystem"], u["package"]))
+    return plan
+
+
+def _token_for(dep_id, key, vtext):
+    eco, pkg = key.split("/", 1)
+    at = _order(eco, vtext)
+    if eco == "plain":
+        return ("P", dep_id, key, at)
+    return ("G", eco, pkg, at)
+
+
+def _pad_to_slots(st: Day3, plan: list[dict], slots: int, used_res: set,
+                  opts: dict) -> list[dict]:
+    """Add legal upgrades/moves until plan slot cost reaches slots (so rule 4
+    has no remaining closing set requirement), preferring existing groups."""
+    dep_maps = {}
+    resources = set()
+    for u in plan:
+        key = f"{u['ecosystem']}/{u['package']}"
+        dep_maps.setdefault(u["deployment_id"], {})[key] = u["version"]
+        resources.add(_token_for(u["deployment_id"], key, u["version"]))
+    cost = len(resources)
+    day = st.day
+    # Prefer deployments with no upgrades first, then extend existing moves.
+    while cost < slots:
+        added = False
+        order_deps = [d for d in sorted(st.deps) if d not in dep_maps] + \
+                     [d for d in sorted(st.deps) if d in dep_maps]
+        for dep_id in order_deps:
+            if cost >= slots:
+                break
+            dep = st.deps[dep_id]
+            if dep["frozen"] or day % 7 not in dep["windows"]:
+                continue
+            running = st.running(dep_id)
+            existing = dep_maps.get(dep_id, {})
+            for key in sorted(running):
+                if key in existing:
+                    continue
+                eco = key.split("/", 1)[0]
+                cur_o = _order(eco, running[key])
+                cands = [v for v in st.targets.get(key, ())
+                         if _order(eco, v) > cur_o]
+                for v in reversed(cands):
+                    locked = set(existing)
+                    move = st.find_closure(dep_id, key, v, locked=locked,
+                                           initial=existing, max_states=150,
+                                           version_cap=3)
+                    if not move:
+                        continue
+                    added_keys = {k: vv for k, vv in move.items()
+                                  if existing.get(k) != vv}
+                    if not added_keys:
+                        continue
+                    if st.value_map(dep_id, added_keys) < 0:
+                        continue
+                    new_tokens = {_token_for(dep_id, k, vv)
+                                  for k, vv in added_keys.items()} - resources
+                    nc = len(new_tokens)
+                    if nc == 0:
+                        continue
+                    if cost + nc > slots:
+                        continue
+                    for k, vv in added_keys.items():
+                        eco2, pkg2 = k.split("/", 1)
+                        plan.append({"deployment_id": dep_id, "ecosystem": eco2,
+                                     "package": pkg2, "version": vv})
+                        resources.add(_token_for(dep_id, k, vv))
+                        dep_maps.setdefault(dep_id, {})[k] = vv
+                    cost = len(resources)
+                    added = True
+                    break
+                if added:
+                    break
+            if added:
+                break
+        if not added:
+            break
+    return plan
+
+
+def _rule4_finish(st: Day3, plan: list[dict], slots: int) -> list[dict]:
+    """Add rule-3 legal closing sets while cost < slots and one exists."""
+    while True:
+        dep_maps = {}
+        resources = set()
+        for u in plan:
+            key = f"{u['ecosystem']}/{u['package']}"
+            dep_maps.setdefault(u["deployment_id"], {})[key] = u["version"]
+            resources.add(_token_for(u["deployment_id"], key, u["version"]))
+        cost = len(resources)
+        if cost >= slots:
+            break
+        pair_done = {(u["deployment_id"], f"{u['ecosystem']}/{u['package']}")
+                     for u in plan}
+        found = False
+        for (dep_id, key), exps in sorted(st.open_by_unit.items()):
+            dep = st.deps[dep_id]
+            if dep["frozen"] or st.day % 7 not in dep["windows"]:
+                continue
+            if (dep_id, key) in pair_done:
+                continue
+            eco = key.split("/", 1)[0]
+            running = st.running(dep_id)
+            if key not in running:
+                continue
+            cur_o = _order(eco, running[key])
+            existing = dep_maps.get(dep_id, {})
+            locked = set(existing)
+            for e in exps:
+                adv = st.adv_by_id.get(e["advisory_id"])
+                if not adv:
+                    continue
+                closers = [v for v in st.targets.get(key, ())
+                           if _order(eco, v) > cur_o
+                           and not _inside(_order(eco, v), adv["ranges"])]
+                if not closers:
+                    continue
+                for v in closers:
+                    move = st.find_closure(dep_id, key, v, locked=locked,
+                                           initial=existing, max_states=600,
+                                           version_cap=999)
+                    if not move:
+                        continue
+                    added_keys = {k2: v2 for k2, v2 in move.items()
+                                  if existing.get(k2) != v2}
+                    if not added_keys:
+                        continue
+                    new_resources = set(resources)
+                    for k2, v2 in added_keys.items():
+                        new_resources.add(_token_for(dep_id, k2, v2))
+                    if len(new_resources) > slots:
+                        continue
+                    for k2, v2 in added_keys.items():
+                        eco2, pkg2 = k2.split("/", 1)
+                        plan.append({"deployment_id": dep_id, "ecosystem": eco2,
+                                     "package": pkg2, "version": v2})
+                        dep_maps.setdefault(dep_id, {})[k2] = v2
+                    found = True
+                    break
+                if found:
+                    break
+            if found:
+                break
+        if not found:
+            break
+    return plan
+
+
+def make_policy3(**opts):
+    def policy(snap):
+        return build_plan3(snap, opts)
+    return policy
+
+FINAL_STAGE3_OPTS = {
+    "max_moves_per_dep": 5,
+    "per_key_keep": 1,
+    "target_cap": 3,
+    "version_cap": 2,
+    "max_states": 150,
+    "composite_inputs": 6,
+}
+
+
+def build_plan(snapshot: dict) -> list[dict]:
+    return build_plan3(snapshot, FINAL_STAGE3_OPTS)
+
+
+plan_upgrades = build_plan
