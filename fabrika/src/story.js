@@ -23,7 +23,7 @@ function openingBrief(e){
   const brief={
     DISPATCH:'Build a service to pick upgrades for today’s limited maintenance slots.',
     COMMIT:'<b>Conductor</b> opens the ledger for the daily patch plan.',
-    OPEN:'<b>Builder</b> sets the interface. <b>Optimizer</b> lists inputs. <b>Verifier</b> defines checks.'
+    OPEN:'Maintenance time is limited. Conductor sends the same brief to four stations.'
   }[e.k];
   const action={COMMIT:'opens the ledger',OPEN:'assigns four tasks',CONTRACT:'sets scoring rules'}[next.k];
   const copy=brief+'<br><code>NEXT '+esc(next.t)+'</code> · <b>'+esc(actor(next))+'</b> '+action+'.';
@@ -43,6 +43,68 @@ function storyTitle(e){
     'Resolve dependencies and reconstruct earlier exposure.',
     'Reconcile late reports, corrections and missed upgrades.'][e.s-1]);
 }
+// Reuse the player's station selection. Each camera turn also rebuilds the
+// transfers and their SVG elements, even when the record hasn't changed.
+function storyFocus(){
+  const focus=editing?-1:seat;
+  const connected=new Set([focus]);
+  const belts=$('belts').children,ports=$('ports').children;
+  if(focus>=0)transfers.forEach(({from,to,node},i)=>{
+    if(from===focus||to===focus){
+      connected.add(from);connected.add(to);
+      return;
+    }
+    // Keep the original transfer indices for motion and packet inspection.
+    for(const part of [belts[i],ports[2*i],ports[2*i+1],node]){
+      if(part)part.style.display='none';
+    }
+  });
+  const opening=log[idx]===cycles[0].open;
+  const tasks=['','Interface','Inputs','Checks','Scoring'];
+  for(const machine of all('#factory .machine')){
+    const r=+machine.dataset.seat;
+    machine.style.transition=motionOK()?'opacity .24s ease, color .24s ease':'none';
+    machine.style.opacity=focus>=0&&!connected.has(r)?'.36':'';
+    if(opening&&labels[r][1]?.start===log[idx]){
+      labels[r][0]=tasks[r];
+      machine.setAttribute('aria-label','Inspect '+roles[r].name+' · '+tasks[r]);
+    }
+  }
+  if(opening)moveTraffic();
+  if(seat<0||$('sequence').querySelector('[data-action="follow"]'))return;
+  $('sequence').innerHTML='<button class="link" data-action="follow">← All stations</button>';
+  const job=nextForStation(seat);
+  $('waiting').innerHTML=job?
+    `<button class="response" data-go="${job.end.i}"><span>${esc(roles[job.from].name)} → ${esc(roles[seat].name)}</span>
+      <code>Reply ${esc(job.end.t)} →</code></button>`:
+    `<button class="response" data-action="trace">${esc(roles[seat].name)} · Stage trace ↗</button>`;
+}
+window.addEventListener('DOMContentLoaded',()=>{
+  const previousRender=hooks.render,main=$('main'),detail=$('detail');
+  let painted;
+  function update(){
+    const floor=mode==='floor';
+    const wide=floor&&idx<=cycles[0].open.i&&seat<0&&!board;
+    if(detail.hidden!==wide){
+      main.style.transition=painted&&motionOK()?'grid-template-columns .42s cubic-bezier(.22,.76,.22,1)':'';
+      main.style.gridTemplateColumns=wide?'minmax(0,1fr) 0px':'';
+      detail.hidden=wide;
+    }
+    if(!floor||painted===transfers)return;
+    painted=transfers;
+    storyFocus();
+  }
+  hooks.render=()=>{previousRender?.();update()};
+  // Handle only a second station click. The player handles the first click
+  // and Escape. Capture handlers already consume drags and annotation clicks.
+  $('art').addEventListener('click',ev=>{
+    const station=ev.target.closest('.machine[data-seat]');
+    if(!station||+station.dataset.seat!==seat||editing)return;
+    ev.stopPropagation();
+    actions.follow();
+  });
+  update();
+},{once:true});
 function storyTime(e){
   const next=log[e.i+1];if(!next)return 0;
   const dt=next.time-e.time;
