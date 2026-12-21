@@ -4,14 +4,16 @@
     "Connect DNS and embed the original type and mark",
     "Index 52 commits and 61 ledger or archive records",
     "Replay the timeline and inspect five stations",
-    "Check all 113 records in Chromium"
+    "Check all 113 records in Chromium",
+    "Publish v0 over HTTPS and verify the live file",
+    "Pin notes to the current scene and export JSON",
+    "Recover a draft after a build change in Chromium"
   ],
   "doing": [
-    "Publish the replay at fabrika.colak.sh"
+    "Verify shared notes on phones and desktop browsers"
   ],
   "next": [
-    "Connect shared annotations and test revision updates",
-    "Check phone and desktop layouts",
+    "Check live board isolation",
     "Match the BAND export when available"
   ]
 }

@@ -46,3 +46,31 @@
  .rail-head{gap:5px}#events{padding:6px 4px;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#review{display:flex;align-items:center;gap:10px;padding:5px 9px;background:var(--ink);color:var(--paper);font-size:13px}
+#review button{font:13px Bold,sans-serif;color:var(--paper);white-space:nowrap}
+#review button:hover{background:#ffffff24}
+#review #place{color:var(--ink);background:var(--paper)}
+#review #place[aria-pressed=true]{background:var(--coral);color:white}
+#hint{margin-right:auto}
+#modalpin{margin-left:auto;font:13px Bold;color:var(--green)}
+#write{width:min(430px,94%)}#discard{font-size:23px;padding:0 3px}
+.editor{padding:18px 22px 10px;overflow-wrap:anywhere}
+.editor label{display:block;font:14px Bold;margin:12px 0}
+.editor input,.editor textarea,#copyurl{display:block;width:100%;padding:9px 11px;background:#fffef9;border:1px solid var(--rim);font:16px/1.4 Sans;margin:5px 0;resize:vertical}
+.editor p{font-size:13px;color:var(--sub)}#error{color:var(--coral)}
+#notelist{margin-top:20px}
+.note{display:grid;gap:5px;text-align:left;width:100%;border-top:1px solid var(--rim);padding:14px 8px}
+.note:hover,.note.chosen{background:var(--fog)}.note span{white-space:pre-wrap;overflow-wrap:anywhere}
+.placing #app :not(#review *,#review,#annotate),.placing #dialogbody,.placing #dialogbody *{cursor:crosshair!important}
+.placing :is(#art,#detail,footer,header,#stagebar,#dialogbody) [data-pin]:hover{outline:1px dashed var(--coral);outline-offset:-1px}
+.placing #time{pointer-events:none}
+#pins{position:fixed;inset:0;z-index:8;pointer-events:none}
+.pin{position:absolute;z-index:8;pointer-events:auto;transform:translate(-50%,-95%);border:2px solid white;
+ background:var(--coral);color:white;border-radius:50%;box-shadow:0 2px 8px #102d354d;
+ font:12px var(--mono);padding:0;min-width:26px;height:26px}
+
+.pin:after{content:'';position:absolute;bottom:-6px;left:50%;margin-left:-4px;border:4px solid transparent;border-top:6px solid var(--coral);border-bottom:0}
+.pin:hover{background:var(--ink);color:white}
+@media(max-width:900px){#hint{display:none}#review{gap:4px;justify-content:space-between}}
+@media(max-width:800px){#review{padding:5px 3px}#review button{font-size:12px;padding:7px 5px}#modalpin{font-size:12px}}
+@media(max-width:380px){#review button{font-size:11px;padding:6px 3px}.tools button,#progress{font-size:11px}.cap{padding:10px 12px}}

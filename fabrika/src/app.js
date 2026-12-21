@@ -15,21 +15,22 @@ const milestones=log.filter(e=>e.s===failureEvent.s&&['BUILD','ACCEPT','FAIL','F
   .filter((e,i,a)=>a.findIndex(f=>f.h===e.h&&f.k===e.k)===i);
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 let idx=failureEvent.i,clock=log[idx].time,seat=-1,mode='floor',speed=120,run=0,previous=0;
-let noticeTimer,board='',tasks=null;
+let noticeTimer,board='',tasks=null,exploded=false,panel='';
 const hooks={};
 function toast(s){
   $('toast').textContent=s;$('toast').hidden=false;clearTimeout(noticeTimer);
   noticeTimer=setTimeout(()=>$('toast').hidden=true,3500);
 }
-function modal(title,html){
+function modal(title,html,key=''){
+  panel=key;hooks.panel?.();
   pause();$('cap').textContent=title;$('dialogbody').innerHTML=html;
   if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0;
 }
 function state(){
-  return new URLSearchParams({e:idx,t:Math.floor(clock),v:mode,...(seat>=0?{r:seat}:{})}).toString();
+  return new URLSearchParams({e:idx,t:Math.floor(clock),v:mode,...(exploded&&mode==='floor'?{x:1}:{}),...(seat>=0?{r:seat}:{})}).toString();
 }
 function keep(){
-  const hash='#'+state()+(board?'&review='+board:'');
+  const hash='#'+state()+(panel?'&p='+panel:'')+(board?'&review='+board:'');
   if(location.hash!==hash)try{history.replaceState(null,'',hash)}catch{}
 }
 function restore(h){
@@ -37,6 +38,7 @@ function restore(h){
   idx=q.has('e')&&log[+q.get('e')]?+q.get('e'):failureEvent.i;
   const e=log[idx];clock=clamp(+q.get('t')||e.time,e.time,Math.max(e.time,(log[idx+1]?.time??last+1)-1));
   seat=q.has('r')&&roles[+q.get('r')]?+q.get('r'):-1;
+  exploded=q.get('x')==='1';
   mode=q.get('v')==='overview'?'overview':'floor';
 }
 const clickTo=(e,label)=>`<button class="jump" data-go="${e.i}" data-pin="jump-${e.i}"><code>${e.bound?'≤ ':''}${e.t}</code><b>${label||actor(e)}</b><span class="tag ${tone(e.k)}">${e.k} ↗</span></button>`;
@@ -131,6 +133,8 @@ function render(){
     art.classList.remove('explode');
     art.dataset.mode=mode;art.innerHTML=mode==='floor'?floor():overview();
   }
+  art.classList.toggle('explode',exploded);
+  if($('spread'))$('spread').setAttribute('aria-pressed',String(exploded));
   all('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
   $('inspect').classList.toggle('on',mode==='floor'&&seat>=0);
   all('#stagebar button').forEach((b,i)=>{
@@ -154,8 +158,13 @@ function pause(){
   cancelAnimationFrame(run);run=0;previous=0;$('play').textContent='▶';
   $('play').setAttribute('aria-label','Play replay');keep();
 }
+function openPanel(key){
+  if(key==='events')showLog();
+  if(key==='sources')$('sources').click();
+  if(['diff','req'].includes(key)||key==='mandate'&&seat>=0)actions[key]();
+}
 function go(i,r=-1,v='floor'){
-  pause();if($('modal').open)$('modal').close();
+  pause();if($('modal').open)$('modal').close();panel='';
   idx=clamp(i,0,log.length-1);clock=log[idx].time;seat=r;mode=v;render();
 }
 function seek(t){
@@ -199,7 +208,7 @@ async function refresh(){
 function showLog(){
   modal('Run 08 / '+log.length+' records · UTC',log.map(e=>`<button class="ev ${idx===e.i?'here':''}" data-go="${e.i}">
     <code>${e.bound?'≤':''}${e.t}</code><small>${two(e.s)}</small><b>${actor(e)}</b><div class="tag ${tone(e.k)}">${e.k}</div>
-    <span>${e.h||esc(e.src)}</span></button>`).join(''));
+    <span>${e.h||esc(e.src)}</span></button>`).join(''),'events');
   $('modal').scrollTop=Math.max(0,document.querySelector('.here').offsetTop-$('modal').clientHeight/2);
 }
 const actions={
@@ -208,11 +217,11 @@ const actions={
     const r=roles[seat];
     modal(r.name+' / mandate excerpts',`<p class="lead">${esc(r.intro)}</p>`+
       r.mandate.map(([h,b])=>`<h3>${esc(h)}</h3><p class="bodytext">${esc(b)}</p>`).join('')+
-      `<small>factory5 / mandates / ${r.name.toLowerCase()}.md</small>`);
+      `<small>factory5 / mandates / ${r.name.toLowerCase()}.md</small>`,'mandate');
   },
   req(){
     const s=stages[log[idx].s-1];
-    modal('Stage '+log[idx].s+' / '+s.title,`<p class="lead">${s.desc}</p>`+s.req.map(a=>`<p class="line">${esc(a)}</p>`).join(''));
+    modal('Stage '+log[idx].s+' / '+s.title,`<p class="lead">${s.desc}</p>`+s.req.map(a=>`<p class="line">${esc(a)}</p>`).join(''),'req');
   },
   diff(){
     const s=stages[failureEvent.s-1];
@@ -222,7 +231,7 @@ const actions={
       <h3>Three files changed</h3>${fileList(DATA.delta)}
       <p>History replay became incremental, the service cached past results and the active policy switched from reference to optimized. These measurements cannot isolate the gain from any one change. The policy module itself was identical in both trees.</p>
       <p>17 simulations in the final evaluation. The times below come from the ledger. The ledger commit gives the latest possible time for the FIX request.</p>`+
-      milestones.map(a=>clickTo(a,actor(a)+' · '+a.h)).join(''));
+      milestones.map(a=>clickTo(a,actor(a)+' · '+a.h)).join(''),'diff');
   }
 };
 function bind(){
@@ -233,6 +242,9 @@ function bind(){
   $('time').oninput=()=>{pause();seek(+$('time').value);keep()};
   $('speed').onclick=()=>{speed=({30:60,60:120,120:300,300:600,600:30})[speed];$('speed').textContent=speed+'×'};
   $('play').onclick=togglePlay;$('events').onclick=showLog;
+  $('modal').addEventListener('close',()=>{
+    if(!$('modal').open){panel='';keep();hooks.render?.()}
+  });
   $('x').onclick=()=>$('modal').close();
   $('progress').onclick=()=>{$('todo').hidden=!$('todo').hidden;$('progress').setAttribute('aria-expanded',String(!$('todo').hidden))};
   $('sources').onclick=()=>modal('Sources / '+VER,`<h2>Exposure · BAND Run 08</h2><p class="lead">One human dispatch, five agents and four stages. A reconstruction of the run on 21 December 2026.</p>
@@ -240,7 +252,7 @@ function bind(){
     <p>Each lane is one station in number order. Pale ticks indicate commits and dark ticks indicate records. Red marks the failed check and repair. The floor is a schematic. Each station shows its most recent record in this stage.</p>
     <h3>What can be verified</h3><p>All four closing trees match the archived stage folders. Policy files match their handoffs. Every performance number here comes from the team’s Evaluator. Official scores are unknown.</p>
     <p><code>factory5 · archive ${DATA.archive} · band-run8-2026-12-21<br>README.md · agent-history.bundle · ledger-1…4.md</code></p>
-    ${hosted?'<a class="hollow" href="/Fabrika.html" download="Fabrika.html">Download offline replay ↓</a>':''}`);
+    ${hosted?'<a class="hollow" href="/Fabrika.html" download="Fabrika.html">Download offline replay ↓</a>':''}`,'sources');
   document.addEventListener('click',ev=>{
     const el=ev.target.closest('button,[data-seat]');
     if(!ev.target.closest('#progress,#todo')&&!$('todo').hidden)$('progress').click();
@@ -251,10 +263,10 @@ function bind(){
     if(d.stage)go(closeOf(+d.stage).i);
     if(d.seat!=null){pause();mode='floor';seat=+d.seat;render()}
     if(d.action)actions[d.action]?.();
-    if(el.id==='spread')el.setAttribute('aria-pressed',String($('art').classList.toggle('explode')));
+    if(el.id==='spread'){exploded=!exploded;render()}
   });
   document.addEventListener('keydown',ev=>{
-    if($('modal').open||ev.target.closest('input,textarea,select,[contenteditable]')||ev.altKey||ev.metaKey||ev.ctrlKey)return;
+    if($('modal').open||$('write').open||ev.target.closest('input,textarea,select,[contenteditable]')||ev.altKey||ev.metaKey||ev.ctrlKey)return;
     if(ev.target.matches('.machine')&&['Enter',' '].includes(ev.key)){
       ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;
     }
@@ -267,11 +279,12 @@ function start(){
   restore(location.hash);bars();bind();
   if(hosted){$('progress').textContent='Worklist';refresh();setInterval(refresh,9000)}
   else $('progress').hidden=true;
-  hooks.start?.();render();
+  const key=new URLSearchParams(location.hash.slice(1)).get('p');
+  hooks.start?.();render();openPanel(key);hooks.ready?.();
 }
 window.addEventListener('DOMContentLoaded',start);
 window.addEventListener('hashchange',()=>{pauseBeforeHash()});
 matchMedia('(max-width:589px)').addEventListener('change',render);
 function pauseBeforeHash(){
-  const h=location.hash;pause();restore(h);hooks.hash?.(h);render();
+  const h=location.hash;pause();if($('modal').open)$('modal').close();panel='';restore(h);hooks.hash?.(h);render();openPanel(new URLSearchParams(h.slice(1)).get('p'));
 }

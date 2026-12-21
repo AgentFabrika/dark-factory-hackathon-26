@@ -7,19 +7,33 @@
 %STYLE%</style></head>
 <body>
 <main id="app">
-<header>
+<header data-pin="header">
 <button id="brand" aria-label="Fabrika overview"><svg width="34" viewBox="0 0 26 22"><path fill="currentColor" fill-rule="evenodd" d="M0 22V9L8 4V10L16 4V10L22 6V0H26V22ZM4 15v3h4v-3Zm7 0v3h4v-3Zm7 0v3h4v-3Z"/></svg><b>Fabrika</b><span>MEMORY LEAK</span></button>
 <nav id="modes"></nav>
 <div class="tools"><button id="sources">Sources</button><button id="progress" aria-expanded="false"></button></div>
 </header>
-<section id="stagebar"></section>
+<div><section id="review" hidden>
+ <button id="place">+ Place pin</button><span id="hint">Anyone with the review link can read and add notes.</span>
+ <button id="notes">Notes (0)</button><button id="share">Copy review link</button><button id="leave">Leave</button>
+</section><section id="stagebar"></section></div>
 <div id="main"><section id="art" data-pin="plate"></section><aside id="detail" data-pin="inspector"></aside></div>
 <footer data-pin="timeline">
-<div class="rail-head"><div id="controls"><button id="prev" aria-label="Previous event">◀│</button><button id="play" aria-label="Play replay">▶</button><button id="next" aria-label="Next event">│▶</button><button id="speed">120×</button></div><div id="stamp"></div><div id="trail"></div><button id="events">Event log</button></div>
-<div id="track"><div id="bars"></div><input aria-label="Replay position" type="range" id="time" min="0" value="0"></div>
+<div class="rail-head"><div id="controls" data-pin="controls"><button id="prev" aria-label="Previous event">◀│</button><button id="play" aria-label="Play replay">▶</button><button id="next" aria-label="Next event">│▶</button><button id="speed">120×</button></div><div id="stamp"></div><div id="trail"></div><button id="events">Event log</button></div>
+<div id="track" data-pin="clock"><div id="bars"></div><input aria-label="Replay position" type="range" id="time" min="0" value="0"></div>
 </footer></main>
 <section id="todo" class="popup" hidden></section>
-<dialog id="modal"><div class="cap"><span id="cap"></span><button id="x" aria-label="Close dialog">×</button></div><div id="dialogbody"></div></dialog>
-<div id="toast" role="status" hidden></div>
+<dialog id="modal"><div class="cap"><span id="cap"></span><button id="modalpin" hidden>+ Annotate</button><button id="x" aria-label="Close dialog">×</button></div><div id="dialogbody" data-pin="dialog"></div></dialog>
+<dialog id="write">
+ <div class="cap"><span>New annotation</span><button id="discard" aria-label="Cancel">×</button></div>
+ <div class="editor">
+  <strong id="target"></strong>
+  <label>Name <input autocomplete="off" maxlength="32" id="author" placeholder="Optional"></label>
+  <label>Note <textarea id="message" maxlength="1200" rows="4" placeholder="What should change here?"></textarea></label>
+  <div id="error" role="status"></div>
+  <div class="row"><small id="context"></small><button class="solid" id="send">Save note</button></div>
+  <p>Anyone with the review link can read and add notes.</p>
+ </div>
+</dialog>
+<div id="pins"></div><div id="toast" role="status" hidden></div>
 <script>'use strict';const DATA=%DATA%,VER='%BUILD%';
 %JS%</script></body></html>
