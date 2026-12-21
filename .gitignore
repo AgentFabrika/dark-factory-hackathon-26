@@ -14,7 +14,6 @@ __pycache__/
 *.mp4
 /evidence/*.ts
 *.har
-room.json
 dispatch.txt
 room_history*.json
 /infra/vm/vm/
