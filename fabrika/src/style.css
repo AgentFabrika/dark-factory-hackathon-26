@@ -160,10 +160,12 @@ details[open]>summary:is(.traceBar,.tracePath)::after{content:'−'}
 .traceLabel{margin:0 0 6px}
 .traceRevision{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rim)}
 .traceVerdict[open]{padding-bottom:8px}
-.traceCommit{padding:0 0 8px}
+.traceCommit[open]{padding:0 0 6px}
+#detail .traceSubject{font-size:13px;line-height:1.35;margin:0 0 5px;color:var(--sub);overflow-wrap:anywhere}
+.traceSubject small{margin-right:4px}
+.traceFiles>small{display:block;margin:5px 0}
 .traceCommit .traceBar span{margin-left:auto;font:12px Sans;color:var(--sub)}
-.traceCommit details>summary.traceBar::after{margin-left:0}
-.traceCommit pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fog);font:12px/1.5 var(--mono);padding:8px}
+.traceCommit>summary.traceBar::after{margin-left:0}
 .tracePath{min-height:32px;gap:5px}
 .tracePath code:first-child{flex:1;color:var(--sub)}
 .tracePath code b{font-family:var(--mono);font-weight:bold;color:var(--ink)}
@@ -177,7 +179,7 @@ details[open]>summary:is(.traceBar,.tracePath)::after{content:'−'}
 .patchHead code{font-size:12px}
 .patchScroll{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;scrollbar-color:var(--sub) var(--fog)}
 .patchScroll:focus-visible{outline:1px solid var(--rim);outline-offset:-1px}
-.patchRow{display:grid;grid-template-columns:4ch 4ch 2ch minmax(0,1fr);font:12px/1.55 var(--mono);padding:2px 6px 2px 0}
+.patchRow{display:grid;grid-template-columns:5ch 5ch 2ch minmax(0,1fr);font:12px/1.55 var(--mono);padding:2px 6px 2px 0}
 .patchRow span{user-select:none;color:var(--sub);text-align:right;padding-right:5px}
 .patchRow code{font:inherit;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
 .patchRow[data-op="-"]{background:color-mix(in srgb,var(--accent) 15%,var(--paper))}
@@ -185,10 +187,10 @@ details[open]>summary:is(.traceBar,.tracePath)::after{content:'−'}
 .patchRow[data-op="+"] span:nth-child(3){color:var(--ink);font-weight:bold}
 .patchGap{padding:7px 5px;margin:8px 0 3px;border-top:1px solid var(--rim);font:11px var(--mono);color:var(--sub)}
 .patchGap:first-child{border:0;margin-top:0}
-.traceSmall .patchRow{grid-template-columns:2.3ch 2.3ch 1.8ch minmax(0,1fr);padding-block:5px}
+.traceSmall .patchRow{grid-template-columns:3ch 3ch 1.8ch minmax(0,1fr);padding-block:5px}
 @media(max-width:1100px){#traceReader{right:308px}}
 @media(min-width:801px) and (max-height:830px){
- .traceCommit{padding-bottom:4px}
+ .traceCommit[open]{padding-bottom:4px}
  .traceSmall{margin-bottom:0}
  .traceCommit .traceBar,.traceCommit .tracePath{min-height:29px;padding:4px 0}
  #detail .traceTask{margin:7px 0 9px}
