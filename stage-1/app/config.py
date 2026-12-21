@@ -5,4 +5,4 @@ implemented in the service; "optimized" calls stage-1/policy.py::build_plan and 
 to the reference policy if the module fails, is slow or returns an illegal plan.
 """
 
-POLICY_SWITCH = "reference"
+POLICY_SWITCH = "optimized"
