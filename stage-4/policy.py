@@ -293,6 +293,8 @@ def _normalize(snapshot: dict):
     for a in adv_rows:
         if not isinstance(a, dict):
             continue
+        if a.get("withdrawn_day") is not None:
+            continue
         eco = a.get("ecosystem", "plain")
         key = _key_of(eco, a["package"])
         ranges = []
@@ -635,6 +637,24 @@ GAP_OFFSET = 11
 
 
 
+def _exposure_value4(crit, adv, day, due, accepted_until=None):
+    total = 0.0
+    explo = adv["exploited_day"]
+    sev = adv["severity"]
+    p = adv["likelihood"] / 1000.0
+    for t in range(day, day + HORIZON_DAYS):
+        if accepted_until is not None and t <= accepted_until:
+            continue
+        mult = 10 if explo is not None and explo <= t else 1
+        if t > due:
+            mult *= 5
+        w = crit * sev * mult
+        if explo is None and p > 0 and t > day:
+            w *= 1.0 + p
+        total += w
+    return int(round(total))
+
+
 class Day3:
     def __init__(self, snap):
         base = _Day(snap)
@@ -651,6 +671,27 @@ class Day3:
             for adv in rows:
                 self.adv_by_id[adv["id"]] = adv
         self.reqs = {}
+        self.accepted_until = {}
+        for acc in snap.get("acceptances") or ():
+            if isinstance(acc, dict):
+                dep_id = acc.get("deployment_id")
+                adv_id = acc.get("advisory_id")
+                frm = acc.get("from", acc.get("day"))
+                until = acc.get("until")
+                if isinstance(dep_id, str) and isinstance(adv_id, str) and \
+                        isinstance(frm, int) and isinstance(until, int) and \
+                        frm <= self.day <= until:
+                    k = (dep_id, adv_id)
+                    if until > self.accepted_until.get(k, -1):
+                        self.accepted_until[k] = until
+        for e in snap.get("open_exposures") or ():
+            if isinstance(e, dict):
+                au = e.get("accepted_until")
+                if isinstance(au, int) and au >= self.day:
+                    k = (e.get("deployment_id"), e.get("advisory_id"))
+                    if isinstance(k[0], str) and isinstance(k[1], str) and \
+                            au > self.accepted_until.get(k, -1):
+                        self.accepted_until[k] = au
         raw = snap.get("releases")
         rows = []
         if isinstance(raw, list) and raw:
@@ -728,6 +769,10 @@ class Day3:
                         return key, dep_key, req
         return None
 
+    def accepted_on(self, dep_id, adv_id, day):
+        until = self.accepted_until.get((dep_id, adv_id))
+        return until is not None and until >= day
+
     def value_map(self, dep_id, upgrades_map):
         dep = self.deps[dep_id]
         crit = dep["criticality"]
@@ -752,12 +797,14 @@ class Day3:
                 tgt_in = _inside(tgt_o, adv["ranges"])
                 if cur_in == tgt_in:
                     continue
+                acc_until = None
                 if cur_in:
                     e = exp_by_adv.get(adv["id"])
                     due = e["fix_by"] if e else _fix_by(day, adv["severity"])
+                    acc_until = self.accepted_until.get((dep_id, adv["id"]))
                 else:
                     due = _fix_by(day, adv["severity"])
-                val = _exposure_value(crit, adv, day, due)
+                val = _exposure_value4(crit, adv, day, due, acc_until)
                 net += val if cur_in and not tgt_in else -val
         return net * (gap + GAP_OFFSET)
 
@@ -1158,6 +1205,8 @@ def _rule4_finish(st: Day3, plan: list[dict], slots: int) -> list[dict]:
             for e in exps:
                 adv = st.adv_by_id.get(e["advisory_id"])
                 if not adv:
+                    continue
+                if st.accepted_on(dep_id, e["advisory_id"], st.day):
                     continue
                 closers = [v for v in st.targets.get(key, ())
                            if _order(eco, v) > cur_o

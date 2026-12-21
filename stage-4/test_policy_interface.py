@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Interface tests for stage-3/policy.py (Optimizer-owned, stdlib only).
+"""Interface tests for stage-4/policy.py (Optimizer-owned, stdlib only).
 
 Run from the repository root with:
-    python3 stage-3/test_policy_interface.py
+    python3 stage-4/test_policy_interface.py
 """
 
 from __future__ import annotations
@@ -254,7 +254,8 @@ def check_plan(snap, plan):
                         b.setdefault("ecosystem", k.split("/", 1)[0])
                         b.setdefault("package", k.split("/", 1)[1])
                     advisories.append(b)
-    advs = {a["advisory_id"]: a for a in advisories}
+    advs = {a["advisory_id"]: a for a in advisories
+            if a.get("withdrawn_day") is None}
     pairs = set()
     groups = set()
     cost = 0
@@ -339,6 +340,9 @@ def check_plan(snap, plan):
     if cost < slots:
         done = {(u["deployment_id"], u["ecosystem"], u["package"]) for u in plan}
         for e in snap.get("open_exposures") or ():
+            au = e.get("accepted_until")
+            if isinstance(au, int) and au >= day:
+                continue
             dep_id = e["deployment_id"]
             d = deps[dep_id]
             if frozen_at(dep_id) or day % 7 not in d["windows"]:
@@ -900,6 +904,99 @@ def test_requirements_from_grouped_release_summary():
     assert {u["package"]: u["version"] for u in plan} == {
         "liba": "2.0.0", "libb": "2.0.0"}, plan
     assert check_plan(snap, plan) == 2
+
+
+@test
+def test_accepted_exposure_is_not_prioritised_on_plan_day():
+    snap = {
+        "day": 10, "slots": 1,
+        "deployments": [
+            dep("d1", [("plain", "liba", "1.0.0")], criticality=5),
+            dep("d2", [("plain", "libb", "1.0.0")], criticality=1),
+        ],
+        "releases": [rel("plain", "liba", "1.0.0"), rel("plain", "liba", "2.0.0"),
+                     rel("plain", "libb", "1.0.0"), rel("plain", "libb", "2.0.0")],
+        "advisories": [
+            adv("A1", "plain", "liba", [{"introduced": "1.0.0", "fixed": "2.0.0"}],
+                severity=100),
+            adv("A2", "plain", "libb", [{"introduced": "1.0.0", "fixed": "2.0.0"}],
+                severity=20),
+        ],
+        "open_exposures": [
+            {**exp("d1", "A1", "plain", "liba", "1.0.0", fix_by=40),
+             "accepted_until": 40},
+            exp("d2", "A2", "plain", "libb", "1.0.0", fix_by=40),
+        ],
+        "acceptances": [{"deployment_id": "d1", "advisory_id": "A1",
+                         "from": 10, "until": 40}],
+    }
+    plan = POLICY.build_plan(snap)
+    assert plan == [{"deployment_id": "d2", "ecosystem": "plain",
+                     "package": "libb", "version": "2.0.0"}], plan
+    check_plan(snap, plan)
+
+
+@test
+def test_acceptances_list_without_exposure_field_is_used():
+    snap = {
+        "day": 10, "slots": 1,
+        "deployments": [
+            dep("d1", [("plain", "liba", "1.0.0")], criticality=5),
+            dep("d2", [("plain", "libb", "1.0.0")], criticality=1),
+        ],
+        "releases": [rel("plain", "liba", "1.0.0"), rel("plain", "liba", "2.0.0"),
+                     rel("plain", "libb", "1.0.0"), rel("plain", "libb", "2.0.0")],
+        "advisories": [
+            adv("A1", "plain", "liba", [{"introduced": "1.0.0", "fixed": "2.0.0"}],
+                severity=100),
+            adv("A2", "plain", "libb", [{"introduced": "1.0.0", "fixed": "2.0.0"}],
+                severity=20),
+        ],
+        "open_exposures": [
+            exp("d1", "A1", "plain", "liba", "1.0.0", fix_by=40),
+            exp("d2", "A2", "plain", "libb", "1.0.0", fix_by=40),
+        ],
+        "acceptances": [{"deployment_id": "d1", "advisory_id": "A1",
+                         "from": 10, "until": 40}],
+    }
+    plan = POLICY.build_plan(snap)
+    assert [u["deployment_id"] for u in plan] == ["d2"], plan
+
+
+@test
+def test_accepted_only_exposure_does_not_trigger_rule4():
+    snap = base_plain_snapshot(
+        day=5, slots=3,
+        open_exposures=[{**exp("d1", "A1", "plain", "libz", "1.0.0", fix_by=30),
+                         "accepted_until": 35}],
+        acceptances=[{"deployment_id": "d1", "advisory_id": "A1",
+                      "from": 5, "until": 35}])
+    plan = POLICY.build_plan(snap)
+    assert plan == [], plan
+    check_plan(snap, plan)
+
+
+@test
+def test_withdrawn_advisory_is_not_considered():
+    snap = {
+        "day": 3, "slots": 2,
+        "deployments": [dep("d1", [("plain", "liba", "1.0.0"),
+                                   ("plain", "libb", "1.0.0")])],
+        "releases": [rel("plain", "liba", "1.0.0"), rel("plain", "liba", "2.0.0"),
+                     rel("plain", "libb", "1.0.0"), rel("plain", "libb", "2.0.0")],
+        "advisories": [
+            {**adv("A1", "plain", "liba",
+                   [{"introduced": "1.0.0", "fixed": "2.0.0"}], severity=100),
+             "withdrawn_day": 2},
+            adv("A2", "plain", "libb", [{"introduced": "1.0.0", "fixed": "2.0.0"}],
+                severity=30),
+        ],
+        "open_exposures": [exp("d1", "A2", "plain", "libb", "1.0.0", fix_by=30)],
+    }
+    plan = POLICY.build_plan(snap)
+    assert plan == [{"deployment_id": "d1", "ecosystem": "plain",
+                     "package": "libb", "version": "2.0.0"}], plan
+    check_plan(snap, plan)
 
 
 def main():
