@@ -27,12 +27,13 @@
 - Received CONTRACTs: Builder 05:32:13Z, Optimizer 05:33:02Z, Evaluator 05:34:46Z, Verifier 05:38:06Z (all UTC). Optimization box from Optimizer's CONTRACT: 75 min ends 06:48:02Z, +10 min handoff grace 06:58:02Z. — `next` = WAIT_BUILD waiting for the first BUILD.
 - Optimizer HANDOFF at 05:48:07Z (module stage-4/policy.py, 526d76a) with a Builder note that stage-4 `build_snapshot` `_exposure_summary` reads missing `svc.exposures_all`; no BUILD on stage 4 yet. — `next` = WAIT_BUILD waiting for the first BUILD.
 - NUDGED Builder at 06:05Z: `Awaited: BUILD on stage 4` — `next` = NUDGE:Builder, no record from Builder for over 15 min (Builder's latest commit 202ab300 at 06:04:04Z, not yet posted as BUILD).
+- Builder BUILD 261871d44e22e28b680ed5320302a2fd9817de74 at 06:07:37Z (POLICY_SWITCH=reference; tree includes 202ab300); Verifier ACCEPT 261871d4 at 06:12:25Z (`Not run: none`, D1..D14 pass). Builder moved HEAD to b44eede (06:10:46Z, snapshot summary fix and field alignment) and is editing config/state toward the optimized switch. — waiting Evaluator verdict on 261871d4 and Builder's optimized BUILD.
 
 ## Current sha
-none
+261871d44e22e28b680ed5320302a2fd9817de74
 
 ## Expected next record
-BUILD from Builder
+PASS or FAIL from Evaluator on 261871d4; BUILD from Builder
 
 ## Fix rounds used
 0
