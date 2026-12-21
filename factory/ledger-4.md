@@ -31,7 +31,7 @@
 - Evaluator FAIL on 261871d4 at 06:26:56Z: `Failed: latency` — over 1 s at max volume (POST /plans 1063.26 ms, GET /exposures 1047.83-1300.56 ms; p99 23.49 ms, max 1300.56 ms, budget 1000 ms). `next` = FIX:261871d4 rejected or failed; fix round 1; optimization box open. `FIX sent for 261871d44e22e28b680ed5320302a2fd9817de74` to Builder (owner: Builder, service latency gate, not objective-only). — fix round 1 opened.
 - Builder BUILD 3c8e37e8a14e53281e24ef2a189d2d416feaa66c at 06:34:49Z (and reposted 06:38:39Z with fix note: FIX latency on 261871d, measured 0.608s max constrained at max volume): POLICY_SWITCH=optimized, module 526d76af unchanged, incremental exposure replay/cutoff cache; Verifier ACCEPT 3c8e37e at 06:37:55Z (`Not run: none`, D1..D14 pass). — waiting Evaluator verdict on 3c8e37e.
 - NUDGED Evaluator at 06:55Z: `Awaited: PASS or FAIL on 3c8e37e8a14e53281e24ef2a189d2d416feaa66c` — `next` = NUDGE:Evaluator, no record from Evaluator for over 15 min.
-- Evaluator PASS on 3c8e37e at 07:07:51Z. `next` = CLOSE:3c8e37e ACCEPT and PASS on the latest BUILD. Tree clean; `git diff --quiet cf1e5c0 HEAD -- stage-1/` exit 0; `git diff --quiet 6f5f50bb HEAD -- stage-2/` exit 0; `git diff --quiet bbf571d1 HEAD -- stage-3/` exit 0; `git diff --quiet 3c8e37e HEAD -- stage-4/` exit 0. — closed stage 4.
+- Evaluator PASS on 3c8e37e at 07:07:51Z. `next` = CLOSE:3c8e37e ACCEPT and PASS on the latest BUILD. Tree clean; `git diff --quiet cf1e5c0 HEAD -- stage-1/` exit 0; `git diff --quiet 6f5f50bb HEAD -- stage-2/` exit 0; `git diff --quiet bbf571d1 HEAD -- stage-3/` exit 0; `git diff --quiet 3c8e37e HEAD -- stage-4/` exit 0. — closed stage 4 on 3c8e37e with `Outcome: closed` (Stage 1..4: closed) at 07:09:16Z; `next` = NEXT_STAGE; ledger Outcome set to `all stages closed`.
 
 ## Current sha
 3c8e37e8a14e53281e24ef2a189d2d416feaa66c
@@ -43,4 +43,4 @@ none (last stage closed)
 1
 
 ## Outcome
-closed
+all stages closed
