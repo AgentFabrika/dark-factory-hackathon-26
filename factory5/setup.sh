@@ -274,7 +274,7 @@ echo team >> "$TMP/done"
 conductor_handle=$(awk -F'\t' '$1=="Conductor"{print $3}' "$TMP/created")
 for s in Builder Optimizer Verifier Evaluator; do
   lower=$(printf '%s' "$s" | tr 'A-Z' 'a-z')
-  if ! err=$(band agent delegation grant --as "$conductor_handle" "factory5-$lower" 2>&1); then
+  if ! err=$(band agent delegation grant --as "$conductor_handle" "factory5-$(basename "$WS")-$lower" 2>&1); then
     echo "WARNING: band agent delegation grant for $s failed: $err" >&2
     echo "  The Conductor may not be able to restart $s's conversation between stages." >&2
   fi

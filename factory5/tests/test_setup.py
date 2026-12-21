@@ -391,7 +391,7 @@ class SetupTest(unittest.TestCase):
         calls = [c for c in self.log.read_text().splitlines() if c.startswith("CALL|agent|delegation|grant")]
         self.assertEqual(len(calls), 4, calls)
         for s in ("builder", "optimizer", "verifier", "evaluator"):
-            self.assertTrue(any(c.endswith(f"|factory5-{s}") for c in calls), s)
+            self.assertTrue(any(c.endswith(f"|factory5-ws-{s}") for c in calls), s)
         self.assertTrue(all("|--as|own/Conductor|" in c for c in calls), calls)
 
     def test_team_failure_reports_created_agents(self):
