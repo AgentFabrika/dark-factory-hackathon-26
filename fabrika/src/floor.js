@@ -94,7 +94,8 @@ function drawFloor() {
   const gap=labels[3][1]+72-labels[4][1];
   if(gap>0&&labels[4][0]+208>labels[3][0])labels[4][0]=labels[3][0]-210;
   const adjusted=planName!=='original'||Math.abs(camera.yaw)>19||camera.tilt>.59||camera.tilt<.40;
-  if(adjusted)labels=placeLabels(centers);
+  if(editing)labels=centers.map(([x,y],i)=>[x-[61,42,55,46,55][i],y+camera.tilt*99+14]);
+  else if(adjusted)labels=placeLabels(centers);
   const wires=labels.map(([x,y],i)=>{
     const [a,b]=centers[i];
     if(adjusted){
@@ -132,7 +133,7 @@ function drawFloor() {
       <path d="M0 0L64 30.72M64 0L0 30.72" stroke="var(--ink)" stroke-width=".7" opacity=".13"/>
       <circle cx="32" cy="15.36" r="1.05" fill="var(--ink)" opacity=".20"/></pattern></defs>
     <g transform="${cameraMatrix()}"><rect x="-4096" y="-4096" width="8192" height="8192" fill="url(#iso)"/></g>
-    <g fill="none">${beltNetwork()}</g>
+    <g id="tracks" fill="none">${beltNetwork()}</g>
     <g id="belts" fill="none" pointer-events="none"></g>
     ${plant}
     <g id="ports" pointer-events="none"></g><g id="packages"></g>${editHandles()}</svg>`;

@@ -4,6 +4,7 @@ const paths=Object.keys(bends).filter(k=>k!=='23');
 const planNames={original:'Run 08',short:'Short routes',open:'Open centre',custom:'My layout'};
 let planName='original',editing=false,planRevision=0,customPlan=null;
 const copyPlan=p=>JSON.parse(JSON.stringify(p));
+let moving=null,undoPlan=null;
 const floorDistance=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])/.48);
 const floorLinks=Object.fromEntries(paths.map(k=>[k,0]));
 for(const e of cycles[0].events){
@@ -50,7 +51,7 @@ loadCustom();
 function usePlan(key,draw=true){
   if(!Object.hasOwn(planNames,key)||key==='custom'&&!customPlan)key='original';
   if(key!==planName){
-    ({origins,bends}=suggested(key));planName=key;planRevision++;
+    ({origins,bends}=suggested(key));planName=key;planRevision++;undoPlan=null;
   }
   if(draw){paintCamera();planStatus();keep()}
 }
@@ -58,7 +59,7 @@ function planPanel(){
   return `<aside id="planPanel" hidden data-pin="layout">
     <div class="row"><small>Floor layout</small><button data-plan-close aria-label="Close layout">×</button></div>
     <div id="plans">${Object.entries(planNames).map(([k,s])=>`<button data-plan="${k}">${s}</button>`).join('')}</div>
-    <p id="planCost"></p><button id="editFloor" aria-pressed="false">Edit layout</button>
+    <p id="planCost"></p><button id="undoMove" disabled>Undo</button><button id="editFloor" aria-pressed="false">Edit layout</button>
     <p id="planHint"></p></aside>`;
 }
 function planStatus(){
@@ -67,17 +68,19 @@ function planStatus(){
     b.setAttribute('aria-pressed',b.dataset.plan===planName);
     b.hidden=b.dataset.plan==='custom'&&!customPlan;
   });
-  $('editFloor').textContent=editing?'Done editing':'Edit layout';
+  $('editFloor').textContent=editing?'Done':'Edit layout';
+  $('undoMove').disabled=!undoPlan;
   $('editFloor').setAttribute('aria-pressed',String(editing));
   $('planHint').textContent=editing?'Drag a building or an orange joint. Changes stay in My layout on this device.':
     ['open','short'].includes(planName)?'Shortest weighted path across 120 assignments to these five sites. Based on Stage 1 handoffs.':
     'Positions and rail bends only. Recorded work stays unchanged.';
   const delta=Math.round(100*planCost({origins,bends})/planCost(originalPlan))-100;
-  $('planCost').textContent=`Stage 1 travel · ${delta===0?'Run 08 baseline':(delta>0?'+':'')+delta+'% vs Run 08'}`;
+  $('planCost').textContent=editing?(moving?.reason||'Move buildings or orange joints'):`Stage 1 travel · ${delta===0?'Run 08 baseline':(delta>0?'+':'')+delta+'% vs Run 08'}`;
   $('planCost').title='Drawn length × number of Stage 1 packets. This does not measure run time.';
   $('art').classList.toggle('editing',editing);
 }
 function editSetting(flag){
+  if(moving)endMove(moving,false);
   editing=flag;planRevision++;dismissParcel();paintCamera();planStatus();
 }
 function togglePlans(on){
@@ -113,17 +116,80 @@ function editTarget(el){
   const [k,j]=node.dataset.joint.split('-');
   return {k,j:+j,start:bends[k][j]||segment(trackPoints(+k[0],+k[1]),.5)};
 }
+// Work on a provisional copy. No snapping or collision clamp during the gesture.
+// The original plan, camera scale and unrelated stations stay still until drop.
 function editMove(hit,dx,dy){
-  const [x,y]=toFloor(515+dx,281+dy);
-  const snapped=[515+16*Math.round((hit.start[0]+x-1030)/16),281+7.68*Math.round((hit.start[1]+y-562)/7.68)];
-  const p=[clamp(snapped[0],110,920),clamp(snapped[1],116,450)];
-  if(hit.index!=null&&origins.some((a,i)=>i!==hit.index&&floorDistance(a,p)<182))return;
-  if(hit.k&&[...hit.k].some(i=>floorDistance(origins[i],p)<80))return;
-  if(planName!=='custom'){
-    customPlan=copyPlan({origins,bends});usePlan('custom',false);
+  if(!editing)return;
+  if(!moving){
+    hit.before={origins,bends,name:planName,customPlan};
+    ({origins,bends}=copyPlan({origins,bends}));
+    moving=hit;
+    if(hit.index!=null){
+      const m=document.querySelector('.machine[data-seat="'+hit.index+'"]');
+      $('factory').insertBefore(m,$('ports'));
+      m.classList.add('moving');
+    }
   }
+  const p=[hit.start[0]+dx,hit.start[1]+dy];
   if(hit.k)bends[hit.k][hit.j]=p;else origins[hit.index]=p;
-  planRevision++;planStatus();
+  const outside=p[0]<0||p[0]>1030||p[1]<10||p[1]>552;
+  const overlap=hit.k?[...hit.k].some(i=>floorDistance(origins[i],p)<80):
+    origins.some((a,i)=>i!==hit.index&&floorDistance(a,p)<182);
+  const reason=outside?'Outside floor':overlap?'Too close to station':'';
+  if(reason!==hit.reason){
+    hit.reason=reason;
+    $('planPanel').classList.toggle('invalid',!!reason);
+    planStatus();
+  }
+  hit.dirty=true;
+}
+function paintMove(){
+  const hit=moving;
+  if(!hit?.dirty)return;
+  hit.dirty=false;
+  if(hit.index!=null){
+    const [x,y]=ground(origins[hit.index]),[sx,sy]=centers[hit.index];
+    const m=document.querySelector('.machine[data-seat="'+hit.index+'"]');
+    m.setAttribute('transform',`translate(${x-sx} ${y-sy})`);
+  }
+  // Reuse the buildings and the running packages. Reproject only changed rails.
+  const affected=k=>hit.k?k===hit.k:k.includes(String(hit.index));
+  const bed=$('tracks').children;
+  paths.forEach((k,i)=>{
+    if(!affected(k))return;
+    const d=chain(trackPoints(+k[0],+k[1]).map(ground));
+    for(let j=i*3;j<i*3+3;j++)bed[j].setAttribute('d',d);
+  });
+  transfers.forEach((t,i)=>{
+    if(!affected([t.from,t.to].sort().join('')))return;
+    t.points=trackPoints(t.from,t.to);
+    $('belts').children[i].setAttribute('d',chain(t.points.map(ground)));
+  });
+  const joints=$('factory').querySelector('.joints');
+  if(joints)joints.outerHTML=editHandles();
+  moveTraffic();
+}
+function restorePlan(p){
+  ({origins,bends,name:planName,customPlan}=p);
+}
+function endMove(hit,commit){
+  if(!moving||moving!==hit)return;
+  moving=null;
+  const point=hit.k?bends[hit.k][hit.j]:origins[hit.index];
+  if(commit&&!hit.reason&&floorDistance(point,hit.start)>.01){
+    undoPlan=hit.before;
+    customPlan={origins,bends};planName='custom';
+    savePlan();
+  }else restorePlan(hit.before);
+  $('planPanel')?.classList.remove('invalid');
+  planRevision++;paintCamera();planStatus();
+}
+function undoMove(){
+  if(!undoPlan||moving)return;
+  restorePlan(undoPlan);undoPlan=null;planRevision++;
+  if(customPlan)try{localStorage.setItem('fabrika:layout:run8',JSON.stringify(customPlan))}catch{}
+  else try{localStorage.removeItem('fabrika:layout:run8')}catch{}
+  paintCamera();planStatus();keep();
 }
 function savePlan(){
   if(planName!=='custom')return;
@@ -136,12 +202,16 @@ function bindLayout(){
     if(b.dataset.cam==='layout')togglePlans($('planPanel').hidden);
     if('planClose' in b.dataset)togglePlans(false);
     if(b.id==='editFloor')editSetting(!editing);
+    if(b.id==='undoMove')undoMove();
     if(b.dataset.plan){
       if(b.dataset.plan==='custom')loadCustom();
       usePlan(b.dataset.plan);
     }
   });
   document.addEventListener('keydown',e=>{
+    if(editing&&!$('write').open&&!$('modal').open&&(e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){
+      e.preventDefault();undoMove();return;
+    }
     if(e.key==='Escape'&&$('planPanel')&&!$('planPanel').hidden){
       e.stopImmediatePropagation();togglePlans(false)
     }

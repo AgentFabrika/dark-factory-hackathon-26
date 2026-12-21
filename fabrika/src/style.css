@@ -223,6 +223,66 @@ body.embedded #factory{max-height:100%}
  #pair .cap{padding:6px;gap:4px}#pairStamp{font-size:11px}body.embedded #stageinfo{display:none}body.embedded .shipping{padding:1px}}
 @media(max-width:410px){header #brand{gap:4px}#brand b{font-size:23px}#brand svg{width:22px}header .tools{gap:2px}#progress,#versions{padding:5px 4px}#progress:before{display:none}#sources{font-size:11px}}
 /* workspace map */
+/* H keeps the floor, goal and clock visible. Inspections overlay this view. */
+#app.clean:has(#art[data-mode=floor]){
+  --gutter:clamp(16px,3vw,62px);position:relative;display:block;padding:0 var(--gutter);
+  width:100%;height:100svh;min-height:0;overflow:hidden
+}
+#app.clean:has(#art[data-mode=floor]) :is(header,#review,#stagebar,.floor-actions,#events,#track,#trail){display:none}
+#app.clean #main:has(#art[data-mode=floor]){display:block;height:100%}
+#app.clean #art[data-mode=floor]{height:100%;padding:clamp(16px,3vh,36px) 0 1.8vh;grid-template-rows:auto 1fr auto;min-height:0}
+#app.clean .plate-top{min-height:0;padding-right:145px}
+#app.clean #scene{font-size:clamp(29px,3.3vw,68px)}
+#app.clean #art .drawing{height:auto;aspect-ratio:auto;margin-block:12px}
+#app.clean #art #factory{height:100%}
+#app.clean #art[data-mode=floor]+#detail{display:none}
+#app.clean:has(#inspect.on) #art[data-mode=floor]+#detail{
+  display:block;position:absolute;z-index:4;top:13%;right:var(--gutter);max-height:77%;width:min(365px,88vw);
+  padding:18px;background:var(--paper);border:1px solid var(--rim);border-top:2px solid var(--accent)
+}
+#app.clean:has(#art[data-mode=floor]) footer{position:absolute;top:clamp(16px,3vh,36px);bottom:auto;right:var(--gutter);border:none;background:var(--paper);padding:0}
+#app.clean .rail-head{flex-direction:column-reverse;align-items:end;height:auto;gap:7px}
+#app.clean #stamp{display:flex;align-items:center;gap:7px;font:13px var(--mono)}
+#app.clean #stamp:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.rolling #app.clean #stamp:before{background:var(--accent)}
+#app.clean .shipping{padding-top:1.4vh}
+#app.clean #art .drawing .camera,#app.clean #controls{opacity:0;transition:opacity .18s}
+#app.clean #art .drawing .camera:is(:hover,:focus-within),#app.clean footer:is(:hover,:focus-within) #controls,
+#app.clean #art.editing .drawing .camera,body:not(.rolling) #app.clean #controls{opacity:1}
+body:has(#app.clean.front) #arrival{display:none}
+@media(max-width:800px){
+ #app.clean .plate-top{padding-right:0;padding-top:38px}
+ #app.clean .rail-head{flex-direction:row;align-items:center}
+ #app.clean #art .drawing .camera{opacity:1;border:none;background:none;justify-content:end;left:auto;width:36px}
+ #app.clean #art .drawing .camera button:not([data-cam=clean]){display:none}
+ #app.clean #art .drawing .camera button[data-cam=clean]{width:34px;background:var(--paper);color:var(--ink);box-shadow:none;border:1px solid var(--rim)}
+ #app.clean #controls{opacity:1}
+ #app.clean #art:has(#packagePreview:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto auto}
+ #app.clean #art #packagePreview{max-height:35svh}
+}
+@media(prefers-reduced-motion:reduce){#app.clean .drawing .camera,#app.clean #controls{transition:none}}
+
+#factory .machine:is(.selected,:hover,:focus-visible) .unit{transform:none}
+#art.editing .machine .wire,#art.editing .machine .caption > :nth-child(n+5),#art.editing .parcel-label{display:none}
+#art.editing .machine .caption rect:first-child{height:32px;width:127px;stroke:none}
+#art.editing .machine[data-seat="1"] .caption rect:first-child,#art.editing .machine[data-seat="3"] .caption rect:first-child{width:98px}
+#art.editing .machine .caption text:nth-child(4){font-size:21px}
+#art.editing .machine.moving .halo{stroke-width:3;stroke:var(--accent);opacity:1}
+#art.editing .machine.moving .caption rect:first-child{stroke:var(--accent);stroke-width:1.2}
+#art.editing .floor-actions{visibility:hidden}
+#planPanel:not(:has(#editFloor[aria-pressed=true])) #undoMove{display:none}
+#undoMove{font:12px Sans;padding:5px}
+#art.editing #planPanel{box-shadow:none;border-color:var(--rim);top:10px}
+#art.editing #planPanel.invalid #planCost{color:var(--ink);box-shadow:0 2px var(--accent)}
+#art.editing #planPanel #planCost{font:12px Sans}
+@media(max-width:600px){#art.editing #planPanel:not(.invalid) #planCost{display:none}}
+
+@media(min-width:801px){
+ #art .drawing .camera button{height:clamp(22px,7.8cqh,34px)}
+}
+#art .drawing.turning .machine :is(.wire,.caption){opacity:0}
+#art .drawing:not(.turning) .machine :is(.wire,.caption){transition:opacity .16s}
+@media(prefers-reduced-motion:reduce){#art .drawing .machine :is(.wire,.caption){transition:none}}
 /* The floor remains the only moving viewport. */
 #art .drawing{overflow:hidden;isolation:isolate;transform:none}
 #factory{overflow:hidden;touch-action:none;user-select:none;cursor:grab}
