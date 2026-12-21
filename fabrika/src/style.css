@@ -134,6 +134,7 @@ body:not(.rolling) :is(.runningbelt,.signal,.scan,.press){animation-play-state:p
 .trace-row .tag{margin-left:auto}.trace-row:hover{background:var(--fog)}
 .change .subject{font:14px/1.45 var(--mono);overflow-wrap:anywhere}
 .change pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);padding:12px;background:var(--fog)}
+/* workspace trace */
 #detail .change{margin-top:15px}
 #detail .file{padding:8px 0}
 #detail p:first-child{margin-top:0}
@@ -193,6 +194,8 @@ body:not(.rolling) :is(.runningbelt,.signal,.scan,.press){animation-play-state:p
 #releasePanel,#arrival{top:64px;width:min(400px,94vw);padding:16px 20px}
 #releasePanel{max-height:calc(100svh - 80px);z-index:25}
 #arrival{z-index:26;border-left:5px solid var(--accent)}
+body:has(#review:not([hidden])) #arrival{top:132px;max-height:calc(100svh - 146px)}
+body.placing #arrival{display:none}
 #arrival .row,#releasePanel .row{margin:4px 0 8px}
 #arrival p{font:17px/1.38 var(--serif)}
 [data-close-views],[data-dismiss]{font:22px/1 Sans;padding:0 4px}
@@ -219,11 +222,13 @@ body.embedded #factory{max-height:100%}
  .pairGrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.pairGrid .row{margin:0;padding:0}.pairGrid section{padding:0 6px}
  #pair .cap{padding:6px;gap:4px}#pairStamp{font-size:11px}body.embedded #stageinfo{display:none}body.embedded .shipping{padding:1px}}
 @media(max-width:410px){header #brand{gap:4px}#brand b{font-size:23px}#brand svg{width:22px}header .tools{gap:2px}#progress,#versions{padding:5px 4px}#progress:before{display:none}#sources{font-size:11px}}
+/* workspace map */
 /* The floor remains the only moving viewport. */
 #art .drawing{overflow:hidden;isolation:isolate;transform:none}
 #factory{overflow:hidden;touch-action:none;user-select:none;cursor:grab}
 #art .dragging :is(#factory,#factory *){cursor:grabbing}
 #goal{font:14px/1.32 Sans,sans-serif;color:var(--sub);margin-top:7px;max-width:64ch}
+/* workspace story */
 #stageinfo{white-space:pre-wrap}
 #art .plate-top{min-height:81px;align-items:start}
 .floor-actions{padding-top:2px}
@@ -233,6 +238,7 @@ body.embedded #factory{max-height:100%}
 .camera button:hover,.camera button:focus-visible{background:var(--fog);color:var(--ink)}
 .camera #cameraHome{font:12px var(--mono);min-width:50px}
 body.embedded .camera{display:none}
+/* workspace sound */
 #controls #speed{padding:6px 4px;border:1px solid var(--rim);border-radius:0;color:var(--ink);background:var(--paper);font:12px var(--mono);cursor:pointer}
 .runningbelt{animation-duration:2.1s}.signal{animation-duration:3.5s;transform-origin:0 0}
 .press{animation-duration:2.2s}.scan{animation-duration:2.8s}
@@ -243,7 +249,7 @@ body.embedded .camera{display:none}
 #factory .cargo.tracked .parcel-label text{fill:var(--paper)}
 #factory .cargo.tracked circle{stroke:var(--accent);stroke-width:1.4;stroke-dasharray:4 3}
 #packagePreview{position:absolute;z-index:2;top:clamp(88px,12vh,128px);right:calc(1.65vw + 8px);width:clamp(278px,23vw,350px);padding:11px 16px 15px;background:var(--paper);border:1px solid var(--ink);border-top:3px solid var(--accent);box-shadow:0 6px 20px #1919191c;max-height:calc(100% - 110px);overflow:auto;font:14px/1.35 Sans,sans-serif}
-#packagePreview[data-side=left]{left:4px;right:auto}
+#packagePreview[data-side=left]{left:clamp(48px,5vw,76px);right:auto}
 #packagePreview .row{margin:4px 0}
 #packagePreview .row:first-child{margin:0 0 7px}
 #packagePreview h3{font-size:25px}
@@ -300,6 +306,173 @@ body.embedded #art .plate-top{min-height:0}
 @media(max-width:580px){#art .drawing:has(+ #packagePreview:not([hidden])){margin-bottom:0}}
 
 @media(max-width:800px){#factory.near .parcel-label{display:block}#factory.near .machine .caption text:nth-child(5){font-size:15px}}
+/* Camera and editable floor */
+#art .drawing{margin-block:8px;container-type:size}
+#art #factory{overflow:hidden}
+#art .drawing .camera{left:5px;top:50%;bottom:auto;transform:translateY(-50%);display:grid;grid-template-columns:1fr;border:1px solid var(--rim);z-index:1;background:var(--paper);padding:3px}
+.drawing .camera button{display:grid;place-items:center;position:relative;padding:2px;min-width:30px;height:clamp(23px,8.6cqh,34px);min-height:0;border:0}
+.drawing .camera svg{overflow:visible;pointer-events:none}
+.drawing .camera button:is([data-cam=rotate],[data-cam=pan],[data-cam=layout]){border-top:1px solid var(--rim);margin-top:2px}
+.drawing .camera button:is([aria-pressed=true],[aria-expanded=true]){color:var(--paper);background:var(--ink);box-shadow:inset 3px 0 var(--accent)}
+.drawing .camera button:is(:hover,:focus-visible){box-shadow:inset 3px 0 var(--accent)}
+.drawing .camera button span{position:absolute;left:calc(100% + 9px);top:50%;translate:0 -50%;border:1px solid var(--rim);background:var(--paper);color:var(--ink);padding:5px 8px;white-space:nowrap;font:12px Sans;pointer-events:none;opacity:0;transition:opacity .16s}
+.camera kbd{margin-left:10px;color:var(--sub);font:11px var(--mono)}
+@media(hover:hover){.drawing .camera button:hover span{opacity:1}}
+.drawing .camera button:focus-visible span{opacity:1}
+#camZoom{font:10px/1.6 var(--mono);text-align:center}
+.orbit #factory{cursor:move}
+.editing #factory .machine,.editing .joints g{cursor:grab}
+.editing #packages{pointer-events:none;opacity:.52}
+.editing .machine .halo{opacity:.6}
+.editing .machine .unit{transform:none!important}
+#art #planPanel{position:absolute;bottom:72px;left:54px;background:var(--paper);border:1px solid var(--ink);box-shadow:0 6px 18px #19191914;z-index:3;max-width:calc(100% - 65px);width:260px;padding:12px 15px;font-size:13px}
+#planPanel .row{margin:0 0 8px}
+#planPanel .row button{font:22px/1 Sans;padding:0 4px}
+#plans{display:flex;flex-wrap:wrap;gap:5px}
+#plans button,#editFloor{font:12px Sans;padding:7px 8px;border:1px solid var(--rim)}
+#editFloor{width:100%;border-color:var(--ink)}
+#plans button[aria-pressed=true],#editFloor[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:inset 0 -2px var(--accent)}
+#planHint{color:var(--sub);font:12px/1.4 Sans;margin-bottom:0}
+#planCost{font:11px/1.5 var(--mono)}
+#art.editing #planPanel{bottom:auto;top:4px;left:auto;right:20px;width:auto;max-width:80%;padding:5px 8px;display:flex;align-items:center;gap:12px}
+.editing #planPanel :is(.row,#plans,#planHint){display:none}
+.editing #planCost{margin:0;white-space:nowrap}
+.editing #editFloor{width:auto;white-space:nowrap}
+body.embedded #art .drawing .camera{display:none}
+@container(max-height:300px){
+ #art .drawing .camera{grid-template-columns:repeat(2,1fr)}
+ .drawing .camera button{height:28px}
+ #camZoom{grid-column:1/-1}
+}
+@media(max-width:800px){
+ #art .drawing{margin-block:5px;height:calc(52vw + 43px)}
+ #art #factory{height:calc(100% - 39px)}
+ #art .drawing .camera{display:flex;flex-direction:row;top:auto;left:0;right:0;bottom:1px;transform:none;align-items:center;justify-content:space-between;gap:0;padding:1px}
+ #art .drawing .camera button{border:0;min-width:0;width:9%;padding:4px 2px;margin:0;height:31px}
+ .camera button span,#camZoom{display:none}
+ #art #planPanel{left:4px;bottom:105px;max-width:calc(100% - 8px)}
+ #art.editing #planPanel{top:0;right:0}
+ #art.editing .plate-top{opacity:.3}
+}
+@media(min-width:801px){#art .drawing .camera #cameraHome{min-width:30px}}
+/* The active release and the comparison use the same viewport. */
+#quickCompare,#holdB,[data-hold]{touch-action:none;user-select:none;white-space:nowrap}
+#quickCompare,#holdB{font:12px Sans;padding:7px 8px;border:1px solid var(--rim)}
+#holdB{font:11px var(--mono)}
+#quickCompare:hover,#holdB:hover,#versions:hover{background:var(--fog);color:var(--ink)}
+#holdB:active,.reload[aria-pressed=true]{box-shadow:inset 0 -2px var(--accent)}
+#releasePanel .choices{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#releasePanel .choices button{text-align:left;white-space:nowrap;padding:7px 10px}
+#releasePanel #sourceSelect,.reload{font:12px Sans;border:1px solid var(--rim);padding:5px 8px;background:var(--paper)}
+#releasePanel .viewgrid{margin-bottom:10px}
+#releasePanel .row p{font:13px/1.4 Sans;margin:0;max-width:24ch}
+#releasePanel .colors button{flex:1;font-size:12px;padding:5px}
+#releasePanel .row>span{font:13px Sans}
+.stageFrame{background:var(--paper);width:100vw;height:100svh;border:none;position:fixed;inset:0;z-index:90}
+.stageFrame:not(.front),body.desk>#app:not(.front){opacity:0;pointer-events:none!important}
+body.desk:has(.stageFrame.front){overflow:hidden}
+#peekLabel{position:fixed;left:50%;translate:-50% 0;bottom:13px;background:var(--ink);color:var(--paper);font:13px var(--mono);padding:6px 14px;z-index:111;pointer-events:none;border-bottom:2px solid var(--accent)}
+#pair[open]{position:fixed;inset:0;width:100vw;height:100svh;max-height:none;max-width:none;margin:0;box-shadow:none;border:0;padding:0;background:transparent;overflow:hidden;color:var(--ink)}
+#pair::backdrop{background:transparent;backdrop-filter:none}
+body.comparing{overflow:hidden}
+body.comparing .front{pointer-events:none!important}
+body.split :is(.leftSide,.rightSide){
+ position:fixed;inset:50% auto auto 25%;margin:0;width:100vw;height:100svh;transform:translate(-50%,-46%) scale(.484);
+ outline:2px solid var(--rim);transform-origin:center center;max-width:none;background:var(--paper)
+}
+body.split .rightSide{left:75%}
+body.split{background:var(--fog)}
+#pair .compareControls,#pair .compareTransport{
+ position:absolute;display:flex;align-items:center;gap:8px;left:50%;transform:translateX(-50%);top:10px;background:var(--paper);padding:7px 10px;
+ border:1px solid var(--ink);font:13px Sans;white-space:nowrap;max-width:98vw}
+#pair .compareTransport{top:auto;bottom:10px;width:min(650px,90vw)}
+#pair .compareControls button,#pair select,#pairPlay{border:1px solid var(--rim);padding:7px 10px;color:var(--ink);background:var(--paper);font:13px Sans}
+#pair select{max-width:24vw}
+#pair .compareControls button[aria-pressed=true],#pairPlay{background:var(--ink);color:var(--paper)}
+#pair .compareControls #pairHold{border-color:var(--ink);font:12px var(--mono)}
+#pair .compareControls #pairClose{font:22px/1 Sans;border:none;padding:1px 6px}
+#pair .compareControls button:hover{box-shadow:inset 0 -2px var(--accent)}
+#sides{position:absolute;top:calc(50% - 24.2svh);left:1%;width:98%;display:grid;grid-template-columns:1fr 1fr;gap:2%}
+#sides div{display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden;font-size:14px}
+#sides code,#sides span{font:12px var(--mono);color:var(--sub)}
+#sides span{text-overflow:ellipsis;overflow:hidden}
+#pairRead:not(:empty){position:absolute;top:69px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:4px 12px;font:12px var(--mono)}
+#pairStamp{font-size:12px}
+@media(max-width:1260px){header #brand span{display:none}.tools #versions,.tools #holdB,.tools #quickCompare{padding:6px;font-size:12px}}
+@media(min-width:801px) and (max-width:1060px){header #sources{display:none}header #brand b{font-size:23px}header #brand svg{width:24px}
+ header .tools button,header nav button,header .tools #progress,header .tools #versions,header .tools #quickCompare,header .tools #holdB{font-size:11px;padding-inline:4px}
+ header .tools #versions{max-width:112px;overflow:hidden;text-overflow:ellipsis}header #modes{gap:1px}}
+@media(max-width:800px){
+ header .tools{gap:2px}header .tools #progress,header .tools #sources{display:none}
+ .tools #holdB,.tools #quickCompare,.tools #versions{font-size:11px;padding:6px 5px}
+ .tools #versions{max-width:29vw;overflow:hidden;text-overflow:ellipsis}
+ #releasePanel .choices button{font-size:12px;padding:7px 6px}
+ #pair .compareControls{gap:3px;white-space:nowrap;flex-wrap:wrap;justify-content:center;width:max-content;top:2px;padding:5px}
+ #pair .compareControls :is(button,select),#pair .compareControls #pairHold{font-size:11px;padding:6px}
+ #pair .compareControls #pairChoice{max-width:40vw}
+ #pair .compareTransport{bottom:3px;padding:4px}
+ #pair #sides span{display:none}
+ #pair #sides div{font-size:11px;gap:5px}
+ #pair #sides code{font-size:10px}
+ #pair #pairRead{top:85px}
+}
+@media(max-width:800px) and (orientation:portrait){
+ body.split :is(.leftSide,.rightSide){inset:29% auto auto 50%;transform:translate(-50%,-50%) scale(.365);height:100svh;overflow:hidden;min-height:0}
+ body.split .rightSide{top:70%}
+ #pair #sides{inset:11% auto auto 5px;width:30%;display:flex;flex-direction:column;gap:32svh}
+ #pair #sides div{display:grid;white-space:normal}
+}
+@media(max-width:359px){header #brand svg{display:none}#brand b{font-size:21px}.tools #versions{max-width:25vw}.tools #holdB{padding:5px 3px}}
+
+/* workspace tasks */
+#cargoHint{position:absolute;z-index:4;pointer-events:none;width:min(252px,80%);display:grid;gap:5px;border:1px solid var(--ink);border-left:3px solid var(--accent);background:var(--paper);box-shadow:0 3px 15px #19191913;padding:11px 13px;font:13px/1.35 Sans}
+#cargoHint small,#cargoHint code{font:10px var(--mono)}
+/* A station explains its open work. The port marks the receiving edge. */
+#cargoHint.stationHint{pointer-events:auto;border-left:1px solid var(--ink);border-top:3px solid var(--accent);width:min(260px,82%);padding:12px 14px;gap:7px}
+#cargoHint b{font-size:15px}
+#cargoHint .row{margin:0}
+.hintLinks{display:flex;justify-content:space-between;border-top:1px solid var(--rim);padding-top:5px}
+.hintLinks button{font:12px Bold;padding:2px 0}
+.stationWork{margin:16px 0 12px;padding:12px 0 8px;border-block:1px solid var(--rim)}
+.stationWork h3{font:18px/1.25 Bold;letter-spacing:-.03em;margin:10px 0 5px}
+#detail .stationWork p{margin:3px 0 14px;font:14px/1.5 Sans}
+#detail .stationWork .row{margin:3px 0}
+.stationWork .skip{font:12px var(--mono);padding:4px 1px;text-decoration:underline;text-underline-offset:3px}
+.timing{display:grid;gap:4px;margin:10px 0 9px;color:var(--sub);font:12px Sans}
+.timing span{display:flex;justify-content:space-between;align-items:baseline}
+.timing code{font:12px var(--mono);color:var(--ink)}
+#packagePreview .row .link{font-size:12px}
+#art #packagePreview{max-height:calc(100% - 110px);overflow-y:auto}
+@media(min-width:801px){#art #packagePreview{max-height:calc(100% - clamp(88px,12vh,128px) - 64px)}}
+#packagePreview .outcome{margin-top:5px}
+#packagePreview .outcome .row{margin:3px 0}
+/* workspace motion */
+#factory .machine[data-process=define] :is(.scan,.press){animation-duration:4s}
+#factory .port{pointer-events:none}
+#factory .machine[data-process=repair] .halo{stroke-dasharray:3 2}
+#art.editing #cargoHint{display:none}
+@media(max-width:800px){
+ #art #packagePreview{max-height:none}
+ #packagePreview .timing{display:flex;gap:10px;justify-content:space-between}
+ #packagePreview .timing span{gap:5px;flex-wrap:wrap}
+}
+
+.small-tools{display:none}
+@media(max-width:1060px){.small-tools{display:flex;gap:4px;border-bottom:1px solid var(--rim)}.small-tools button{font-size:12px}}
+.areaTabs{display:flex;gap:8px}
+.areaTabs button{font:13px Sans;padding:6px 2px;color:var(--sub)}
+.areaTabs [aria-pressed=true]{box-shadow:inset 0 -2px var(--accent);color:var(--ink);font-family:Bold}
+#areaList{margin-top:12px}
+.area{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 6px;border-top:1px solid var(--rim);padding:10px 0}
+.areaTitle{text-align:left;display:grid;gap:2px;padding:0;font-size:14px}
+.areaTitle[aria-pressed=true] b:before{content:'● ';color:var(--accent)}
+.areaTitle span{font:12px/1.35 Sans;color:var(--sub)}
+.area .copyBrief{border:1px solid var(--rim);font:12px Sans;padding:6px}
+.area>div{grid-column:1/-1;display:flex;gap:11px;align-items:center}
+.area code{font:10px var(--mono);margin-right:auto;color:var(--sub)}
+.area .link{font-size:11px;padding:1px}
+#briefText{width:100%;padding:10px;background:var(--paper);font:13px/1.5 Sans}
+@media(max-width:380px){#releasePanel{padding-inline:12px}.areaTabs button{font-size:12px}}
 
 /* Swiss. A four-column index, baseline-aligned captions and a single blue signal. */
 :root{
