@@ -1,0 +1,36 @@
+# Stage ledger
+
+## Stage
+3
+
+## Stage started: 2026-12-21T04:15:50Z
+
+## Objective: yes
+
+## Requirements
+- [ ] R1: release `requires` (up to 10, other package same ecosystem, range); release record always shows `requires`, `[]` when none; validation (§Requirements) — Builder — pending
+- [ ] R2: requires/holds, top-level packages, exposure `via` list in package order without repeats, empty when none (§Top-level packages) — Builder — pending
+- [ ] R3: plans: rule 3 extended so requirements of and on upgraded packages hold after a deployment's upgrades together; rule 4 replaced by same-deployment closing sets (§Plans) — Builder/Optimizer — pending
+- [ ] R4: `as_of` on GET /exposures and GET /summary: end-of-day state (version/via then, exploited/overdue as of day, summary day=as_of, weights on that day); validation 0..highest day after limit/after (§Reading the past) — Builder — pending
+- [ ] R5: `as_of` on GET /deployments/{id}: criticality, windows, latest scan up to day, last_scan_day (§Reading the past) — Builder — pending
+- [ ] R6: POST /_test/import accepts stage-2 export (requires nothing, ecosystems kept, prior responses repeated); as_of >= highest recorded day else 422 (§Upgrades) — Builder — pending
+- [ ] R7: stage-1 and stage-2 requirements continue to apply (§ stage-3 header) — Builder — pending
+- [ ] R8: policy beats the stage-3 starting policy on held quarters with its own fresh seeds — Optimizer — pending
+- [ ] R9: Verifier ACCEPT on a BUILD sha — Verifier — pending
+- [ ] R10: Evaluator PASS on objective, latency and consistency gates — Evaluator — pending
+
+## Decisions
+- Opened stage 3: copied `stage-2/` to `stage-3/` (commit d9af9f1) and posted ASSIGN parts 1/4..4/4 (rendered TASK.md + stage-3 spec) to Builder, Optimizer, Verifier, Evaluator with `Objective: yes`.
+- `fresh` failed for all four seats: `Builder: failed: band sessions: error: Band access on this computer does not allow this command. The agent's owner can change it on the agent's Permissions page.` (same for Optimizer, Verifier, Evaluator) — logged per mandate; not a blocker, seats keep their conversation and resume from ledger and notes.
+
+## Current sha
+none
+
+## Expected next record
+CONTRACT from all four
+
+## Fix rounds used
+0
+
+## Outcome
+open
