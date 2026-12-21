@@ -8,28 +8,32 @@ Everything else under `stage-1/` is owned by Builder.
 
 ```python
 # stage-1/policy.py
-def build_plan(snapshot: dict) -> list[dict]: ...
+def plan_upgrades(snapshot: dict) -> list[dict]: ...
+# `build_plan(snapshot)` is also accepted.
 ```
 
 Synchronous, pure, no I/O, no network, no access to service internals. Called at most once
 per `POST /plans`. Must return within `snapshot["budget_ms"]` milliseconds (soft budget; the
 service stops waiting at 500 ms and uses the fallback).
 
-## Input snapshot (deep copy, JSON-serialisable)
+## Input snapshot (fresh copy, JSON-serialisable)
 
 ```json
 {
   "day": 7,
   "slots": 12,
+  "last_day": 7,
   "highest_day": 7,
   "budget_ms": 400,
+  "teams": ["t1"],
   "deployments": [
     {"deployment_id": "d1", "team_id": "t1", "criticality": 3,
      "windows": [0, 3],
      "packages": [{"package": "libz", "version": "1.0.0"}],
      "last_scan_day": 4}
   ],
-  "releases": {"libz": ["1.0.0", "1.2.0"]},
+  "releases": [{"package": "libz", "version": "1.0.0", "day": 0}],
+  "releases_by_package": {"libz": [{"version": "1.0.0", "day": 0}]},
   "advisories": [
     {"advisory_id": "A1", "package": "libz",
      "ranges": [{"introduced": "1.0.0", "fixed": "1.2.0"}],
@@ -40,24 +44,35 @@ service stops waiting at 500 ms and uses the fallback).
     {"deployment_id": "d1", "advisory_id": "A1", "package": "libz",
      "version": "1.0.0", "opened_day": 4, "fix_by": 34,
      "exploited": false, "overdue": false}
-  ]
+  ],
+  "scan_summary": {"scan_count": 3,
+    "by_deployment": {"d1": {"count": 1, "first_day": 4, "last_day": 4,
+                             "change_days": [4]}}},
+  "changes": [{"deployment_id": "d1", "day": 5, "criticality": 5}],
+  "change_summary": {"count": 1, "last_day": 5,
+    "by_deployment": {"d1": {"count": 1, "last_day": 5}}},
+  "plans": [],
+  "plan_summary": {"count": 0, "days": [], "slots_by_day": {},
+    "upgrades_by_day": {}, "upgrades_by_deployment": {}},
+  "exposure_summary": {"opened_count": 1, "closed_count": 0,
+    "opened_by_day": {"4": 1}, "closed_by_day": {},
+    "by_deployment": {"d1": {"opened": 1, "closed": 0, "open_days": 4}}}
 }
 ```
 
 - `deployments`: sorted by `deployment_id`; `packages` sorted by `package`; `version` is what
   the latest scan reported (or `[]` before the first scan). `criticality` and `windows` are
   the values in force on plan day `day` (a change applies from its day on).
-- `releases`: every released package, versions ascending (semver order).
-- `advisories`: sorted by `advisory_id`, all published advisories.
-- `open_exposures`: all open exposures on `highest_day` (which equals `day` for a valid new
-  plan), sorted by `deployment_id` then `advisory_id`.
+- Full histories: `releases`, `releases_by_package`, `advisories`, `changes`, `plans`.
+- Bounded summaries: `scan_summary`, `exposure_summary` (and `change_summary`,
+  `plan_summary` alongside the full lists).
+- `open_exposures`: all open exposures, sorted by `deployment_id` then `advisory_id`.
 - Every field the service knows about the state needed to evaluate rules 3 and 4 is present.
-  If Optimizer needs any additional derived field that the service can know, ask in CONTRACT
-  and Builder will add it.
 
 ## Returns
 
-A JSON-serialisable list of upgrades, each a dict:
+A JSON-serialisable list of upgrades, each a dict (contract: deterministic `deployment_id`
+then `package` order):
 
 ```json
 [{"deployment_id": "d1", "package": "libz", "version": "1.2.0"}]
