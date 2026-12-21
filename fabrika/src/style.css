@@ -425,6 +425,12 @@ body.split{background:var(--fog)}
 @media(max-width:359px){header #brand svg{display:none}#brand b{font-size:21px}.tools #versions{max-width:25vw}.tools #holdB{padding:5px 3px}}
 
 /* workspace tasks */
+#taskMessage h2{margin:6px 0 0;font:22px/1.25 Bold,sans-serif;letter-spacing:-.025em}
+#taskMessage small{font-size:11px}
+#taskMessage p{font-size:13px;color:var(--sub);margin:6px 0 16px}
+#taskMessage pre{border-top:1px solid var(--rim);margin:0;padding:16px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 var(--mono)}
+#taskInfo .archive span{margin-right:auto}
+#taskInfo .archive{gap:13px}
 /* The packet stays on the floor. Times here describe the replay. */
 #art #packagePreview.taskCard{
   width:min(268px,100%);padding:13px 16px 10px;border:1px solid var(--rim);border-radius:7px;
