@@ -137,33 +137,31 @@ def _plan_summary(svc):
 
 
 def _exposure_summary(svc, day):
+    episodes = svc._cached_episodes()
     by_dep = {dep_id: {"opened": 0, "closed": 0, "open_days": 0}
               for dep_id in svc.deployments}
     opened_by_day = {}
     closed_by_day = {}
     closed_count = 0
     current_day = max(day, svc.accepted_day)
-    for exp in svc.exposures_all:
+    for exp in episodes:
         dep_id = exp["deployment_id"]
-        entry = by_dep.get(dep_id)
-        if entry is None:
-            entry = {"opened": 0, "closed": 0, "open_days": 0}
-            by_dep[dep_id] = entry
+        entry = by_dep.setdefault(dep_id, {"opened": 0, "closed": 0, "open_days": 0})
         entry["opened"] += 1
         opened_text = str(exp["opened_day"])
         opened_by_day[opened_text] = opened_by_day.get(opened_text, 0) + 1
-        if exp["closed_day"] is not None:
-            closed = exp["closed_day"]
+        closed_day = exp["closed"]
+        if closed_day is not None:
             closed_count += 1
             entry["closed"] += 1
-            closed_text = str(closed)
+            closed_text = str(closed_day)
             closed_by_day[closed_text] = closed_by_day.get(closed_text, 0) + 1
-            held = max(0, closed - exp["opened_day"])
+            held = max(0, closed_day - exp["opened_day"])
         else:
             held = max(0, current_day - exp["opened_day"] + 1)
         entry["open_days"] += held
     return {
-        "opened_count": len(svc.exposures_all),
+        "opened_count": len(episodes),
         "closed_count": closed_count,
         "opened_by_day": opened_by_day,
         "closed_by_day": closed_by_day,
@@ -257,14 +255,19 @@ def build_snapshot(svc, day, slots):
         "open_exposures": exposures,
         "freezes": freezes,
         "frozen_deployments": sorted(frozen),
-        "acceptances": copy.deepcopy(svc.acceptances),
-        "advisory_revisions": {aid: [{"seq": rev["seq"], "day": rev["day"],
-                                      "ranges": [{"introduced": r["introduced"],
-                                                  "fixed": r["fixed"]}
-                                                 for r in rev["ranges"]],
-                                      "severity": rev["severity"]}
-                                     for rev in svc.advisory_revisions[aid]]
-                               for aid in sorted(svc.advisory_revisions)},
+        "acceptances": [{"deployment_id": a["deployment_id"],
+                         "advisory_id": a["advisory_id"],
+                         "from": a["from"], "until": a["until"]}
+                        for a in svc.acceptances],
+        "amendments": [{"advisory_id": aid, "day": rev["day"],
+                        "ranges": [{"introduced": r["introduced"],
+                                    "fixed": r["fixed"]} for r in rev["ranges"]],
+                        "severity": rev["severity"]}
+                       for aid in sorted(svc.advisory_revisions)
+                       for rev in svc.advisory_revisions[aid][1:]],
+        "withdrawals": [{"advisory_id": aid, "day": wd["day"]}
+                        for aid, wd in sorted(svc.withdrawals.items())
+                        if wd is not None],
         "scan_summary": _scan_summary(svc),
         "changes": changes,
         "change_summary": _change_summary(svc),

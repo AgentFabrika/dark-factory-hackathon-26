@@ -1861,12 +1861,31 @@ class Service:
             }
         self._rows_cache = {}
 
+    def _cached_episodes(self):
+        context = None
+        episodes = []
+        for dep_id in sorted(self.deployments):
+            dep_cache = self._episode_cache.setdefault(dep_id, {})
+            found = dep_cache.get(None)
+            if found is None:
+                if context is None:
+                    context = self._build_replay_context(self.accepted_day, None)
+                found = self._replay_deployment(dep_id, self.accepted_day,
+                                                None, context)
+                dep_cache[None] = found
+            episodes.extend(found)
+        return episodes
+
     def _replay_episodes_for_export(self):
         as_of = self.accepted_day
         context = self._build_replay_context(as_of, None)
         rows = []
         for dep_id in sorted(self.deployments):
-            for rec in self._replay_deployment(dep_id, as_of, None, context):
+            episodes = self._episode_cache.setdefault(dep_id, {}).get(None)
+            if episodes is None:
+                episodes = self._replay_deployment(dep_id, as_of, None, context)
+                self._episode_cache.setdefault(dep_id, {})[None] = episodes
+            for rec in episodes:
                 changes = rec["changes"]
                 if not changes:
                     continue
