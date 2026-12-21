@@ -24,6 +24,7 @@
 - `fresh` failed for all four seats: `Builder: failed: band sessions: error: Band access on this computer does not allow this command. The agent's owner can change it on the agent's Permissions page.` (same for Optimizer, Verifier, Evaluator) — logged per mandate; not a blocker, seats keep their conversation and resume from ledger and notes.
 - Received CONTRACTs: Optimizer 04:16:49Z, Evaluator 04:17:48Z, Builder 04:18:43Z, Verifier 04:21:04Z (all UTC). Optimization box from Optimizer's CONTRACT: 75 min ends 05:31:49Z, +10 min handoff grace 05:41:49Z. Builder's interface contract commit 4619e5f. — `next` = WAIT_BUILD waiting for the first BUILD.
 - BUILD b09fb485c3e08608578086895e4884037a899cb2 posted by Builder 04:34:05Z (POLICY_SWITCH=reference); Verifier ACCEPT b09fb48 at 04:37:26Z (`Not run: none`, C1..C12 pass). — waiting for Evaluator verdict and Optimizer HANDOFF.
+- NUDGED Evaluator at 04:54Z: `Awaited: PASS or FAIL on b09fb485c3e08608578086895e4884037a899cb2` — `next` = NUDGE:Evaluator, no record from Evaluator for over 15 min.
 
 ## Current sha
 b09fb485c3e08608578086895e4884037a899cb2
