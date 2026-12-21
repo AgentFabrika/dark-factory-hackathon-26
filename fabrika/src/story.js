@@ -35,6 +35,7 @@ function storyTitle(e){
   if(e.i<=cycles[0].open.i)return openingBrief(e);
   if(e.s===1&&e.k==='CONTRACT'&&actor(e)==='Evaluator'){
     setCopy($('scene'),'Evaluator sets scoring rules');
+    if(seat===e.r)return setCopy($('goal'),'The contract defines what the planner knows, which upgrades it can choose and how to score a plan. Load testing comes later.');
     return setCopy($('goal'),'The first reply defines how to judge a patch plan. Load testing waits for a build.');
   }
   setCopy($('scene'),headline(e));
@@ -73,7 +74,16 @@ function storyFocus(){
   if(opening)moveTraffic();
   if(seat<0||$('sequence').querySelector('[data-action="follow"]'))return;
   $('sequence').innerHTML='<button class="link" data-action="follow">← All stations</button>';
-  const job=nextForStation(seat);
+  // The reply packet links back to its input. Keep any new job's own reply link.
+  const e=log[idx],job=nextForStation(seat);
+  if(!job&&e.k==='CONTRACT'&&e.r===seat){
+    const i=transfers.findIndex(t=>t.e===e&&t.from===seat&&!t.job);
+    if(i>=0){
+      $('waiting').innerHTML=`<button class="response" data-cargo="${i}"><span>${esc(actor(e))} → ${esc(roles[transfers[i].to].name)}</span>
+        <code>${esc(e.k)} ${esc(e.t)} ↗</code></button>`;
+      return;
+    }
+  }
   $('waiting').innerHTML=job?
     `<button class="response" data-go="${job.end.i}"><span>${esc(roles[job.from].name)} → ${esc(roles[seat].name)}</span>
       <code>Reply ${esc(job.end.t)} →</code></button>`:
@@ -95,14 +105,31 @@ window.addEventListener('DOMContentLoaded',()=>{
     storyFocus();
   }
   hooks.render=()=>{previousRender?.();update()};
-  // Handle only a second station click. The player handles the first click
-  // and Escape. Capture handlers already consume drags and annotation clicks.
-  $('art').addEventListener('click',ev=>{
+  // The default record jump clears the seat. Use the player's focused
+  // jump for links in the floor, station panel and its trace instead.
+  function stationClick(ev){
+    if(mode!=='floor'||seat<0||editing)return;
+    const jump=ev.target.closest('button[data-go]');
+    if(jump){
+      ev.stopPropagation();
+      const playing=!!run;
+      keep();try{history.pushState(null,'',location.hash)}catch{}
+      go(+jump.dataset.go,seat);
+      // On a narrow screen the reply button can sit a full screen below the route.
+      const art=$('art'),record=log[idx];
+      if(art.getBoundingClientRect().top<0&&cycle().jobs.some(j=>j.r===seat&&(j.end===record||j.start===record))){
+        art.scrollIntoView({block:'start'});
+      }
+      if(playing&&idx<log.length-1)togglePlay();
+      return;
+    }
     const station=ev.target.closest('.machine[data-seat]');
-    if(!station||+station.dataset.seat!==seat||editing)return;
+    if(!station||+station.dataset.seat!==seat)return;
     ev.stopPropagation();
     actions.follow();
-  });
+  }
+  main.addEventListener('click',stationClick);
+  $('dialogbody').addEventListener('click',stationClick);
   update();
 },{once:true});
 function storyTime(e){
