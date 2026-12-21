@@ -256,6 +256,12 @@ sys.stdout.write(t)
     report_created
     exit 1
   fi
+  # the mandate is a seat's only standing instruction: no library skills
+  if ! band agent skills none --as "$handle" >/dev/null; then
+    echo "band agent skills none failed for $seat" >&2
+    report_created
+    exit 1
+  fi
 done < "$TMP/created"
 echo mandates >> "$TMP/done"
 

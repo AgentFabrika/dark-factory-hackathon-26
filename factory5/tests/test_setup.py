@@ -385,6 +385,12 @@ class SetupTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertEqual(self.calls(), [])
 
+    def test_seats_load_no_library_skills(self):
+        r = self.run_setup(str(self.ws))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        calls = [c for c in self.log.read_text().splitlines() if c.startswith("CALL|agent|skills|none")]
+        self.assertEqual(len(calls), 5, calls)
+
     def test_conductor_may_restart_the_four_peers(self):
         r = self.run_setup(str(self.ws))
         self.assertEqual(r.returncode, 0, r.stderr)
