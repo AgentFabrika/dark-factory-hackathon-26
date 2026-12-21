@@ -89,6 +89,28 @@ function storyFocus(){
       <code>Reply ${esc(job.end.t)} →</code></button>`:
     `<button class="response" data-action="trace">${esc(roles[seat].name)} · Stage trace ↗</button>`;
 }
+function readStoryReply(ev){
+  const e=log[idx];
+  if(DATA.archive!=='05848bb'||e.s!==1||e.k!=='CONTRACT'||
+     actor(e)!=='Evaluator'||e.t!==storyReplyTime.slice(0,8))return false;
+  const cargo=ev.target.closest('[data-cargo]');
+  if(cargo){
+    const packet=transfers[+cargo.dataset.cargo];
+    if(packet?.e!==e||packet.from!==e.r||packet.to!==0||packet.job)return false;
+  }else{
+    const link=ev.target.closest('#detail .trace-row, #packagePreview .link[data-go]');
+    if(!link||+link.dataset.go!==idx)return false;
+  }
+  ev.preventDefault();
+  ev.stopPropagation();
+  // The standard dialog pauses the replay without changing the selected station.
+  const text=esc(storyReplyText).replace(/^([A-Za-z ]+:) /gm,'<b style="display:inline-block;padding-top:.8em">$1</b> ');
+  modal('BAND / Run 08 / Stage 1 / CONTRACT',`
+    <div class="row"><h2>${esc(actor(e))}</h2><code>${storyReplyTime} UTC</code></div>
+    <p class="meta">SHA hidden · Mentions shown as roles</p>
+    <article id="storyReply" class="line" style="white-space:pre-wrap;line-height:1.55">${text}</article>`);
+  return true;
+}
 window.addEventListener('DOMContentLoaded',()=>{
   const previousRender=hooks.render,main=$('main'),detail=$('detail');
   let painted;
@@ -108,7 +130,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   // The default record jump clears the seat. Use the player's focused
   // jump for links in the floor, station panel and its trace instead.
   function stationClick(ev){
-    if(mode!=='floor'||seat<0||editing)return;
+    if(mode!=='floor'||editing)return;
+    if(readStoryReply(ev)||seat<0)return;
     const jump=ev.target.closest('button[data-go]');
     if(jump){
       ev.stopPropagation();
@@ -128,6 +151,10 @@ window.addEventListener('DOMContentLoaded',()=>{
     ev.stopPropagation();
     actions.follow();
   }
+  // SVG packets also have a keyboard shortcut handled in document capture.
+  window.addEventListener('keydown',ev=>{
+    if(!editing&&ev.target.matches?.('.cargo')&&['Enter',' '].includes(ev.key))readStoryReply(ev);
+  },true);
   main.addEventListener('click',stationClick);
   $('dialogbody').addEventListener('click',stationClick);
   update();
@@ -149,3 +176,16 @@ function storyStep(dt){
 function replayAt(i){
   go(i);togglePlay();
 }
+
+// Run 08, submission 51e9cfd, room.json. Only the public Stage 1 reply:
+// SHA withheld and the four mention IDs replaced by role names.
+const storyReplyTime='02:06:40.295336';
+const storyReplyText=`CONTRACT stage=1 sha=[redacted]
+@Builder @Optimizer @Verifier @Conductor
+
+State: reset gives teams (team_id, token), deployments (deployment_id, team_id, criticality 1..5, windows subset of 0..6), feed/scanner/ops tokens; H=0 and no releases, advisories, scans, plans or exposures. Thereafter: releases (package, version, day) where a package exists once released; advisories (advisory_id, package, 1..10 ranges {introduced|fixed|null}, severity 0..100, likelihood 0..1000, published_day, exploited_day|null); per-deployment latest scan packages (package->version, replaces prior) and last_scan_day; deployment changes (criticality and/or windows effective from their day, keeping fix_by of already-open exposures); current caller tokens with retired tokens unknown and every token ever issued remembered; highest accepted day H (rises only on 200/201); open exposures keyed by (deployment_id, advisory_id) carrying package, version, opened_day, fix_by; at most one plan per day (day, slots, upgrades); completed idempotency responses scoped by caller.
+Actions: the HTTP requests of stage-1 spec §4-§13 (health, reset, export/import, tokens, releases, advisories, exploited flag, scans, deployment changes and reads, exposures, summary, plans). One genuine decision: on POST /plans, choose the plan's upgrades list; every other endpoint's state transition is forced by the spec. Plan selection is from allowed upgrades: deployments whose windows contain day mod 7, packages the deployment currently runs, target a released version of that package strictly newer than the running one; at most slots upgrades and at most one per (deployment_id, package). Plan must not mutate what deployments run (only a later scan reports that).
+Constraints: exact integer/version/range/name/id rules; validate in order token, permission, path ids, body, repeated key, stale_time, state; errors 401/403/404/409/422 as specified; idempotency-key 1..200 required on the seven POSTs, replay same status+body for same caller+key+path+body even after refusals/restart, 409 idempotency_key_reuse on mismatch, replay recognised before stale_time; state (including idempotency records and H) survives abrupt restart; 1 s per request (10 s reset/import), 50 concurrent, data volume up to 20 teams/300 deployments/100 packages/3000 releases/600 advisories/30 packages per deployment/180 days; plan rule 3 and rule 4 of §1: fewer than slots upgrades is legal only when no further upgrade allowed by rule 3 would close an open exposure; fix_by is opened_day + (7 if severity>=90, 30 if 70..89, 90 if 40..69, 180 below 40) and never changes; exposure opens/closes exactly when rule 2 holds and is reported truthfully.
+Information at decision time: only what the service has been told up to the plan request: reset configuration, releases and advisories published so far, exploited flags told so far, latest scans per deployment, deployment changes accepted so far (effective from their day; by nondecreasing day all accepted changes with day\x3c=d apply), and the plan's day and slots. Not available: future releases/advisories/scans/deploys/changes, any exploitation not yet flagged, or any generator/seed knowledge. Weights use criticality in effect on day d and exploited_day\x3c=d for flags told; planning may use only this told state.
+Objective: minimise quarter loss = sum over days d of sum of weights of exposures that hold after day d's plan is carried out, weight(d)=criticality(d)*severity*(10 if exploited_day\x3c=d else 1)*(5 if d>fix_by else 1). Scored against the starting policy §14: 0 at its loss, rising toward 100 at zero loss; 0 if worse than starting policy, any rule broken, any request over 1 s, or anything misreported. I measure paired on fresh held-out quarters drawn from the stage-1 simulator with my own private seeds, per variant; verdict also requires clean consistency audit, latency within budget at maximum volume, no differential gap against the reference switch, and no rule break or misreport.
+`;
