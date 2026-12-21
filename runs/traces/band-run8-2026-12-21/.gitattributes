@@ -1,0 +1,2 @@
+*.bundle binary
+room.json -diff
