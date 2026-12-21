@@ -27,7 +27,7 @@ function modal(title,html,key=''){
   if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0;
 }
 function state(){
-  return new URLSearchParams({e:idx,t:Math.floor(clock),v:mode,...cameraState(),...(planName==='original'?{}:{l:planName}),...previewState(),...(exploded&&mode==='floor'?{x:1}:{}),...(seat>=0?{r:seat}:{})}).toString();
+  return new URLSearchParams({e:idx,t:Math.floor(clock),v:mode,...cameraState(),l:planName,...previewState(),...(exploded&&mode==='floor'?{x:1}:{}),...(seat>=0?{r:seat}:{})}).toString();
 }
 function keep(){
   if(!onScreen)return;
@@ -37,8 +37,11 @@ function keep(){
 }
 function restore(h){
   const q=new URLSearchParams(h.replace(/^#/,''));
+  if(!h)q.set('t','7552');
   idx=q.has('e')&&log[+q.get('e')]?+q.get('e'):q.get('play')==='repair'?intro.i:cycles[0].open.i;
-  usePlan(q.get('l'),false);loadCamera(q.get('q'));readParcel(q.get('c'));
+  // The main view omits its default layout when mirroring or switching sources.
+  // Split lanes is the default here. Preserve explicit layout choices on reload.
+  usePlan(q.get('l')||'split',false);loadCamera(q.get('q'));readParcel(q.get('c'));
   const e=log[idx];clock=clamp(+q.get('t')||e.time,e.time,Math.max(e.time,(log[idx+1]?.time??last+1)-1));
   seat=q.has('r')&&roles[+q.get('r')]?+q.get('r'):-1;
   progress=clamp((clock-e.time)/Math.max(1,(log[idx+1]?.time??clock)-e.time),0,1);
@@ -75,24 +78,24 @@ function bars(){
     `<small style="right:0">${log.at(-1).t.slice(0,5)}</small><div class="cursor" id="cursor"></div>`;
 }
 function floor(){
-  return `<div class="plate-top"><div><small id="stageinfo"></small><h1 id="scene"></h1><div id="goal"></div></div>
-    <div class="floor-actions"><button data-replay="0">↺ Start run</button>
-    <button data-replay="${intro.i}">Watch repair</button><button id="spread" aria-pressed="false">⤢ Explode</button></div></div>
+  return `<div class="plate-top"><div><h1 id="scene"></h1><div id="goal"></div><div id="storyNotice" role="status" aria-live="polite" hidden></div></div>
+    <div class="floor-actions"><button id="runTransfer" title="Replay the first assignment and its reply">↺ Dispatch</button><button data-replay="0">Start run</button>
+    <button id="showFailure" title="Open the failed load test and follow the fix">Jump to FAIL</button><button id="spread" aria-pressed="false">⤢ Explode</button></div></div>
     <div class="drawing">${drawFloor()}${cameraTools()}</div>
     ${planPanel()}<aside id="cargoHint" hidden></aside><section id="packagePreview" data-pin="parcel" aria-label="Package preview" hidden></section>
     <div class="shipping" data-pin="handoff"><div id="sequence"></div><div id="waiting"></div></div>`;
 }
 function overview(){
-  return `<div id="diagram" data-pin="brief"><small>Memory Leak &nbsp; / &nbsp; EXPOSURE &nbsp; / &nbsp; RUN 08</small>
+  return `<div id="diagram" data-pin="brief">
   <h1>What gets patched<br>today?</h1><p class="lead">A fleet has more vulnerable packages than maintenance slots. Every day an upgrade waits, the cost grows. Five agents built a service to decide which upgrades go first.</p>
   <div class="row"><button class="solid" data-replay="0">Start at dispatch &nbsp; →</button>
   <button class="hollow" data-replay="${intro.i}">Watch the repair &nbsp; ↗</button></div>
   <div class="facts">${fields([['BAND · Exposure-10','1 dispatch / 5 agents'],['OpenCode Go','DeepSeek V4.1 Flash · high'],['Service','Python 3.12 · Docker'],['First to last agent message','5 h 08 m 49 s']])}</div></div>`;
 }
 function summary(){
-  return `<small>Run 08 &nbsp; / &nbsp; 21 Dec 2026</small><h2>Four stages closed</h2><p>Each closing revision passed both checks. Select a stage to see the measured result.</p>`+
+  return `<h2>Four stages closed</h2><p>Each closing revision passed both checks. Select a stage to see the measured result.</p>`+
     stages.map((s,i)=>clickTo(closeOf(i+1),s.title)).join('')+
-    `<p class="meta">Evaluator measurements · team archive</p><button class="link" data-action="diff">Compare the two stage 4 builds ↗</button>`;
+    `<button class="link" data-action="diff">Compare the two stage 4 builds ↗</button>`;
 }
 function measure(s,failed=false){
   const data=failed?failure:s;
@@ -124,11 +127,11 @@ function render(){
   });
   if(mode==='floor'){
     if($('factory').dataset.angle!==cameraKey())$('factory').outerHTML=drawFloor();
-    showTraffic(e);paintCamera();paintParcel();planStatus();hooks.follow?.();
+    showTraffic(e);paintCamera();paintParcel();planStatus();hooks.follow?.();recordNotice(e);
   }else parcel=null;
   const detail=$('detail'),same=detail.dataset.station===String(seat)&&detail.dataset.mode===mode;
   const scroll=same?detail.scrollTop:0;
-  const html=mode==='overview'?summary():seat>=0?stationTrace(seat):journal(e);
+  const html=mode==='overview'?summary():inspectWork(e,seat);
   if(detail.source!==html){
     const focus=detail.contains(document.activeElement)?document.activeElement.dataset:null;
     // Keep the line being read in place when an earlier section grows.
@@ -246,6 +249,16 @@ function bind(){
   $('prev').onclick=()=>go(idx-1,seat);$('next').onclick=()=>go(idx+1,seat);
   $('time').oninput=()=>{pause();dismissParcel();seek(+$('time').value);keep()};
   hooksForFloor();bindCamera();bindLayout();bindHover();
+  $('art').addEventListener('click',event=>{
+    if(event.target.closest('#showFailure')){
+      go(failureEvent.i,4);
+      cargoPanel(transfers.findIndex(p=>p.to===0&&p.e===failureEvent));
+      return;
+    }
+    if(!event.target.closest('#runTransfer'))return;
+    go(cycles[0].open.i,0);seek(7538);
+    if(motionOK())togglePlay();
+  });
   $('play').onclick=togglePlay;$('events').onclick=showLog;
   $('modal').addEventListener('close',()=>{
     if(!$('modal').open){panel='';keep();hooks.render?.()}
@@ -253,7 +266,7 @@ function bind(){
   $('x').onclick=()=>$('modal').close();
   $('progress').onclick=()=>{$('todo').hidden=!$('todo').hidden;$('progress').setAttribute('aria-expanded',String(!$('todo').hidden))};
   $('sources').onclick=()=>modal('Sources / '+VER,`<h2>Exposure · BAND Run 08</h2><p class="lead">One human dispatch, five agents and four stages. A reconstruction of the run on 21 December 2026.</p>
-    <h3>What the clock shows</h3><p>${log.length} records from the four stage ledgers, the archive summary and 52 agent commits. The full BAND room is absent from the source revision. Nudge times are precise to the minute. The FIX timestamp is an upper bound from Git. The final sender is unknown.</p>
+    <h3>What the clock shows</h3><p>${log.length} records from the four stage ledgers, the archive summary and 52 agent commits. Packet details include 59 redacted agent messages from the separate Exposure-10 export. The clock starts at the ledger opening, which precedes the first assignment by 7 seconds. Numbers on boxes identify paired work in the replay. Rails and processing movements are illustrative. Nudge times are precise to the minute. The FIX timestamp is an upper bound from Git. The final sender is unknown.</p>
     <p>The five lanes run from Conductor to Evaluator in station number order. Story playback compresses long intervals and holds short events. The timer counts down to the recorded reply and includes waiting. SPEC and LOAD carry the build number. The Conductor’s ledger can lag behind the reply until its next commit. The belts show selected handoffs from the role contracts. Package positions show replay progress, not network timing. Pale ticks indicate commits and dark ticks indicate records. The accent marks activity, the failed check and the repair. Select a station for its trace or a package to inspect its destination. Ledger excerpts are selected from the recorded Git revisions.</p>
     <h3>What can be verified</h3><p>All four closing trees match the archived stage folders. Policy files match their handoffs. Every performance number here comes from the team’s Evaluator. Official scores are unknown.</p>
     <p><code>factory5 · archive ${DATA.archive} · band-run8-2026-12-21<br>README.md · agent-history.bundle · ledger-1…4.md</code></p>
@@ -268,7 +281,10 @@ function bind(){
     const d=el.dataset;
     if(d.go!=null){
       const playing=!!run;
-      go(+d.go);
+      const dest=log[+d.go],recipient=Number(d.packet?.split('.')[1]);
+      const focus=d.packet && seat>=0 ?
+        (cycle().jobs.find(j=>j.start===dest&&j.r===recipient)?.r??dest.r):-1;
+      go(+d.go,focus);
       if(playing&&idx<log.length-1)togglePlay();
     }
     if(d.mode){pause();mode=d.mode;seat=-1;render()}
@@ -282,15 +298,15 @@ function bind(){
     if(ev.target.matches('.machine')&&['Enter',' '].includes(ev.key)){
       ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;
     }
-    if(ev.key==='Escape'){if(parcel)dismissParcel();else if(!$('todo').hidden)$('progress').click();else if(seat>=0)actions.follow()}
+    if(ev.key==='Escape'){if(parcel)dismissParcel();else if($('evidence')?.open)$('evidence').open=false;else if(!$('todo').hidden)$('progress').click();else if(seat>=0)actions.follow()}
     if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){ev.preventDefault();go(idx+(ev.key==='ArrowLeft'?-1:1),seat)}
     if(ev.key===' '&&!ev.target.closest('button,a')){ev.preventDefault();togglePlay()}
   });
 }
 function start(){
   const replay=new URLSearchParams(location.hash.slice(1)).get('play');
-  const auto=startPlaying(replay);
-  restore(location.hash);bars();bind();
+  const auto=!!location.hash&&startPlaying(replay);
+  restore(location.hash||'#l=split&e=18&t=10897&r=1');bars();bind();
   bindVersions();
   if(hosted&&!embedded){$('progress').textContent='Worklist';refresh();setInterval(refresh,4200)}
   else $('progress').hidden=true;

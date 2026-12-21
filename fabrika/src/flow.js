@@ -107,10 +107,19 @@ let bends={
 function trackPoints(from,to){
   const [a,b]=[from,to].sort((x,y)=>x-y);
   const pts=[origins[a],...bends[''+a+b],origins[b]];
-  return from===a?pts:pts.reverse();
+  if(pairedPlan()&&a===0&&b===1){
+    const left=from===0;
+    const road=left?[[558,127],[408,199],[408,216],[558,288]]:[[460,288],[610,216],[610,199],[460,127]];
+    return road;
+  }
+  if(pairedPlan()&&from===4&&to===0)return [origins[4],[54,288],[54,202],[348,61],[372,61],origins[0]];
+  if(pairedPlan()&&from===0&&to===4)return splitRail(pts,11);
+  const road=from===a?pts:pts.reverse();
+  return pairedPlan()&&!['12','24'].includes(''+a+b)?splitRail(road,a===0&&b===3?(from===0?-4:39):a===1?30:25):road;
 }
 const chain=pts=>'M'+pts.map(p=>p.join(',')).join('L');
 function beltNetwork(){
+  if(pairedPlan())return pairedTracks();
   return Object.keys(bends).filter(k=>k!=='23').map(k=>{
     const d=chain(trackPoints(+k[0],+k[1]).map(ground));
     return `<path d="${d}" stroke="var(--ink)" stroke-width="16"/><path d="${d}" stroke="var(--paper)" stroke-width="13"/><path d="${d}" stroke="var(--sub)" stroke-width="9" stroke-dasharray="1.6 4"/>`;
@@ -134,26 +143,34 @@ function cargo(route,i){
   const payload=route.job&&e.k==='BUILD'?(to===3?'SPEC':'LOAD')+' '+(v+1):
     ({OPEN:'TASK',CONTRACT:route.job?(to===2?'POLICY':'BUILD'):'TERMS',HANDOFF:'POLICY',NUDGED:'NUDGE',
       ACCEPT:'ACCEPT',FAIL:'FAIL',FIX:'FIX',PASS:'PASS',BUILD:'BUILD '+(v+1),CLOSE:'CLOSE'}[e.k]||e.k);
-  const width=payload.length*8.2+12;
-  const color='var(--accent)';
+  const ended=cycle().jobs.find(j=>j.end===e&&j.r===from);
+  const serial=route.job||ended;
+  const emitted=pairedPlan()&&!route.job&&!!ended;
+  const ticket=pairedPlan()&&serial?two(cycles.flatMap(c=>c.jobs).indexOf(serial)+1):'';
+  const tag=emitted&&e.k==='CONTRACT'?'TERMS':payload;
+  const width=tag.length*8.2+13+(ticket?33:0);
+  const color=emitted?'var(--ink)':'var(--accent)';
   const at=(x,y,z)=>{x*=nearX();y*=nearY();return plane(x-y,x+y,z)};
   const poly=(...p)=>chain(p.map(v=>at(...v)))+'Z';
   const box=(z)=>[[-8,-8,z],[8,-8,z],[8,8,z],[-8,8,z]];
   const [a,b,c,d]=box(16),[,f,g,h]=box(0);
-  return `<g class="cargo" data-cargo="${i}" data-pin="cargo-${e.i}-${to}" role="button" tabindex="0" aria-label="${name} to ${roles[to].name}" style="color:${color}">
+  return `<g class="cargo" data-work="${ticket}" data-output="${emitted}" data-cargo="${i}" data-pin="cargo-${e.i}-${to}" role="button" tabindex="0" aria-label="${name} to ${roles[to].name}" style="color:${color}">
     <title>${roles[from].name} → ${roles[to].name} · ${name} ${e.h}</title>
     <ellipse cy="6" rx="20" ry="9" fill="var(--ink)" opacity=".16"/>
     <g stroke="var(--ink)" stroke-width="1.3">
       <path d="${poly(d,c,g,h)}" fill="currentColor"/>
       <path d="${poly(b,c,g,f)}" fill="color-mix(in srgb,currentColor 68%,var(--ink))"/>
-      <path d="${poly(a,b,c,d)}" fill="var(--paper)"/>
+      <path d="${poly(a,b,c,d)}" fill="${emitted?`var(--ink)`:`var(--paper)`}"/>
     </g>
-    <path d="${chain([at(-8,0,16),at(8,0,16),at(8,0,10)])}" stroke="currentColor" stroke-width="4.7" fill="none"/>
+    <path d="${chain([at(-8,0,16),at(8,0,16),at(8,0,10)])}" stroke="var(--accent)" stroke-width="4.7" fill="none"/>
     <path d="${chain([at(-5,8,10),at(2,8,10)])} ${chain([at(-5,8,6),at(0,8,6)])}" stroke="var(--paper)" stroke-width="1.8"/>
-    <circle r="22" cy="-7" fill="transparent"/>
+    ${emitted?`<path d="${chain([at(-6,3,17),at(-6,-3,17),at(6,-3,17)])}" stroke="var(--paper)" fill="none" stroke-width="2.8"/>`:''}
+    <circle r="22" cy="-7"  fill="transparent"/>
     <g class="parcel-label">
-      <rect y="11" x="${-width/2}" width="${width}" height="19" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="1.25"/>
-      <text y="25" text-anchor="middle" font-family="Mono" font-size="13" fill="var(--ink)">${payload}</text>
+      <rect y="11" x="${-width/2}" width="${width}" height="19" rx="2" fill="${emitted?`var(--ink)`:`var(--paper)`}" stroke="currentColor" stroke-width="1.25"/>
+      ${ticket?`<rect x="${-width/2}" y="11" width="33" height="19" rx="1.5" style="fill:var(--accent);stroke:none"/>
+        <text x="${16.5-width/2}" y="25" text-anchor="middle" font-family="Mono" font-size="13" font-weight="bold" style="fill:var(--ink)">#${ticket}</text>`:''}
+      <text x="${ticket?16.5:0}" y="25" text-anchor="middle" font-family="Mono" font-size="13" style="fill:${emitted?'var(--paper)':'var(--ink)'}">${tag}</text>
     </g>
   </g>`;
 }
@@ -188,8 +205,9 @@ function showTraffic(e,reproject=false){
       <code data-remaining="${work[0].end.i}"></code></button>`:idx<log.length-1?`<button class="response" data-go="${idx+1}">Next record <code data-remaining="${idx+1}"></code></button>`:'<button class="link" data-go="0">Back to dispatch ↺</button>';
     if(lastRecord!==String(e.i)){settle($('sequence'));settle($('waiting'))}
   }
-  $('belts').innerHTML=transfers.map(p=>`<path d="${chain(p.points.map(ground))}" stroke="var(--accent)" stroke-width="5" stroke-dasharray="10 10" class="runningbelt"/>`).join('');
+  $('belts').innerHTML=transfers.map(p=>`<path d="${chain((pairedPlan()?railEnds(p):p.points).map(ground))}" stroke="${pairedPlan()&&!p.job?`var(--ink)`:`var(--accent)`}" stroke-width="5" stroke-dasharray="10 10" class="runningbelt"/>`).join('');
   $('ports').innerHTML=editing?'':transfers.map(p=>port(p,false)+port(p,true)).join('');
+  for(const node of all('#factory > .cargo'))node.remove();
   $('packages').innerHTML=transfers.map(cargo).join('');
   labels=roles.map((r,i)=>roleState(i,cycle(),work));
   all('.machine').forEach(g=>{
@@ -257,7 +275,7 @@ function journal(e){
   const final=test&&v===c.versions[1],s=stages[c.s-1];
   const focus=e.k==='COMMIT'&&!e.book;
   const pending=work.filter(j=>j.start.k!=='BUILD');
-  return `<div class="row dochead"><small>Stage ${c.s} &nbsp; / &nbsp; ${e.bound?'by ':''}${e.t} UTC</small><span class="verdict ${tone(e.k)}">${e.k}</span></div>
+  return `<div class="row dochead"><code>${e.bound?'by ':''}${e.t} UTC</code><span class="verdict ${tone(e.k)}">${e.k}</span></div>
     <h2>${e.book?'Stage ledger':e.k==='END'?'Exposure delivered':e.k==='DISPATCH'?'The request':actor(e)}</h2>
     <p class="storycopy" data-pin="description">${describe(e)}</p>
     ${policyGate()&&idx<=c.handoff.i?gateNote():''}
@@ -294,8 +312,15 @@ function hooksForFloor(){
     if(!el&&ev.target.closest('#factory')&&!ev.target.closest('.machine'))dismissParcel();
     if(!el)return;
     if(el.dataset.replay)replayAt(+el.dataset.replay);
-    if(el.dataset.cargo!=null)cargoPanel(+el.dataset.cargo);
-    if(el.dataset.job!=null)cargoPanel(transfers.findIndex(t=>t.job?.end.i===+el.dataset.job));
+    if(el.dataset.cargo!=null){
+      cargoPanel(+el.dataset.cargo);
+      if(el.closest('#waiting')&&parcel&&!parcel.job&&taskPosts.get(parcel.e))readTaskPost(parcel.e);
+    }
+    if(el.dataset.job!=null){
+      const i=transfers.findIndex(t=>t.job?.end.i===+el.dataset.job),p=transfers[i];
+      if(p&&seat>=0&&seat!==p.from&&seat!==p.to){seat=p.to;render()}
+      cargoPanel(i)
+    }
   });
   document.addEventListener('keydown',ev=>{
     if(ev.target.matches('.cargo')&&['Enter',' '].includes(ev.key)){
@@ -312,4 +337,52 @@ function hooksForFloor(){
   });
   for(const name of ['pointerleave','pointerup','blur'])$('time').addEventListener(name,()=>$('peek').hidden=true);
   document.addEventListener('visibilitychange',()=>{previous=0});
+}
+
+// Run 08. The stations occupy the same floor plane at every camera angle.
+// An opposing movement uses the other half of the connection. One-way
+// links (policy handoff, measured feedback) need only one rail.
+function pairedPlan(){return planName==='split'&&!editing}
+function splitRail(points,amount){
+  const axes=points.slice(1).map(([x,y],i)=>{
+    const dx=x-points[i][0],dy=(y-points[i][1])/.48;
+    const L=Math.hypot(dx,dy)||1;
+    return [-dy/L,dx/L];
+  });
+  return points.map(([x,y],i)=>{
+    const [a,b]=axes[Math.max(0,i-1)], [c,d]=axes[Math.min(i,axes.length-1)];
+    const shift=amount/Math.max(.3,1+a*c+b*d);
+    return [x+(a+c)*shift,y+.48*(b+d)*shift];
+  });
+}
+// Clip the offset line to the same diamond used by the station deck.
+// This happens before projection so docking is invariant under orbit.
+function gatePoint(p,arrive){
+  const [a,b]=arrive?p.points.slice(-2).reverse():p.points;
+  const c=origins[arrive?p.to:p.from];
+  const x=a[0]-c[0],y=(a[1]-c[1])/.48,u=b[0]-a[0],v=(b[1]-a[1])/.48;
+  let t=1;
+  for(const [pos,vel,h] of [[x+y,u+v,112],[y-x,v-u,102]]){
+    if(Math.abs(vel)>1e-7)t=Math.min(t,(Math.sign(vel)*h-pos)/vel);
+  }
+  return [a[0]+t*u,a[1]+.48*t*v];
+}
+function pairedTracks(){
+  let html='';
+  for(const k of Object.keys(bends)){
+    const a=+k[0],b=+k[1];
+    const directions=k==='12'||k==='24'?[[b,a]]:[[a,b],[b,a]];
+    for(const [from,to] of directions){
+      const points=trackPoints(from,to);
+      const r={from,to,points};
+      const line=railEnds(r).map(ground);
+      const d=chain(line);
+      html+=`<g class="linePair" data-a="${from}" data-b="${to}">
+        <path d="${d}" stroke="var(--ink)" stroke-width="11"/>
+        <path d="${d}" stroke="var(--paper)" stroke-width="8.5"/>
+        <path d="${d}" stroke="var(--sub)" stroke-width="6.5" opacity=".7" stroke-dasharray="1 5.3"/>
+      </g>`;
+    }
+  }
+  return html;
 }

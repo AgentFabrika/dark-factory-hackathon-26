@@ -94,7 +94,12 @@ function drawFloor() {
   const gap=labels[3][1]+72-labels[4][1];
   if(gap>0&&labels[4][0]+208>labels[3][0])labels[4][0]=labels[3][0]-210;
   const adjusted=planName!=='original'||Math.abs(camera.yaw)>19||camera.tilt>.59||camera.tilt<.40;
-  if(adjusted)labels=placeLabels(centers);
+  if(editing)labels=centers.map(([x,y],i)=>[x-[61,42,55,46,55][i],y+camera.tilt*99+14]);
+  else if(planName==='split'&&Math.abs(camera.yaw)<.1&&Math.abs(camera.tilt-.48)<.0001)
+    labels=[[94,8],[614,370],[211,446],[848,35],[35,370]];
+  else if(planName==='lanes'&&Math.abs(camera.yaw)<.1&&Math.abs(camera.tilt-.48)<.0001)
+    labels=[[184,33],[653,350],[69,357],[801,43],[180,448]];
+  else if(adjusted)labels=placeLabels(centers);
   const wires=labels.map(([x,y],i)=>{
     const [a,b]=centers[i];
     if(adjusted){
@@ -132,7 +137,7 @@ function drawFloor() {
       <path d="M0 0L64 30.72M64 0L0 30.72" stroke="var(--ink)" stroke-width=".7" opacity=".13"/>
       <circle cx="32" cy="15.36" r="1.05" fill="var(--ink)" opacity=".20"/></pattern></defs>
     <g transform="${cameraMatrix()}"><rect x="-4096" y="-4096" width="8192" height="8192" fill="url(#iso)"/></g>
-    <g fill="none">${beltNetwork()}</g>
+    <g id="tracks" fill="none">${beltNetwork()}</g>
     <g id="belts" fill="none" pointer-events="none"></g>
     ${plant}
     <g id="ports" pointer-events="none"></g><g id="packages"></g>${editHandles()}</svg>`;
@@ -164,4 +169,137 @@ function placeLabels(points){
     labels[i]=[u,v];used.push(occupied);
   }
   return labels;
+}
+
+const railEnds=p=>[gatePoint(p,false),...p.points.slice(1,-1),gatePoint(p,true)];
+const intersects=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+const inside=(a,b)=>a[0]>=b[0]&&a[2]<=b[2]&&a[1]>=b[1]&&a[3]<=b[3];
+function captionLayout(svg,machines){
+  const {x,y,width,height}=svg.viewBox.baseVal;
+  const w=svg.clientWidth,h=svg.clientHeight;
+  if(!w||!h)return;
+  const scale=Math.min(w/width,h/height);
+  const padX=(width-w/scale)/2,padY=(height-h/scale)/2;
+  const bounds=[x+padX+6/scale,y+padY+5/scale,x+width-padX-6/scale,y+height-padY-6/scale];
+  const compact=innerWidth<=800,controls=document.querySelector('.drawing .camera');
+  const occupied=[];
+  if(controls){
+    const bb=controls.getBoundingClientRect(),frame=svg.getBoundingClientRect();
+    occupied.push([x+padX+(bb.left-frame.left-5)/scale,y+padY+(bb.top-frame.top-4)/scale,
+      x+padX+(bb.right-frame.left+5)/scale,y+padY+(bb.bottom-frame.top+4)/scale]);
+  }
+  const roofs=centers.map(([u,v],r)=>{
+    const box=machines.find(m=>+m.dataset.seat===r).querySelector('.unit').getBBox();
+    const edge=Math.max(97,Math.abs(Math.sin(camera.yaw*Math.PI/180))*98);
+    return [u-edge-3,v+Math.min(box.y*.92-3-(exploded?34:0),-camera.tilt*100),u+edge+3,v+camera.tilt*100+9];
+  });
+  const order=[...machines].sort((a,b)=>+b.classList.contains('selected')-a.classList.contains('selected'));
+  for(const node of order){
+    const r=+node.dataset.seat,cap=node.querySelector('.caption'),wire=node.querySelector('.wire');
+    const [u,v]=centers[r],roof=roofs[r],chosen=node.classList.contains('selected');
+    const full=(r!==1||camera.zoom>1.35)&&(chosen||!node.classList.contains('muted')&&labels[r][1])&&(!compact||camera.zoom>1.35);
+    const size=compact?clamp(scale*24,11,16):clamp(scale*24,14,21);
+    const z=size/(26*scale),width=(full?195:[134,104,128,111,129][r])*z,height=(full?64:31)*z;
+    const dy=roof[3]+12,above=roof[1]-height-12,side=roof[1]+(roof[3]-roof[1]-height)/2;
+    const ideal=[[u-width-140,v-113],[u+123,v+61],[u-width-147,v+17],[u-25,v-200],[u-width*.46,v+79]][r];
+    const candidates=[];
+    if(pairedPlan()&&Math.abs(camera.yaw)<.1&&camera.zoom<1.2&&camera.tilt<.56)candidates.push(ideal);
+    candidates.push([u-width/2,dy],[u-width/2,above],[roof[2]+12,side],[roof[0]-width-12,side]);
+    for(const a of [-1,1])for(const b of [-1,1]){
+      candidates.push([u+65*a-(a===1?0:width),b===1?dy:above]);
+      candidates.push([u+112*a-(a===1?0:width),b===1?v+9:roof[1]-10]);
+    }
+    const boxes=candidates.map(([a,b])=>{
+      a=clamp(a,bounds[0]+6*z,bounds[2]-width-4*z);b=clamp(b,bounds[1]+6*z,bounds[3]-height-3*z);
+      return [a-5*z,b-5*z,a+width,b+height];
+    });
+    const fit=boxes.find(rect=>inside(rect,bounds)&&!occupied.concat(roofs).some(b=>intersects(b,rect))&&Math.hypot(clamp(u,rect[0],rect[2])-u,clamp(v,rect[1],rect[3])-v)<225);
+    const on=intersects(roof,bounds)&&fit;
+    cap._rect=on?fit:null;
+    cap.style.display=on?'':'none';wire.style.display=on&&!compact?'':'none';
+    if(!on)continue;
+    occupied.push(fit);
+    cap.classList.toggle('minimal',!full);
+    cap.firstElementChild.style.width=(width/z+5)+'px';cap.firstElementChild.style.height=(height/z+2)+'px';
+    cap.setAttribute('transform',`translate(${fit[0]+5*z},${fit[1]+5*z}) scale(${z})`);
+    const a=clamp(u,fit[0],fit[2]),b=clamp(v-18,fit[1],fit[3]);
+    wire.setAttribute('d',`M${a} ${b}L${u+(a-u)*.56} ${v-18+(b-v+18)*.56}`);
+  }
+  return {bounds,occupied,roofs,scale};
+}
+// Each package is a sibling of the machines. Its ground contact, not its roof,
+// determines the draw order. Leave the same DOM node in place while travelling.
+function alignFloor(){
+  const svg=$('factory');if(!svg||!centers||!labels.length||mode!=='floor')return;
+  watchFloor();
+  const key=[svg.getAttribute('viewBox'),seat,idx,exploded,svg.floorSize].join('/');
+  if(key!==svg.labelKey){
+    svg.plants=[...svg.querySelectorAll('.machine')];
+    svg.arrangement=captionLayout(svg,svg.plants);
+    if(!svg.arrangement)return;
+    svg.labelKey=key;
+    for(const g of svg.querySelectorAll('.linePair'))g.classList.toggle('remote',seat>=0&&+g.dataset.a!==seat&&+g.dataset.b!==seat);
+  }
+  const {bounds,occupied,roofs,scale}=svg.arrangement;
+  // Restore a caption after the packet that passed in front of it clears.
+  for(const n of svg.plants){
+    const cap=n.querySelector('.caption'),leader=n.querySelector('.wire');
+    if(!cap._rect)continue;
+    const collision=transfers.some(p=>p.xy&&p.node.style.display!=='none'&&p.box?.style.opacity!=='0'&&intersects(cap._rect,[p.xy[0]-16,p.xy[1]-26,p.xy[0]+16,p.xy[1]+6]));
+    cap.style.visibility=leader.style.visibility=collision?'hidden':'';
+  }
+  const used=occupied.concat(roofs);
+  const depth=[];
+  for(const p of transfers){
+    if(!p.xy||p.node.style.display==='none')continue;
+    const [x,y]=p.xy;
+    const next=svg.plants.find(m=>centers[+m.dataset.seat][1]>y+1);
+    const before=next||$('ports');
+    if(p.node.depth!==before){
+      const active=p.node===document.activeElement;
+      svg.insertBefore(p.node,before);p.node.depth=before;
+      if(active)p.node.focus({preventScroll:true});
+    }
+    if(!p.tag)p.tag=p.node.querySelector('.parcel-label');
+    if(p.processMark){
+      const [a,b]=centers[p.to],top=b-(p.to===0?124:91)*vertical()-8;
+      const mark=[a-37,top-20,a+37,top+1];
+      const canShow=inside(mark,bounds)&&!used.some(t=>intersects(mark,t));
+      p.processMark.style.visibility=canShow?'':'hidden';
+      if(canShow&&p.processMark.style.display!=='none')used.push(mark);
+    }
+    if(p.box?.style.opacity==='0'){p.tag.style.visibility='hidden';continue}
+    const rect=[x-19,y-29,x+19,y+9];
+    const behind=svg.plants.some(m=>{const r=+m.dataset.seat;return centers[r][1]>y&&Math.abs(x-centers[r][0])<70&&intersects(rect,roofs[r])});
+    used.push(rect);
+    if(behind||Number(p.tag.style.opacity||1)<.35){p.tag.style.visibility='hidden';continue}
+    depth.push(p);
+  }
+  // A broadcast has one serial. Show that label on just one of its copies.
+  const seen=new Set();
+  depth.sort((a,b)=>Number(b.node.classList.contains('tracked'))-Number(a.node.classList.contains('tracked')));
+  for(const p of depth){
+    const [x,y]=p.xy,w=p.tag.firstElementChild.width.baseVal.value;
+    const key=p.job||p.e;
+    const opts=[[0,4],[0,-65],[w/2+24,-30],[-w/2-24,-30],[29,4],[-29,4],[29,-65],[-29,-65],[42,7],[-42,7]];
+    const best=!seen.has(key)&&opts.find(([a,b])=>{
+      const rect=[x+a-w/2-2,y+b+9,x+a+w/2+2,y+b+33];
+      if(!inside(rect,bounds)||used.some(r=>intersects(r,rect)))return false;
+      used.push(rect);return true;
+    });
+    p.tag.style.visibility=best?'':'hidden';
+    if(best){
+      seen.add(key);
+      p.tag.setAttribute('transform',`translate(${best})`);
+    }
+  }
+}
+let watchedFloor;
+const observeFloor=new ResizeObserver(()=>{
+  const svg=$('factory');if(!svg||mode!=='floor'||editing)return;
+  svg.floorSize=(svg.floorSize||0)+1;alignFloor();
+});
+function watchFloor(){
+  const floor=$('factory');if(!floor||floor===watchedFloor)return;
+  observeFloor.disconnect();observeFloor.observe(floor);watchedFloor=floor;
 }

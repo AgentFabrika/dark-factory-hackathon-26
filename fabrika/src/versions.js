@@ -2,7 +2,7 @@ const viewKey=location.pathname.split('/').filter(Boolean)[0]?.replace(/^(index|
 const options=new URLSearchParams(location.search),embedded=options.get('embed')==='1'&&parent!==window;
 const inDesk=options.get('slot')==='1'&&parent!==window&&!!parent.fabrikaDesk;
 onScreen=!inDesk;explicitRevision=options.has('rev')&&!inDesk;
-const viewNames={ata:'Ata',irem:'İrem','lab-japan-time':'Japan × Time','lab-swiss':'Swiss','lab-bauhaus':'Bauhaus',
+const viewNames={ata:'Ata','lab-integration':'Integration',irem:'İrem','lab-japan-time':'Japan × Time','lab-swiss':'Swiss','lab-bauhaus':'Bauhaus',
   'lab-japan':'Japanese Industrial','lab-brutalist':'Brutalist Industrial','lab-computational':'Computational','lab-retro':'Retro-futurism'};
 const viewName=k=>viewNames[k]||workspaces[k]?.name||k.replace(/^lab-/,'');
 function viewDescription(k){
@@ -68,7 +68,7 @@ function showVersions(key=viewKey,areas=!!workspaces[key]){
   unread.delete(key);$('versions').classList.toggle('news',unread.size>0);
   const items=releases[key]||[],head=items[0],active=key===viewKey;
   const chosen=releases[viewKey]?.find(r=>r.build===VER)?.sha;
-  const order=['ata','lab-japan-time','irem',...Object.keys(viewNames)];
+  const order=['ata','lab-integration','lab-japan-time','irem',...Object.keys(viewNames)];
   const rank=k=>order.includes(k)?order.indexOf(k):order.length;
   const keys=Object.keys(releases).sort((a,b)=>rank(a)-rank(b));
   const projects=Object.keys(workspaces).filter(k=>releases[k]),studies=keys.filter(k=>!workspaces[k]);

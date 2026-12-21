@@ -51,7 +51,7 @@ function createDesk(){
     if(url!==location.pathname+location.search+location.hash)history.replaceState(null,'',url);
   }
   function defaultB(){
-    const name=live.key==='lab-japan-time'||workspaces[live.key]?'ata':'lab-japan-time';
+    const name=live.key==='ata'?'lab-integration':'ata';
     return releases[name]?name:Object.keys(releases).find(k=>k!==live.key);
   }
   function warm(k,sha){

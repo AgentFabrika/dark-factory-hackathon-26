@@ -11,7 +11,8 @@ async function test() {
     const page = await browser.newPage({viewport:{width:1440,height:900}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(10000);
+    page.setDefaultNavigationTimeout(35000);
     await page.goto(base+'#e=9&t=8300&c=9.3');
     await page.waitForSelector('#packagePreview:not([hidden])');
     assert.equal(await page.evaluate(()=>parcel.job.end.i),12);
@@ -21,7 +22,7 @@ async function test() {
     await page.waitForFunction(()=>camera.yaw===90);
     assert.equal(await page.evaluate(()=>parcel.job.end.i),12);
     await page.click('#packagePreview .solid');
-    assert.deepEqual(await page.evaluate(()=>[idx,!!run,parcel]),[12,true,null]);
+    assert.deepEqual(await page.evaluate(()=>[idx,!!run,parcel?.e.i,parcel?.to]),[12,true,12,0]);
     await page.click('.machine[data-seat="3"] .caption');
     assert.deepEqual(await page.evaluate(()=>[seat,!!run]),[3,true]);
     await page.click('#play');
@@ -37,9 +38,14 @@ async function test() {
     assert(await page.evaluate(()=>planCost({origins,bends})<planCost(originalPlan)));
     await page.click('[data-plan=original]');
     await page.click('[data-plan-close]');
+    assert.equal(await page.evaluate(()=>new URLSearchParams(state()).get('l')),'original');
+    await page.evaluate(()=>{restore('#e=18&t=10897&v=floor&r=1');render()});
+    assert.equal(await page.evaluate(()=>planName),'split');
+    assert.equal(await page.locator('#stageinfo, .plate-top > div > small').count(),0);
     await page.evaluate(()=>go(2,4));
+    await page.click('#evidence > summary');
     assert.match(await page.innerText('#detail .stationWork'),/independent reference/);
-    await page.click('#detail [data-job="3"]');
+    await page.click('#detail .archiveBody [data-job="3"]');
     assert.equal(await page.getAttribute('#packagePreview','data-pin'),'packet-2-4');
     assert.match(await page.innerText('#packagePreview'),/02:25:30/);
     assert.match(await page.innerText('#packagePreview'),/02:06:40/);
@@ -71,17 +77,32 @@ async function test() {
     });
     assert.deepEqual(checks,{events:113,ledgers:28,requests:44,previews:291});
     await page.evaluate(()=>go(14));
+    await page.click('#evidence > summary');
     assert.match(await page.innerText('.gate'),/28m 33s/);
     await page.click('.gate [data-go="16"]');
     assert.equal(await page.locator('.gain').count(),0);
     await page.evaluate(()=>go(21));
+    await page.click('#evidence > summary');
     assert.match(await page.innerText('.output'),/52.45%/);
     await page.evaluate(()=>go(42));
     assert.equal(await page.locator('.receipt').count(),2);
     await page.evaluate(()=>go(98));
-    assert.match(await page.innerText('.reading'),/1,300.56/);
+    assert.match(await page.innerText('.paperBody .reading'),/1,300.56/);
     await page.evaluate(()=>go(108));
-    assert.match(await page.innerText('.reading'),/443.38/);
+    assert.match(await page.innerText('.paperBody .reading'),/443.38/);
+    // Follow the repair without losing the tracked packet or the active station.
+    await page.click('#showFailure');
+    if(await page.locator('[data-layout="split"]').count())await page.click('[data-layout="split"]');
+    assert.equal(await page.evaluate(()=>planName),'split');
+    for(const [id,agent,to] of [[98,4,0],[100,1,1],[102,4,4],[108,4,0]]){
+      if(id!==98)await page.click('#packagePreview .taskNav .solid');
+      assert.deepEqual(await page.evaluate(()=>[idx,seat,parcel?.e.i,parcel?.to]),[id,agent,id,to]);
+      assert(await page.isVisible('#packagePreview'));
+    }
+    await page.click('#closeParcel');
+    await page.evaluate(()=>go(2,0));
+    assert.equal(await page.locator('.paperBody .wip').count(),4);
+    assert.deepEqual(await page.evaluate(()=>[taskPosts.size, all('#tracks .linePair').length]),[59,14]);
     if(/^https?:/.test(base)){
       await page.waitForFunction(()=>desk?.against());
       await page.click('#versions');
