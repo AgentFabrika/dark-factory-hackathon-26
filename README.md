@@ -55,9 +55,9 @@ Seats talk to each other in the room with short records that start with a fixed 
 
 ## The submitted run
 
-The video below is the dispatch, the only human message in the run, being sent (click the image to play):
+The dispatch, the only human message in the run, being sent to the Conductor. The Conductor starts reasoning and calling tools within seconds:
 
-[![The dispatch being sent in room Exposure-10](docs/media/run8-dispatch.jpg)](docs/media/run8-dispatch.mp4)
+![The dispatch being sent to the Conductor in room Exposure-10](docs/media/run8-dispatch.gif)
 
 | Stage | Closed (UTC) | Took |
 |---|---|---|
@@ -72,9 +72,9 @@ Stage 4 shows the judges disagreeing. The shipped checks and the Verifier passed
 
 On our own development bench (13 quarters with our seeds, not the judges' held ones), run8's stage folders scored 54.0, 57.1, 65.2 and 62.3 for stages 1 to 4. The method and raw numbers are in [`docs/bench/`](docs/bench/).
 
-An earlier development room shows the seat names with what each one is doing (not the submitted run):
+Four seats working at once, each in its own state: the Conductor and Builder calling tools, the Verifier and Evaluator reasoning (an earlier development room, not the submitted run; sped up 4x):
 
-[![Four seats working at once in a development room](docs/media/dev-room-seats-working.jpg)](docs/media/dev-room-seats-working.mp4)
+![Four seats working at once in a development room](docs/media/seats-working.gif)
 
 ## The dashboard
 
