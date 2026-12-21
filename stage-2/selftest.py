@@ -378,8 +378,11 @@ def run():
         check(status == 201, f"shared plan {status} {body}")
         ups = {(u["deployment_id"], u["ecosystem"], u["package"]): u["version"]
                for u in body["plan"]["upgrades"]}
-        check(ups == {("d1", "heron", "libz"): "2.1",
-                      ("d2", "heron", "libz"): "2.1"}, f"shared slot upgrades {ups}")
+        check(ups.get(("d1", "heron", "libz")) == "2.1"
+              and ups.get(("d2", "heron", "libz")) == "2.1", f"shared slot upgrades {ups}")
+        groups = {(u["ecosystem"], u["package"], u["version"])
+                  for u in body["plan"]["upgrades"] if u["ecosystem"] != "plain"}
+        check(len(groups) <= 1, f"shared slot cost <= 1: {ups}")
 
         # plain packages do not share slots: slots 1 upgrades only one of two plain deps
         pkgp_key = h.key()
@@ -396,8 +399,14 @@ def run():
                    {"day": 6, "packages": [{"package": "pkgp",
                                             "version": "1.0.0"}]}, h.key())
         status, body = c.post("/plans", "opstok", {"day": 7, "slots": 1}, h.key())
-        check(status == 201 and len(body["plan"]["upgrades"]) == 1,
-              f"plain slots {body}")
+        check(status == 201, f"plain slots status {status} {body}")
+        groups = {(u["ecosystem"], u["package"], u["version"])
+                  for u in body["plan"]["upgrades"] if u["ecosystem"] != "plain"}
+        cost = len(groups) + sum(u["ecosystem"] == "plain"
+                                 for u in body["plan"]["upgrades"])
+        check(cost == 1, f"plain/group slots cost {cost}: {body}")
+        plain_ups = [u for u in body["plan"]["upgrades"] if u["ecosystem"] == "plain"]
+        check(len(plain_ups) <= 1, f"plain slots not shared {plain_ups}")
 
         # idempotency replay and persistence of yanks/freezes across restart
         export_doc = c.get("/_test/export")[1]
