@@ -24,12 +24,14 @@
 
 ## Decisions
 - Opened stage 1; posted ASSIGN parts 1/4..4/4 (rendered TASK.md + stage-1 spec) to Builder, Optimizer, Verifier, Evaluator with `Objective: yes` — dispatch arrived, no ledger existed.
+- Received CONTRACTs: Evaluator 02:06:40Z, Builder 02:06:56Z, Optimizer 02:08:41Z, Verifier 02:16:01Z (all UTC). Optimization box opens from Optimizer's CONTRACT: 75 min ends 03:23:41Z, +10 min handoff grace 03:33:41Z. — verdicts awaited on the first BUILD.
+- BUILD 3978722ca3963cac13e593f54e5d4c7001074b10 posted by Builder 02:17:48Z; running Verifier and Evaluator verdicts. — `next` = WAIT_VERDICTS.
 
 ## Current sha
-none
+3978722ca3963cac13e593f54e5d4c7001074b10
 
 ## Expected next record
-CONTRACT from all four
+ACCEPT or REJECT from Verifier; PASS or FAIL from Evaluator
 
 ## Fix rounds used
 0
