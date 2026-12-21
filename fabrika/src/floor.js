@@ -3,15 +3,16 @@ function drawFloor() {
   const paper='var(--paper)',ink='var(--ink)',edge='var(--sub)',light='var(--fog)',shadow='var(--shade)';
   const pt=(x,y,z=0)=>plane(x-y,x+y,z);
   centers=origins.map(ground);
+  const sx=nearX(),sy=nearY();
   const path=(points,fill='none',width=1,color=ink,close=false)=>
     `<path d="M${points.map(p=>p.join(',')).join('L')}${close?'Z':''}" stroke="${color}" stroke-width="${width}" fill="${fill}"/>`;
   const face=(points,fill,w=1,c)=>path(points.map(p=>pt(...p)),fill,w,c,true);
   const line=(a,b,w,c)=>path([pt(...a),pt(...b)],'none',w,c);
   const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
   function box(x,y,z,u,v,h,top=paper,front=light,side=shadow,w=1.15){
-    const a=x+u,b=y+v,k=z+h;
-    return face([[x,b,z],[a,b,z],[a,b,k],[x,b,k]],front,w)
-      +face([[a,y,z],[a,b,z],[a,b,k],[a,y,k]],side,w)
+    const a=x+u,b=y+v,k=z+h,l=sx>0?a:x,m=sy>0?b:y;
+    return face([[x,m,z],[a,m,z],[a,m,k],[x,m,k]],front,w)
+      +face([[l,y,z],[l,b,z],[l,b,k],[l,y,k]],side,w)
       +face([[x,y,k],[a,y,k],[a,b,k],[x,b,k]],top,w);
   }
   function tube(x,y,z,r,h,f=light){
@@ -22,67 +23,68 @@ function drawFloor() {
       <ellipse rx="${r}" ry="${r*camera.tilt}" fill="${paper}"/></g>`;
   }
   const neon='currentColor';
-  const vent=(x,y,z,n,h)=>many(n,i=>line([x+4*i,y,z],[x+4*i,y,z+h],2.1,ink));
+  const vent=(x,y,z,n,h)=>sy<0?'':many(n,i=>line([x+4*i,y,z],[x+4*i,y,z+h],2.1,ink));
   const glass=(x,y,z,u,v,h)=>box(x,y,z,u,v,h,paper,ink,edge)+
-    many(Math.floor(u/10),i=>line([x+i*10+4,y+v,z+1],[x+i*10+4,y+v,z+h-1],1.5,light))+
-    many(Math.floor(v/10),i=>line([x+u,y+i*10+4,z+1],[x+u,y+i*10+4,z+h-1],1.5,light));
+    many(Math.floor(u/10),i=>line([x+i*10+4,y+(sy>0?v:0),z+1],[x+i*10+4,y+(sy>0?v:0),z+h-1],1.5,light))+
+    many(Math.floor(v/10),i=>line([x+(sx>0?u:0),y+i*10+4,z+1],[x+(sx>0?u:0),y+i*10+4,z+h-1],1.5,light));
   const deck=()=>box(-55,-49,-11,110,98,7,shadow,ink,edge)+box(-55,-49,-4,110,98,5,paper,light,shadow)
     +face([[-50,-44,1],[50,-44,1],[50,44,1],[-50,44,1]],'url(#hatch)',.7,edge)
     +[-50,50].map(x=>[-44,44].map(y=>tube(x,y,1,2.2,1.4)).join('')).join('');
   function tower(){
     return box(-32,-31,1,64,62,9)+box(-21,-20,10,42,40,44)
-      +vent(-15,20,16,5,31)+box(10,20,12,8,2,24,paper,ink)
+      +vent(-15,20,16,5,31)+(sy>0?box(10,20,12,8,2,24,paper,ink):'')
       +box(-35,-34,54,70,68,6)+glass(-30,-29,60,60,58,20)
       +box(-34,-32,80,68,64,5)+box(-24,-22,85,48,44,3,light)
       +tube(0,0,88,11,5)+tube(0,0,93,4,12)+line([0,0,105],[0,0,123],2)
-      +`<circle cy="-${123*vertical()}" r="4" fill="currentColor"/>`+box(25,32,55,7,2,4,neon,neon);
+      +`<circle cy="-${123*vertical()}" r="4" fill="currentColor"/>`+(sy>0?box(25,32,55,7,2,4,neon,neon):'');
   }
   function mill(){
-    let s=tube(-37,-27,0,8,83)+tube(-37,-27,79,9,6,neon)+tube(-37,-27,85,9,4)
+    const stacks=tube(-37,-27,0,8,83)+tube(-37,-27,79,9,6,neon)+tube(-37,-27,85,9,4)
       +tube(-17,-27,0,7,66)+tube(-17,-27,64,8,5,neon)+tube(-17,-27,69,8,3)
-      +box(-42,-17,1,86,54,34,paper,paper,shadow);
+    ;let s=(sy>0?stacks:'')+box(-42,-17,1,86,54,34,paper,paper,shadow);
     for(let i=0;i<3;i++){
-      const x=-42+i*28.67,a=x+28.67;
-      s+=face([[x,37,35],[a,37,35],[a,37,56]],light)
-        +face([[a,-17,35],[a,37,35],[a,37,56],[a,-17,56]],edge)
-        +many(6,j=>line([a,j*9-14,37],[a,j*9-14,54],1.5,light))
+      const x=-42+(sx>0?i:2-i)*28.67,a=x+28.67,m=sy>0?37:-17;
+      s+=face([[x,m,35],[a,m,35],[a,m,56]],light)
+        +(sx>0?face([[a,-17,35],[a,37,35],[a,37,56],[a,-17,56]],edge)
+        +many(6,j=>line([a,j*9-14,37],[a,j*9-14,54],1.5,light)):'')
         +face([[x,37,35],[x,-17,35],[a,-17,56],[a,37,56]],paper)
         +many(4,j=>line([x,j*12-10,35],[a,j*12-10,56],.6,shadow));
     }
-    return s+glass(-37,37,17,48,1,11)+box(18,37,2,21,1,26,paper,ink)
-      +many(5,j=>line([19,38,7+j*4],[38,38,7+j*4],1,light))
-      +box(44,-10,2,1,29,21,paper,neon,edge)+many(5,j=>line([45,-8+j*5,3],[45,-8+j*5,22],1,light));
+    return s+(sy<0?stacks:'')+(sy>0?glass(-37,37,17,48,1,11)+box(18,37,2,21,1,26,paper,ink)
+      +many(5,j=>line([19,38,7+j*4],[38,38,7+j*4],1,light)):'')
+      +(sx>0?box(44,-10,2,1,29,21,paper,neon,edge)+many(5,j=>line([45,-8+j*5,3],[45,-8+j*5,22],1,light)):'');
   }
   function search(){
     return box(-43,-34,1,86,68,12)+box(-35,-28,13,70,55,13)
-      +many(3,i=>tube(-28+i*27,-8,26,16,29+i*9)+many(4,j=>tube(-28+i*27,-8,27+j*(7+i*2.1),17,3,edge))
-        +tube(-28+i*27,-8,55+i*9,17,4)+tube(-28+i*27,-8,59+i*9,9,3,neon))
-      +box(-30,19,26,61,12,10,paper,edge)+vent(-24,34,4,13,6)
-      +many(7,j=>line([-24+j*8,31,28],[-24+j*8,31,34],3,j===5?neon:paper));
+      +many(3,n=>{const i=sx>0?n:2-n;return tube(-28+i*27,-8,26,16,29+i*9)+many(4,j=>tube(-28+i*27,-8,27+j*(7+i*2.1),17,3,edge))
+        +tube(-28+i*27,-8,55+i*9,17,4)+tube(-28+i*27,-8,59+i*9,9,3,neon)})
+      +(sy>0?box(-30,19,26,61,12,10,paper,edge)+vent(-24,34,4,13,6)
+      +many(7,j=>line([-24+j*8,31,28],[-24+j*8,31,34],3,j===5?neon:paper)):'');
   }
   function check(){
     let s=box(-41,-34,1,82,68,11)+box(-42,-20,12,84,40,5,edge);
     for(let i=0;i<13;i++)s+=line([-39+i*6.5,-19,18],[-39+i*6.5,19,18],3,light);
-    s+=box(-20,-32,12,34,10,52)+box(-5,-13,18,29,26,23,paper,paper,shadow)
-      +box(-20,22,12,34,10,52)+vent(-15,32,19,5,15)
+    s+=box(-20,sy>0?-32:22,12,34,10,52)+box(-5,-13,18,29,26,23,paper,paper,shadow)
+      +box(-20,sy>0?22:-32,12,34,10,52)+vent(-15,32,19,5,15)
       +box(-22,-34,64,38,68,10)+box(-17,-30,74,28,60,6,paper,edge,ink)
-      +line([-11,32,53],[-4,32,45],3,neon)+line([-4,32,45],[8,32,61],3,neon)
-      +box(21,24,12,13,8,7,neon);
+      +(sy>0?line([-11,32,53],[-4,32,45],3,neon)+line([-4,32,45],[8,32,61],3,neon)
+      +box(21,24,12,13,8,7,neon):'');
     return s;
   }
   function bench(){
-    return box(-44,-32,1,86,65,9)+box(-41,-26,10,57,42,55,paper,light,shadow)
+    const tanks=tube(30,-16,10,11,32)+tube(30,-16,42,11,5,neon)+tube(30,-16,47,6,4)
+      +tube(30,9,10,11,24)+tube(30,9,34,11,5,neon);
+    return box(-44,-32,1,86,65,9)+(sx<0?tanks:'')+box(-41,-26,10,57,42,55,paper,light,shadow)
       +box(-39,-23,65,53,36,4)+vent(-31,16,14,10,7)
-      +face([[-35,16,27],[10,16,27],[10,16,59],[-35,16,59]],ink)
+      +(sy>0?face([[-35,16,27],[10,16,27],[10,16,59],[-35,16,59]],ink)
       +many(4,i=>line([-34,16,31+i*8],[9,16,31+i*8],.55,edge))
       +path([[-33,42],[-24,42],[-20,47],[-16,36],[-11,54],[-6,32],[-2,43],[8,43]].map(([x,z])=>pt(x,16,z)),'none',2.25,'var(--paper)')
-      +tube(30,-16,10,11,32)+tube(30,-16,42,11,5,neon)+tube(30,-16,47,6,4)
-      +tube(30,9,10,11,24)+tube(30,9,34,11,5,neon)
-      +box(-33,18,10,50,13,8,paper,edge)+many(6,i=>tube(-27+i*7,25,18,2,1.5,i>3?neon:paper));
+      : '')+(sx>0?tanks:'')
+      +(sy>0?box(-33,18,10,50,13,8,paper,edge)+many(6,i=>tube(-27+i*7,25,18,2,1.5,i>3?neon:paper)):'');
   }
   // seat order: conductor, builder, optimizer, verifier, evaluator
   const [towerAt,millAt,searchAt,checkAt,benchAt]=centers;
-  const labels=[
+  let labels=[
     [towerAt[0]-303,towerAt[1]-89],
     [Math.max(millAt[0]+127,towerAt[0]+118),Math.min(millAt[1]-158,checkAt[1]-152)],
     [Math.max(14,searchAt[0]-184),searchAt[1]+71],
@@ -91,8 +93,14 @@ function drawFloor() {
   ];
   const gap=labels[3][1]+72-labels[4][1];
   if(gap>0&&labels[4][0]+208>labels[3][0])labels[4][0]=labels[3][0]-210;
+  const adjusted=planName!=='original'||Math.abs(camera.yaw)>19||camera.tilt>.59||camera.tilt<.40;
+  if(adjusted)labels=placeLabels(centers);
   const wires=labels.map(([x,y],i)=>{
     const [a,b]=centers[i];
+    if(adjusted){
+      const u=clamp(a,x,x+187),v=clamp(b,y+3,y+45);
+      return `M${u} ${v} L${a+(u-a)*.40} ${b+(v-b)*.40}`;
+    }
     if(i===0)return `M${x+202} ${y+20}h16L${a-29} ${b-47}`;
     if(i===1)return `M${x-9} ${y+22}h-27L${a+36} ${b-76}`;
     if(i===4)return `M${x-8} ${y+17}h-43L${a+76} ${b+5}`;
@@ -106,10 +114,10 @@ function drawFloor() {
     `<g class="scan">${line([-17,33,46],[13,33,46],3,neon)}</g>`,
     `<g class="scan">${line([-35,16,44],[10,16,44],2,neon)}</g>`
   ];
-  const plant=centers.map(([x,y],i)=>`<g class="machine" data-seat="${i}" data-pin="machine-${i}" role="button" tabindex="0" aria-label="Inspect ${DATA.roles[i].name}">
+  const plant=centers.map((p,i)=>[...p,i]).sort((a,b)=>a[1]-b[1]).map(([x,y,i])=>`<g class="machine" data-seat="${i}" data-pin="machine-${i}" role="button" tabindex="0" aria-label="Inspect ${DATA.roles[i].name}">
     <g transform="translate(${x},${y})"><path d="${chain([[-55,-55],[55,-55],[55,55],[-55,55]].map(([a,b])=>pt(a,b,-12)))}Z" fill="var(--shade)" opacity=".45"/>
     <path class="halo" d="${chain([[-60,-60],[60,-60],[60,60],[-60,60]].map(([a,b])=>pt(a,b,-4)))}Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="6 4"/>
-    <g transform="scale(.92)">${deck()}<g class="unit">${machines[i]()}${device[i]}</g></g></g>
+    <g transform="scale(.92)">${deck()}<g class="unit">${machines[i]()}${sy>0||i<2?device[i]:''}</g></g></g>
     <path class="wire" d="${wires[i]}" fill="none" stroke="currentColor" stroke-width="1.3"/>
     <g class="caption" transform="translate(${labels[i].join(',')})">
       <rect x="-5" y="-5" width="201" height="67" fill="${paper}" opacity=".96"/>
@@ -120,11 +128,40 @@ function drawFloor() {
     </g></g>`).join('');
   return `<svg id="factory" viewBox="${cameraBox()}" data-angle="${cameraKey()}" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round">
     <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0" stroke="var(--rim)" stroke-width=".8"/></pattern>
-    <pattern id="iso" patternUnits="userSpaceOnUse" width="64" height="30.72"><path d="M0 0L64 30.72M64 0L0 30.72" stroke="var(--rim)" stroke-width=".65" opacity=".42"/></pattern></defs>
-    <g transform="${cameraMatrix()}"><path d="M2 267L515 21L1028 267L515 513Z" fill="url(#iso)"/>
-    <path d="M30 270L515 38L1000 270L515 502Z" fill="none" stroke="var(--sub)" stroke-dasharray="4 6" opacity=".6"/></g>
+    <pattern id="iso" patternUnits="userSpaceOnUse" width="64" height="30.72" x="3" y="4.52">
+      <path d="M0 0L64 30.72M64 0L0 30.72" stroke="var(--ink)" stroke-width=".7" opacity=".13"/>
+      <circle cx="32" cy="15.36" r="1.05" fill="var(--ink)" opacity=".20"/></pattern></defs>
+    <g transform="${cameraMatrix()}"><rect x="-4096" y="-4096" width="8192" height="8192" fill="url(#iso)"/></g>
     <g fill="none">${beltNetwork()}</g>
     <g id="belts" fill="none" pointer-events="none"></g>
     ${plant}
-    <g id="packages"></g></svg>`;
+    <g id="ports" pointer-events="none"></g><g id="packages"></g>${editHandles()}</svg>`;
+}
+// Place screen-facing captions outside projected roofs. Use the same tie-breaks
+// while replaying, so a new record never moves a label.
+function placeLabels(points){
+  const labels=[],used=[],tilt=camera.tilt;
+  const margin=Math.max(0,tilt-.48)*330+(planName==='original'?0:22);
+  const roofs=points.map(([x,y],i)=>[x-92,y-Math.max(tilt*93,(i===0?119:91)*vertical()),x+92,y+tilt*93]);
+  const overlap=([l,t,r,b],[a,c,d,e])=>Math.max(0,Math.min(r,d)-Math.max(l,a))*Math.max(0,Math.min(b,e)-Math.max(t,c));
+  const order=points.map((_,i)=>i).sort((a,b)=>Math.abs(points[b][0]-515)-Math.abs(points[a][0]-515));
+  for(const i of order){
+    const [x,y]=points[i],candidates=[];
+    const left=x<515;
+    for(const factor of [1,1.45,2]){
+      for(let j=0;j<16;j++){
+        const theta=Math.PI*j/8;
+        const a=clamp(x-95+(left?-1:1)*Math.cos(theta)*220*factor,24,829);
+        const b=clamp(y-37+Math.sin(theta)*149*factor,-3-margin,459+margin);
+        const bounds=[a-10,b-9,a+200,b+66];
+        const covers=roofs.reduce((n,r)=>n+overlap(bounds,r),0);
+        const collision=used.reduce((n,r)=>n+overlap(bounds,r),0);
+        const score=collision*5+covers+factor*12+j*.16+Math.hypot(a+95-x,b+30-y)*.32;
+        candidates.push([score,a,b,bounds]);
+      }
+    }
+    const [,u,v,occupied]=candidates.sort((a,b)=>a[0]-b[0])[0];
+    labels[i]=[u,v];used.push(occupied);
+  }
+  return labels;
 }
