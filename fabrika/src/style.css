@@ -425,6 +425,41 @@ body.split{background:var(--fog)}
 @media(max-width:359px){header #brand svg{display:none}#brand b{font-size:21px}.tools #versions{max-width:25vw}.tools #holdB{padding:5px 3px}}
 
 /* workspace tasks */
+/* The packet stays on the floor. Times here describe the replay. */
+#art #packagePreview.taskCard{
+  width:min(268px,100%);padding:13px 16px 10px;border:1px solid var(--rim);border-radius:7px;
+  background:var(--paper);box-shadow:0 3px 15px #19191914,0 1px 3px #1919190b;
+  font:14px/1.4 Sans,sans-serif;scrollbar-width:thin
+}
+#packagePreview.taskCard .taskRoute,#packagePreview.taskCard .taskNav{display:flex;align-items:center;justify-content:space-between}
+#packagePreview.taskCard button{border:0;background:none;min-width:0;width:auto;padding:0;margin:0;color:var(--sub);font:13px Sans,sans-serif}
+#packagePreview.taskCard .taskRoute button{font-size:12px}
+#packagePreview.taskCard #closeParcel{width:26px;margin:-5px -7px -5px 0;font-size:20px;line-height:26px}
+#packagePreview.taskCard h3{font:18px/1.18 Bold,sans-serif;letter-spacing:-.03em;margin:6px 0 14px;text-wrap:balance}
+#packagePreview.taskCard .workmeter{height:3px;border-radius:2px;background:var(--shade);margin:0;overflow:hidden}
+#packagePreview.taskCard .taskNav{margin-top:5px}
+#packagePreview.taskCard .taskNav button{min-height:27px}
+#packagePreview.taskCard .taskNav .solid{color:var(--ink);font-variant-numeric:tabular-nums}
+#packagePreview.taskCard button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#packagePreview.taskCard #closeParcel:hover{text-decoration:none;background:var(--fog);border-radius:50%}
+#taskToggle:after{content:'';display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:0 0 3px 7px}
+#taskToggle[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:0}
+#taskInfo{margin-top:6px;padding-top:10px;border-top:1px solid var(--rim);font-size:13px}
+#taskInfo p{margin:0 0 8px}
+#taskInfo .row{margin:5px 0;font-size:12px;color:var(--sub)}
+#taskInfo .row code{color:var(--ink);font-size:11px}
+#packagePreview.taskCard #taskInfo button{font:12px Sans,sans-serif;color:var(--ink);text-decoration:underline;text-decoration-color:var(--rim);text-underline-offset:3px;padding:2px 0}
+#packagePreview.taskCard #taskInfo button:hover{text-decoration-color:var(--ink)}
+@media(min-width:801px){
+  #art #packagePreview.taskCard{left:var(--px);right:auto;top:var(--py);max-height:var(--task-space,calc(100% - 78px))}
+  #art #packagePreview.taskCard:has(#taskInfo[hidden]){overflow:visible}
+  #packagePreview.taskCard[data-tip]::before{content:'';position:absolute;top:-6px;left:var(--tip);width:10px;height:10px;transform:rotate(45deg);background:var(--paper);border:solid var(--rim);border-width:1px 0 0 1px}
+  #packagePreview.taskCard[data-tip=above]::before{top:auto;bottom:-6px;transform:rotate(225deg)}
+}
+@media(max-width:800px){
+  #art #packagePreview.taskCard{width:100%;box-shadow:none;padding:12px 15px 8px;scroll-margin-bottom:156px}
+  #packagePreview.taskCard .taskNav button,#packagePreview.taskCard #taskInfo button{min-height:36px}
+}
 #cargoHint{position:absolute;z-index:4;pointer-events:none;width:min(252px,80%);display:grid;gap:5px;border:1px solid var(--ink);border-left:3px solid var(--accent);background:var(--paper);box-shadow:0 3px 15px #19191913;padding:11px 13px;font:13px/1.35 Sans}
 #cargoHint small,#cargoHint code{font:10px var(--mono)}
 /* A station explains its open work. The port marks the receiving edge. */

@@ -1,27 +1,27 @@
 // Read-only projection of factory5/mandates (You see / You do / You post).
 // The ledger supplies times and observed outcomes. Nothing here can post to BAND.
 const contractWork={
-  Builder:['Set the service interface','Define what the policy receives, what it returns and how the fallback is selected.'],
+  Builder:['Set the service interface','Define the call the Optimizer must support.'],
   Optimizer:['Specify the policy inputs','List the facts the policy needs at decision time and the decisions it can return.'],
   Verifier:['Define acceptance checks','Turn each requirement into a testable condition before inspecting the implementation.'],
-  Evaluator:['Define how to score a plan','Specify the state, allowed decisions, constraints and objective. The reference comes from the spec.']
+  Evaluator:['Define how to score a plan','Give the Optimizer a scoring rule.']
 };
 const runWork={
   'Reference build':['Build the reference service','Use the starting policy so both reviewers can test the same revision.','BUILD','assemble'],
   'Integration':['Integrate the policy','Keep the delivered module intact, enable it and submit a new revision to both checks.','BUILD','assemble'],
   'Repair build':['Fix the failed build','Reproduce the failure, commit the repair and request two fresh verdicts.','BUILD','repair'],
-  'Policy search':['Reduce the cost of delay','Test upgrade choices against the starting policy within the available maintenance slots.','HANDOFF','search'],
+  'Policy search':['Reduce the cost of delay','Improve the daily upgrade plan.','HANDOFF','search'],
   'Spec check':['Verify the build','Check the requirements against this exact revision. A correct reference policy can pass.','ACCEPT / REJECT','verify'],
-  'Load test':['Measure loss and latency','Run this revision on held-out workloads. Check the objective, consistency and the 1,000 ms request limit.','PASS / FAIL','measure']
+  'Load test':['Measure loss and latency','Check loss, consistency and the 1,000 ms request limit on fresh workloads.','PASS / FAIL','measure']
 };
 // What the mandate permits is distinct from the recorded branch of that choice.
 function workRule(j,kind){
   if(kind==='define')return [
     'Wait for the whole assignment. A partial brief requires no reply.',
-    ['','The service owns the call, return type and fallback.',
+    ['','Specify the input, return type, policy switch and fallback.',
       'Only request facts available when the service makes a decision.',
       'Derive checks from the spec before looking at code.',
-      'Build an independent reference. Keep the test cases private.'][j.r],
+      'Define the state, available information, choices, constraints and objective. Build an independent reference from the spec. Keep the test cases private.'][j.r],
     roles.filter((r,i)=>i!==j.r).map(r=>r.name).join(' · ')];
   if(kind==='verify'||kind==='measure')return [
     'Check an unjudged build once. A repeated SHA keeps its verdict.',
@@ -49,10 +49,65 @@ function operation(j){
     receivedBy:recipient,recordedAt:j.end.time
   };
 }
-function contractTiming(j,a){
-  const due=a.due?`<span>Window ends <code>${stamp(a.due)}</code></span>`:'';
-  return `<div class="timing">${due}<span>Recorded reply <code>${j.end.t}</code></span></div>`;
+// Use the stage's own records. Seeing a post never establishes delivery.
+function taskInputs(j,a){
+  const c=cycle();
+  const link=(e,label)=>`<button class="link" data-go="${e.i}">${label}</button>`;
+  // Pending links open an existing packet. Only recorded links move the clock.
+  const related=job=>{
+    if(!job)return '';
+    const e=job.end,role=actor(e);
+    return known(e)?link(e,role+(e.k==='CONTRACT'?' ✓':' · '+e.k)):
+      `<button class="link" data-job="${e.i}">${role} pending</button>`;
+  };
+  if(a.kind==='define'){
+    const entry=ledgers().find(b=>b.book.entry.includes('ASSIGN parts'));
+    const count=entry?.book.entry.match(/ASSIGN parts 1\/(\d+)\.\.\1\/\1\b/)?.[1];
+    return `<div class="row"><button class="link" data-action="req" aria-label="Read stage requirements extracted from the ledger">Requirements</button>
+      ${count?`<button class="link" data-action="ledger">${count} parts sent</button>`:''}</div>
+      <div>All parts required. Receipt unknown.</div>`;
+  }
+  if(a.kind==='search'){
+    const contract=r=>c.jobs.find(k=>k.start===c.open&&k.r===r);
+    const builder=contract(1),evaluator=contract(4);
+    return `<div class="row">${related(builder)}${related(evaluator)}</div>
+      <div>${!known(builder?.end)?'Builder’s interface needed first.':!known(evaluator?.end)?'Local evaluator only until scoring is defined.':'Both contracts are on record.'}</div>`;
+  }
+  if(a.input==='BUILD'){
+    const other=c.jobs.find(k=>k.start===j.start&&k.r!==j.r);
+    return `<div class="row">${link(j.start,'BUILD '+a.revision)}${related(other)}</div>
+      <div>Check this revision once.</div>`;
+  }
+  const cause=a.kind==='repair'?c.events.find(e=>e.k==='FAIL'&&e.h===a.revision):null;
+  return `<div class="row">${link(j.start,a.input+' '+a.basis)}${cause?link(cause,'FAIL'):''}</div>`;
 }
+function taskWindow(j,a){
+  if(!a.due)return '';
+  const origin=a.kind==='define'?'stage open':'CONTRACT';
+  return `<div class="row">${(a.due-j.start.time)/60} min from ${origin}<code>${stamp(a.due)}</code></div>`;
+}
+// This reader describes the rule. Raw BAND messages are absent from Run 08.
+actions.taskRule=()=>{
+  const j=parcel?.job;if(!j)return;
+  const a=operation(j),role=a.receivedBy,latest=ledgers().at(-1);
+  modal(role+' / '+a.input+' · Stage '+j.start.s,`
+    <small>Role rule · summary</small><h2>${a.title}</h2>
+    <p>${a.guard}</p><p>${a.brief} ${a.rule}</p>
+    <div class="row line"><small>Expected reply</small><b>${a.expected}</b></div>
+    <div>To ${a.recipients}</div>
+    ${taskWindow(j,a)}
+    <p class="meta">factory5 / mandates / ${role.toLowerCase()}.md · df9970d
+      <br>How you take work${a.due?' · Ground rules 12':''}</p>
+    <div class="line"><small>Run 08 · evidence</small>
+      ${a.kind==='define'?'<p>ASSIGN calls for TASK.md and the stage spec. The requirements here come from the ledger. The original messages and delivery times are unavailable.</p>':''}
+      ${clickTo(j.start,j.start.k==='OPEN'?'Stage opened':actor(j.start))}
+      ${a.observed?clickTo(a.observed,role):'<p>No reply recorded yet for this task.</p>'}
+      ${latest?`<div class="line"><small>Conductor’s last ledger update · ${latest.t} UTC</small>
+        <p>Expected next · ${esc(latest.book.wait)}</p></div>`:''}
+      <div class="row"><button class="link" data-action="req">Stage requirements ↗</button>
+      ${latest?'<button class="link" data-action="ledger">Ledger revisions ↗</button>':''}</div>
+    </div>`);
+};
 function receiptText(e){
   if(e.k==='CONTRACT')return 'The ledger records the contract. Its full message is absent from this archive.';
   return explanation(e);
@@ -94,7 +149,7 @@ function stationWork(j){
     ${a.input==='ASSIGN'?'<button class="link" data-action="req">Read stage requirements ↗</button>':''}
     ${a.due?`<div class="row"><small>Window ends</small><code>${stamp(a.due)} UTC</code></div>`:''}
     <div class="workmeter"><i data-bar="${j.end.i}"></i></div>
-    <div class="row"><button class="link" data-job="${j.end.i}">Inspect packet</button>
+    <div class="row"><button class="link" data-job="${j.end.i}" data-action="inspectPacket">Inspect packet</button>
       <button class="skip" data-go="${j.end.i}" title="Jump to reply">Reply in <span data-remaining="${j.end.i}"></span> →</button></div>
   </section>`;
 }
