@@ -39,7 +39,7 @@
 {
   const brand = document.getElementById('brand');
   const play = () => {
-    if (brand.offsetWidth && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (brand.offsetWidth)
       brand.classList.add('play-gripper');
   };
   const reset = event => {

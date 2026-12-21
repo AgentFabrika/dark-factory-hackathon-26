@@ -1,14 +1,12 @@
 :root{--paper:#f5f2e9;--ink:#191919;--accent:#fe4c06;--sub:color-mix(in srgb,var(--ink) 74%,var(--paper));--green:var(--ink);--rim:color-mix(in srgb,var(--ink) 26%,var(--paper));--coral:var(--accent);--fog:color-mix(in srgb,var(--ink) 7%,var(--paper));--shade:color-mix(in srgb,var(--ink) 19%,var(--paper));--mono:Mono,monospace;--head:Head,'Arial Narrow',sans-serif;--serif:Serif,Georgia,serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Sans,Arial,sans-serif;font-variant-numeric:tabular-nums}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:6px 9px;transition:background .16s,color .16s}button:hover{color:var(--coral)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--coral);outline-offset:2px}button:disabled{opacity:.4;cursor:default}[hidden]{display:none!important}b,strong{font-family:Bold,sans-serif;font-weight:400}h1,h2,h3,p{margin:0}h1,h2,h3{font:normal 40px/.99 var(--head)}h1{font-size:clamp(44px,4.8vw,90px);letter-spacing:-.018em}h2{font-size:clamp(32px,2.85vw,58px)}h3{font-size:24px}p{margin:.7em 0}code,small,.meta,.cap,.tag,nav,.tools,#trail,#stamp,#controls,#events{font:12px/1.38 var(--mono);letter-spacing:.025em}small,.meta{color:var(--sub);font-size:11px;text-transform:uppercase;letter-spacing:.075em}code{font-size:.9em;word-break:break-word}#app{max-width:2240px;margin:auto;padding:0 clamp(18px,3vw,78px);height:100svh;min-height:660px;display:grid;grid-template-rows:74px auto minmax(0,1fr) auto}header,nav,.tools,#brand,#stagebar,.cap,#controls,.rail-head,.row{display:flex;align-items:center;gap:12px}header{border-bottom:2px solid var(--ink);justify-content:space-between}#brand{padding:0;gap:8px}
 /* One pass from the centered mark and back, in viewBox units. */
 #brand svg{overflow:visible;shape-rendering:geometricPrecision}
-@media(prefers-reduced-motion:no-preference){
-  #brand.play-gripper svg :is(path,rect){
-    transform-box:view-box;
-    animation:gripper-upper 4s ease-in-out;
-  }
-  #brand.play-gripper svg g g path{animation-name:gripper-lower}
-  #brand.play-gripper svg rect{animation-name:gripper-transfer}
+#brand.play-gripper svg :is(path,rect){
+  transform-box:view-box;
+  animation:gripper-upper 4s ease-in-out;
 }
+#brand.play-gripper svg g g path{animation-name:gripper-lower}
+#brand.play-gripper svg rect{animation-name:gripper-transfer}
 @keyframes gripper-upper{
   0%{animation-timing-function:cubic-bezier(.33333,.5,.66667,1)}
   0%,100%{transform:translate(0,0)}
