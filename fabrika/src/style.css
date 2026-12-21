@@ -219,3 +219,167 @@ body.embedded #factory{max-height:100%}
  .pairGrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.pairGrid .row{margin:0;padding:0}.pairGrid section{padding:0 6px}
  #pair .cap{padding:6px;gap:4px}#pairStamp{font-size:11px}body.embedded #stageinfo{display:none}body.embedded .shipping{padding:1px}}
 @media(max-width:410px){header #brand{gap:4px}#brand b{font-size:23px}#brand svg{width:22px}header .tools{gap:2px}#progress,#versions{padding:5px 4px}#progress:before{display:none}#sources{font-size:11px}}
+
+/* Bauhaus. A geometric index, warm cut paper and a circular set for the factory. */
+:root{
+  --accent:#FE4C06;
+  --bh-type:Bold,Arial,sans-serif;
+  --bh-signal:color-mix(in srgb,var(--accent) 60%,var(--ink));
+  --bh-wash:color-mix(in srgb,var(--accent) 10%,var(--paper));
+  --bh-disc:color-mix(in srgb,var(--accent) 13%,var(--paper));
+  --bh-edge:clamp(18px,3vw,78px)
+}
+header{
+  margin-inline:calc(-1 * var(--bh-edge));padding-inline:var(--bh-edge);background:var(--ink);color:var(--paper);
+  border:0;gap:5px
+}
+#brand b{font:36px/.94 var(--bh-type);letter-spacing:-.064em;text-transform:lowercase}
+#brand span{font-size:11px;border-left-color:var(--accent)}
+#brand svg{color:var(--accent)}
+#brand:hover{color:var(--paper)}
+#modes{gap:3px}
+#modes>button{
+  font:15px/1.1 var(--bh-type);letter-spacing:-.025em;text-transform:lowercase;
+  padding:7px 10px 8px;border:0;border-radius:30px
+}
+#modes>button.on{background:var(--paper);color:var(--ink)}
+#modes>button:hover{color:var(--paper);outline:1px solid var(--paper)}
+#modes>button.on:hover{outline-offset:2px;color:var(--ink)}
+.tools>button:hover{color:var(--paper);text-decoration:underline;text-underline-offset:4px}
+#versions{border-radius:24px;border-color:var(--paper)}
+#progress{border:1px solid color-mix(in srgb,var(--paper) 45%,var(--ink));border-radius:24px}
+#stagebar{border-bottom:2px solid var(--ink)}
+#stagebar button{
+  gap:9px;align-self:stretch;padding:10px 12px 11px;color:var(--ink);
+  font:14px/1 var(--bh-type);letter-spacing:-.025em;text-transform:lowercase
+}
+#stagebar button+button{border-left:1px solid var(--ink)}
+#stagebar button::before{
+  content:"";width:19px;height:19px;flex-shrink:0;background:var(--ink);border-radius:50%;
+  transition:transform .28s ease-out
+}
+#stagebar button:nth-child(4n+2)::before{clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
+#stagebar button:nth-child(4n+3)::before{border-radius:0}
+#stagebar button:nth-child(4n)::before{border-radius:0 100% 0 0}
+#stagebar button.on::before{background:var(--accent)}
+#stagebar button:hover::before{transform:scale(.88)}
+#stagebar button.on,#stagebar button:hover{background:var(--bh-wash)}
+#stagebar button.on:after{height:3px;background:var(--accent);bottom:-2px}
+#stagebar code,#stagebar button.on code{color:var(--ink);font-size:10px;letter-spacing:0}
+#stagebar small{font-size:10px;letter-spacing:0}
+#scene,#diagram h1,#detail h2,dialog h2,.popup h3{
+  font-family:var(--bh-type);text-transform:lowercase;letter-spacing:-.055em;line-height:1.01
+}
+#scene{font-size:clamp(32px,3.15vw,64px);text-wrap:balance}
+#stageinfo{font-size:10.5px;color:var(--ink);letter-spacing:.05em}
+.plate-top{align-items:flex-start}
+.floor-actions button{border:1px solid var(--ink);font:13px/1.2 var(--bh-type);text-transform:lowercase;border-radius:25px}
+.floor-actions button:hover,#events:hover{color:var(--bh-signal);border-color:currentColor}
+#art[data-mode=floor] .drawing::before{
+  content:"";position:absolute;pointer-events:none;z-index:-1;left:50%;top:50%;transform:translate(-50%,-50%);
+  height:auto;width:min(46%,46vh);aspect-ratio:1;border-radius:50%;background:var(--bh-disc)
+}
+#factory .caption rect:nth-child(2){rx:12px;fill:var(--ink)}
+#factory .caption text:nth-child(4){font:24px var(--bh-type);letter-spacing:-.055em;text-transform:lowercase;fill:var(--ink)}
+#factory .caption text:nth-child(5){font:15px Sans,Arial,sans-serif;fill:var(--ink)}
+#factory .machine:is(.working,.selected) .caption rect:nth-child(2){fill:var(--bh-signal)}
+#factory .caption rect:first-child{rx:7;stroke:none;fill:transparent;opacity:1}
+#factory .caption text:nth-child(3){fill:var(--paper)}
+#factory .machine.selected .caption rect:first-child{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+#factory .machine.selected .wire{stroke-width:3px}
+#factory .machine.selected .halo{stroke-dasharray:none;stroke-width:5px}
+#factory .machine:is(:hover,:focus-visible) .caption rect:first-child{fill:var(--paper);stroke:var(--accent);stroke-width:2px}
+#factory .parcel-label rect{rx:10px}
+#factory .parcel-label text{fill:var(--ink);font:14px var(--bh-type)}
+#factory .cargo:hover,#factory .cargo:focus-visible{filter:drop-shadow(0 1px 2px var(--accent))}
+#detail{border-left:2px solid var(--ink)}
+#detail .verdict{
+  color:var(--paper);background:var(--ink);font-size:12px;
+  border:0;border-radius:24px;padding:4px 11px
+}
+#detail .verdict::before{
+  content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:7px
+}
+#detail h2{font-size:clamp(33px,2.9vw,50px);margin:12px 0 9px}
+#detail .storycopy,#detail .lead,#diagram .lead{
+  font:clamp(16px,1.22vw,21px)/1.41 Sans,Arial,sans-serif;letter-spacing:-.01em
+}
+#detail .version{background:var(--bh-wash);color:var(--ink);border-left:9px solid var(--accent);font-size:14px}
+#detail .version:hover{background:var(--ink);color:var(--paper)}
+#detail .reply .agent,.complete b{font:16px var(--bh-type);letter-spacing:-.035em;text-transform:lowercase}
+#detail .reply .row{gap:5px}
+.reply .skip,.tag,.ok,.link,.accent,.red,.reply .skip:hover,.machine-link{color:var(--bh-signal)}
+.reply .skip:hover,.link:hover{text-decoration:underline}
+.workmeter{height:7px;border-radius:10px;overflow:hidden;background:var(--fog)}
+.workmeter i{border-radius:10px}
+.book{padding-top:9px;border-top:2px solid var(--ink)}
+.paperdoc,.entry{background:var(--fog);border:0;border-radius:0 18px 0 0;line-height:1.48}
+.shipping{border-top:1px solid var(--ink)}
+.shipping .packet .tag,.response code{
+  color:var(--ink);font-size:12px;background:var(--bh-wash);padding:4px 8px;border-radius:16px
+}
+.shipping .response code{background:var(--ink);color:var(--paper)}
+.shipping button:hover,.reply .agent:hover{color:var(--bh-signal)}
+#controls #play{width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--paper)}
+#controls #play:hover,#controls #play:focus-visible{background:var(--bh-signal)}
+#controls #speed{font:14px var(--bh-type)}
+#events{border:1px solid var(--ink);font-family:var(--bh-type);border-radius:25px}
+#stamp{font:19px var(--bh-type);letter-spacing:-.03em}
+#bars .cursor{width:3px}
+#bars .cursor::before{border:0;border-radius:50%;width:11px;height:11px;background:var(--accent);top:-4px}
+#laneNames .active,#laneNames button:hover{color:var(--bh-signal)}
+#bars>span{background:var(--fog);border-color:var(--rim)}
+#bars>span:nth-child(even){background:transparent}
+@media(max-width:1420px){
+  #stagebar button{padding-inline:8px;gap:6px;font-size:13.5px}
+  #stagebar button::before{width:16px;height:16px}
+  #stagebar small{font-size:9px}
+  .floor-actions button{padding:6px 8px;font-size:12px}
+}
+@media(max-width:1240px){
+  #brand span{display:none}
+  #scene{font-size:clamp(28px,3vw,36px)}
+  #modes>button{padding-inline:6px}
+}
+@media(max-width:1100px){
+  #brand b{font-size:27px}
+  #modes>button{padding:6px 5px;font-size:13px}
+  #stagebar button{padding:11px 7px;gap:6px;font-size:13px}
+  #stagebar button::before{width:13px;height:13px}
+  .floor-actions button{border:0;padding:3px 0}
+  #stageinfo{font-size:10px;letter-spacing:0}
+  #stamp{font-size:15px}
+}
+@media(max-width:800px){
+  :root{--bh-edge:16px}
+  header{padding-block:8px}
+  #brand b{font-size:24px}
+  #modes>button{padding:6px 10px}
+  #stagebar button{position:relative;display:flex;flex-direction:column;align-items:start;gap:0;padding:9px 5px;font-size:12px}
+  #stagebar button::before{position:absolute;left:5px;top:9px;width:10px;height:10px}
+  #stagebar code{padding-left:14px;margin-bottom:3px}
+  #detail{border-top:2px solid var(--ink);border-left:none}
+  #controls #play{width:30px;height:30px}
+  #controls #speed{font-size:12px}
+  #stamp{font-size:13px}
+  #events{padding:5px 9px}
+  .shipping .packet .tag,.shipping .response code{width:fit-content;font-size:11px;padding:3px 6px}
+  #laneNames button{font:10px/12px Sans}
+  #stageinfo{font-size:9px;text-wrap:balance}
+  .floor-actions{gap:8px}
+}
+@media(max-width:580px){
+  #stagebar button{font-size:11px}
+  #scene{font-size:24px}
+  #stageinfo{font-size:8px}
+  .floor-actions{gap:0}
+  .floor-actions button{font-size:11px}
+}
+@media(max-width:580px),(min-width:801px) and (max-width:1100px){
+  #factory .caption text:nth-child(4){font-size:30px}
+  #factory .caption text:nth-child(5){font:21px Sans,Arial,sans-serif;letter-spacing:-.025em}
+}
+@media(prefers-reduced-motion:no-preference){
+  #factory .caption :is(rect,text){transition:fill .22s ease,stroke .22s ease}
+  #modes>button,#stagebar button{transition:color .18s ease,background .22s ease}
+}
