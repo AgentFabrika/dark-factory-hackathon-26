@@ -292,7 +292,7 @@ class MandateTests(unittest.TestCase):
 
     def test_time_never_decides_a_pending_verdict(self):
         for name in SEATS:
-            self.assertIn("stage 3 h, +1 h to finish a sent `FIX` or a build in review", read(name))
+            self.assertIn("stage 6 h (a sent `FIX` or a build in review still finishes: time never decides a verdict)", read(name))
 
     def test_handoff_example_has_every_line_the_tool_requires(self):
         from handoff import HANDOFF_LINES

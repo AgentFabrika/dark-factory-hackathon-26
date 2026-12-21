@@ -226,8 +226,8 @@ STALL = timedelta(minutes=15)
 FIRST_BUILD = timedelta(minutes=45)  # from the Builder's CONTRACT: its first BUILD is due
 OPTIMIZATION = timedelta(minutes=75)
 HANDOFF_GRACE = timedelta(minutes=10)
-STAGE_BUDGET = timedelta(hours=3)
-FINISH_GRACE = timedelta(hours=1)  # past the budget: a FIX sent within it, or a build in review, still finishes
+STAGE_BUDGET = timedelta(hours=6)  # stops new fix rounds only; never cuts a pending one
+SILENCE = timedelta(hours=1)  # past the budget, pending work ends only if no seat posts a record for this long
 
 
 def records(messages: list[dict], seat_ids: dict[str, str]) -> list[Record]:
@@ -360,8 +360,10 @@ def next_action(recs: list[Record], stage: int, now: datetime,
         r.verb == "BLOCKED" and r.sender_id == "Conductor" and r.sha == latest
         and _first_evidence(r).startswith("FIX") and _parse_time(r.at) is not None
         and _parse_time(r.at) - started <= STAGE_BUDGET for r in rs)
-    if over_budget and not ((in_review or fix_sent) and now - started <= STAGE_BUDGET + FINISH_GRACE):
-        return ship_best("stage budget of 3h exceeded")
+    last_at = max((_parse_time(r.at) for r in progress if _parse_time(r.at) is not None), default=started)
+    if over_budget and not ((in_review or fix_sent) and now - last_at <= SILENCE):
+        return ship_best("stage budget of 6h exceeded" if not (in_review or fix_sent)
+                         else "stage budget of 6h exceeded and no record for 1h")
     if failed:
         # Ladder step 2: a FIX with no new BUILD for 15 min goes back to the Builder once.
         # Measured from the first failing verdict, or from a later Optimizer HANDOFF.
