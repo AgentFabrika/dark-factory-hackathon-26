@@ -1,5 +1,6 @@
 """Policy snapshot, stage-3 starting policy, optimized-plan validation and invocation."""
 
+import copy
 import heapq
 import importlib.util
 import os
@@ -26,6 +27,8 @@ def _advisory_view(advisory):
         "likelihood": advisory["likelihood"],
         "published_day": advisory["published_day"],
         "exploited_day": advisory["exploited_day"],
+        "amended_day": advisory.get("amended_day"),
+        "withdrawn_day": advisory.get("withdrawn_day"),
     }
 
 
@@ -215,9 +218,7 @@ def build_snapshot(svc, day, slots):
                                     "version": entry["version"]})
     advisories = [_advisory_view(svc.advisories[a]) for a in sorted(svc.advisories)]
     exposures = []
-    for key in sorted(svc.exposures_open):
-        exp = svc.exposures_open[key]
-        advisory = svc.advisories[exp["advisory_id"]]
+    for exp in svc._plan_exposures(day):
         exposures.append({
             "deployment_id": exp["deployment_id"],
             "advisory_id": exp["advisory_id"],
@@ -227,8 +228,9 @@ def build_snapshot(svc, day, slots):
             "via": list(exp.get("via", [])),
             "opened_day": exp["opened_day"],
             "fix_by": exp["fix_by"],
-            "exploited": advisory["exploited_day"] is not None,
-            "overdue": day > exp["fix_by"],
+            "exploited": exp["exploited"],
+            "overdue": exp["overdue"],
+            "accepted_until": exp["accepted_until"],
         })
     changes = [dict(row) if "windows" not in row else
                {**row, "windows": list(row["windows"])} for row in svc.changes]
@@ -255,6 +257,14 @@ def build_snapshot(svc, day, slots):
         "open_exposures": exposures,
         "freezes": freezes,
         "frozen_deployments": sorted(frozen),
+        "acceptances": copy.deepcopy(svc.acceptances),
+        "advisory_revisions": {aid: [{"seq": rev["seq"], "day": rev["day"],
+                                      "ranges": [{"introduced": r["introduced"],
+                                                  "fixed": r["fixed"]}
+                                                 for r in rev["ranges"]],
+                                      "severity": rev["severity"]}
+                                     for rev in svc.advisory_revisions[aid]]
+                               for aid in sorted(svc.advisory_revisions)},
         "scan_summary": _scan_summary(svc),
         "changes": changes,
         "change_summary": _change_summary(svc),
@@ -267,9 +277,10 @@ def build_snapshot(svc, day, slots):
 def _weight(svc, exp, day):
     dep = svc.deployments[exp["deployment_id"]]
     advisory = svc.advisories[exp["advisory_id"]]
+    severity = exp.get("severity", advisory["severity"])
     exploited = advisory["exploited_day"] is not None and advisory["exploited_day"] <= day
     overdue = day > exp["fix_by"]
-    return (dep["criticality"] * advisory["severity"]
+    return (dep["criticality"] * severity
             * (10 if exploited else 1)
             * (5 if overdue else 1))
 
@@ -533,8 +544,12 @@ def compute_reference_plan(svc, day, slots, context=None):
     frozen = svc.frozen_set(day)
     weekday = day % 7
     candidates = []
-    for exp in svc.exposures_open.values():
+    exposure_by_key = {}
+    for exp in svc._plan_exposures(day):
         dep_id = exp["deployment_id"]
+        exposure_by_key[(dep_id, exp["advisory_id"])] = exp
+        if exp.get("accepted_until") is not None:
+            continue
         if dep_id in frozen:
             continue
         dep = svc.deployments[dep_id]
@@ -653,7 +668,7 @@ def compute_reference_plan(svc, day, slots, context=None):
             dep_id = info["dep_id"]
             if info["pair"] in state.done:
                 continue
-            exposure = svc.exposures_open.get((dep_id, info["advisory_id"]))
+            exposure = exposure_by_key.get((dep_id, info["advisory_id"]))
             if exposure is None:
                 continue
             extras = find_closing_set(svc, state.upgrades, slots, day, dep_id,
@@ -735,7 +750,9 @@ def validate_policy_result(svc, upgrades, day, slots, context=None):
             return False
     if cost < slots:
         plan_info = build_plan_info(svc, upgrades, context)
-        for exp in svc.exposures_open.values():
+        for exp in svc._plan_exposures(day):
+            if exp.get("accepted_until") is not None:
+                continue
             dep_id = exp["deployment_id"]
             if dep_id in frozen:
                 continue

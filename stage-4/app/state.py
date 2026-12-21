@@ -24,7 +24,10 @@ STATE2_KEYS = (
     "token_rotations", "yanks", "freezes", "exposures", "plans", "idempotency",
 )
 
-STATE_KEYS = STATE2_KEYS + ("as_of_min", "as_of_base", "as_of_history")
+STATE3_KEYS = STATE2_KEYS + ("as_of_min", "as_of_base", "as_of_history")
+
+STATE_KEYS = STATE3_KEYS + ("known_min", "scan_floor", "seq_counter",
+                            "accepted_requests", "acceptances")
 
 S1_STATE_KEYS = (
     "accepted_day", "teams", "feed_token", "scanner_token", "ops_token",
@@ -35,7 +38,8 @@ S1_STATE_KEYS = (
 EXPORT_KEYS = {"format", "version", "state", "checksum"}
 
 IDEMPOTENT_ROUTES = {"tokens", "releases", "advisories", "exploited", "scans",
-                     "changes", "plans", "yanks", "freezes"}
+                     "changes", "plans", "yanks", "freezes", "amendments",
+                     "withdrawal", "acceptances"}
 
 PUBLIC_ROUTES = {"health", "reset", "export", "import"}
 
@@ -53,6 +57,9 @@ ALLOWED = {
     "summary": {"ops"},
     "yanks": {"feed"},
     "freezes": {"team", "ops"},
+    "amendments": {"feed"},
+    "withdrawal": {"feed"},
+    "acceptances": {"team", "ops"},
 }
 
 _EXACT_ROUTES = {
@@ -68,6 +75,7 @@ _EXACT_ROUTES = {
     ("GET", "/summary"): "summary",
     ("POST", "/yanks"): "yanks",
     ("POST", "/freezes"): "freezes",
+    ("POST", "/acceptances"): "acceptances",
 }
 
 
@@ -81,8 +89,13 @@ def match_route(method, path):
         return name, {}
     segments = path.split("/")
     if len(segments) == 4 and segments[0] == "" and segments[1] == "advisories" \
-            and segments[3] == "exploited" and method == "POST" and segments[2]:
-        return "exploited", {"advisory_id": segments[2]}
+            and method == "POST" and segments[2]:
+        if segments[3] == "exploited":
+            return "exploited", {"advisory_id": segments[2]}
+        if segments[3] == "amendments":
+            return "amendments", {"advisory_id": segments[2]}
+        if segments[3] == "withdrawal":
+            return "withdrawal", {"advisory_id": segments[2]}
     if len(segments) == 3 and segments[0] == "" and segments[1] == "advisories" \
             and method == "GET" and segments[2]:
         return "get_advisory", {"advisory_id": segments[2]}
@@ -226,7 +239,7 @@ def _check_requires(value, ecosystem, own_package):
     return out
 
 
-def validate_body(route, body):
+def validate_body(route, body, advisory=None):
     if route == "releases":
         _check_object(body, ("package", "version", "day"), ("ecosystem", "requires"))
         ecosystem = _ecosystem_of(body)
@@ -246,8 +259,31 @@ def validate_body(route, body):
         _check_int_range(body["likelihood"], 0, 1000)
         _check_day(body["day"])
     elif route == "exploited":
+        _check_object(body, ("day",), ("since",))
+        _check_day(body["day"])
+        if "since" in body:
+            _check_int_range(body["since"], 0, body["day"])
+    elif route == "amendments":
+        _check_object(body, ("day",), ("ranges", "severity"))
+        _check_day(body["day"])
+        if "ranges" not in body and "severity" not in body:
+            validation_failed("an amendment needs ranges or severity")
+        ecosystem = advisory["ecosystem"] if advisory is not None else "plain"
+        if "ranges" in body:
+            _check_ranges(body["ranges"], ecosystem)
+        if "severity" in body:
+            _check_int_range(body["severity"], 0, 100)
+    elif route == "withdrawal":
         _check_object(body, ("day",))
         _check_day(body["day"])
+    elif route == "acceptances":
+        _check_object(body, ("deployment_id", "advisory_id", "until", "day"))
+        _check_id(body["deployment_id"])
+        _check_id(body["advisory_id"])
+        _check_day(body["until"])
+        _check_day(body["day"])
+        if body["until"] < body["day"]:
+            validation_failed("until must be at least day")
     elif route == "scans":
         _check_object(body, ("day", "packages"))
         _check_day(body["day"])
@@ -316,12 +352,30 @@ def _parse_day_param(raw):
     return int(raw)
 
 
-def _parse_exposures_query(query, accepted_day, as_of_min):
+def _validate_as_of_known(out, accepted_day, as_of_min, known_min):
+    if "as_of" in out:
+        as_of = _parse_day_param(out["as_of"])
+        if as_of < as_of_min or as_of > accepted_day:
+            validation_failed("invalid as_of")
+        out["as_of"] = as_of
+    if "known" in out:
+        if "as_of" not in out:
+            validation_failed("known requires as_of")
+        known = _parse_day_param(out["known"])
+        if known < out["as_of"] or known > accepted_day or known < known_min:
+            validation_failed("invalid known")
+        out["known"] = known
+    else:
+        out["known"] = None
+
+
+def _parse_exposures_query(query, accepted_day, as_of_min, known_min):
     from urllib.parse import parse_qs
     parsed = parse_qs(query, keep_blank_values=True)
     out = {}
     for key, values in parsed.items():
-        if key not in ("deployment_id", "limit", "after", "ecosystem", "as_of"):
+        if key not in ("deployment_id", "limit", "after", "ecosystem", "as_of",
+                       "known"):
             validation_failed("unknown query parameter")
         if len(values) != 1:
             validation_failed("repeated query parameter")
@@ -343,14 +397,25 @@ def _parse_exposures_query(query, accepted_day, as_of_min):
                 or ID_RE.fullmatch(parts[1]) is None:
             validation_failed("invalid after")
         out["after"] = (parts[0], parts[1])
-    if "as_of" in out:
-        as_of = _parse_day_param(out["as_of"])
-        if as_of < as_of_min or as_of > accepted_day:
-            validation_failed("invalid as_of")
-        out["as_of"] = as_of
+    _validate_as_of_known(out, accepted_day, as_of_min, known_min)
     if "ecosystem" in out:
         if out["ecosystem"] not in ECOSYSTEM_SET:
             validation_failed("invalid ecosystem")
+    return out
+
+
+def _parse_summary_query(query, accepted_day, as_of_min, known_min):
+    from urllib.parse import parse_qs
+    parsed = parse_qs(query, keep_blank_values=True)
+    out = {}
+    for key, values in parsed.items():
+        if key not in ("as_of", "known"):
+            validation_failed("unknown query parameter")
+        if len(values) != 1:
+            validation_failed("repeated query parameter")
+        out[key] = values[0]
+    _validate_as_of_known(out, accepted_day, as_of_min, known_min)
+    out["as_of"] = out.get("as_of")
     return out
 
 
@@ -394,6 +459,11 @@ def _empty_state_dict():
         "as_of_min": 0,
         "as_of_base": {},
         "as_of_history": [],
+        "known_min": 0,
+        "scan_floor": 0,
+        "seq_counter": 0,
+        "accepted_requests": [],
+        "acceptances": [],
     }
 
 
@@ -847,11 +917,11 @@ def _validate_via_list(value):
     return out
 
 
-def validate_state_dict(sd):
+def validate_state3_state_dict(sd):
     """Validate and normalize a stage-3 state document."""
     if type(sd) is not dict:
         validation_failed("invalid state document")
-    _check_object(sd, STATE_KEYS)
+    _check_object(sd, STATE3_KEYS)
     as_of_min = sd["as_of_min"]
     _check_day(as_of_min)
     releases_orig = sd["releases"]
@@ -954,6 +1024,187 @@ def validate_state_dict(sd):
     normalized["as_of_min"] = as_of_min
     normalized["as_of_base"] = base_rows
     normalized["as_of_history"] = history_rows
+    return normalized
+
+
+def _validate_accepted_requests(value, seq_counter):
+    if type(value) is not list:
+        validation_failed("invalid accepted_requests")
+    rows = []
+    last_seq = None
+    for item in value:
+        _check_object(item, ("seq", "day"))
+        if not _is_int(item["seq"]) or item["seq"] < 0:
+            validation_failed("invalid accepted request seq")
+        _check_day(item["day"])
+        if last_seq is not None and item["seq"] <= last_seq:
+            validation_failed("accepted_requests not ordered")
+        last_seq = item["seq"]
+        if item["seq"] > seq_counter:
+            validation_failed("accepted request seq beyond counter")
+        rows.append({"seq": item["seq"], "day": item["day"]})
+    return rows
+
+
+def _validate_advisory_extra(item, ecosystem, package):
+    revisions = item["revisions"]
+    if type(revisions) is not list or not revisions:
+        validation_failed("invalid advisory revisions")
+    rev_rows = []
+    last_day = None
+    for revision in revisions:
+        _check_object(revision, ("seq", "day", "ranges", "severity"))
+        if not _is_int(revision["seq"]) or revision["seq"] < 0:
+            validation_failed("invalid revision seq")
+        _check_day(revision["day"])
+        ranges = _check_ranges(revision["ranges"], ecosystem)
+        _check_int_range(revision["severity"], 0, 100)
+        if last_day is not None and revision["day"] < last_day:
+            validation_failed("revision days decrease")
+        last_day = revision["day"]
+        rev_rows.append({"seq": revision["seq"], "day": revision["day"],
+                         "ranges": ranges, "severity": revision["severity"]})
+    if rev_rows[0]["day"] != item["published_day"]:
+        validation_failed("first revision not publication")
+    withdrawal = item["withdrawal"]
+    withdrawal_row = None
+    if withdrawal is not None:
+        _check_object(withdrawal, ("seq", "day"))
+        if not _is_int(withdrawal["seq"]) or withdrawal["seq"] < 0:
+            validation_failed("invalid withdrawal seq")
+        _check_day(withdrawal["day"])
+        withdrawal_row = {"seq": withdrawal["seq"], "day": withdrawal["day"]}
+    exploits = item["exploits"]
+    if type(exploits) is not list:
+        validation_failed("invalid exploits")
+    exploit_rows = []
+    for event in exploits:
+        _check_object(event, ("seq", "day", "exploited_day"))
+        if not _is_int(event["seq"]) or event["seq"] < 0:
+            validation_failed("invalid exploit seq")
+        _check_day(event["day"])
+        _check_day(event["exploited_day"])
+        if event["exploited_day"] > event["day"]:
+            validation_failed("invalid exploited_day")
+        exploit_rows.append({"seq": event["seq"], "day": event["day"],
+                             "exploited_day": event["exploited_day"]})
+    amended_day = rev_rows[-1]["day"] if len(rev_rows) > 1 else None
+    withdrawn_day = withdrawal_row["day"] if withdrawal_row is not None else None
+    exploited_day = exploit_rows[-1]["exploited_day"] if exploit_rows else None
+    if item["amended_day"] != amended_day or item["withdrawn_day"] != withdrawn_day \
+            or item["exploited_day"] != exploited_day:
+        validation_failed("advisory history mismatch")
+    if rev_rows[-1]["ranges"] != item["ranges"] \
+            or rev_rows[-1]["severity"] != item["severity"]:
+        validation_failed("advisory current values mismatch")
+    return rev_rows, withdrawal_row, exploit_rows
+
+
+def validate_state_dict(sd):
+    """Validate and normalize a stage-4 state document."""
+    if type(sd) is not dict:
+        validation_failed("invalid state document")
+    _check_object(sd, STATE_KEYS)
+    known_min = sd["known_min"]
+    scan_floor = sd["scan_floor"]
+    _check_day(known_min)
+    _check_day(scan_floor)
+    seq_counter = sd["seq_counter"]
+    if not _is_int(seq_counter) or seq_counter < 0:
+        validation_failed("invalid seq_counter")
+    requests = _validate_accepted_requests(sd["accepted_requests"], seq_counter)
+    if type(sd["advisories"]) is not list:
+        validation_failed("invalid advisories")
+    if type(sd["scans"]) is not list:
+        validation_failed("invalid scans")
+    advisor_extras = []
+    stripped_advisories = []
+    for item in sd["advisories"]:
+        if type(item) is not dict:
+            validation_failed("invalid advisory")
+        _check_object(item, ("advisory_id", "ecosystem", "package", "ranges",
+                             "severity", "likelihood", "published_day",
+                             "exploited_day", "amended_day", "withdrawn_day",
+                             "revisions", "withdrawal", "exploits"))
+        _check_ecosystem(item["ecosystem"])
+        _check_package(item["package"])
+        for field in ("amended_day", "withdrawn_day"):
+            if item[field] is not None:
+                _check_day(item[field])
+        revisions, withdrawal, exploits = _validate_advisory_extra(
+            item, item["ecosystem"], item["package"])
+        advisor_extras.append({"amended_day": item["amended_day"],
+                               "withdrawn_day": item["withdrawn_day"],
+                               "revisions": revisions,
+                               "withdrawal": withdrawal,
+                               "exploits": exploits})
+        stripped_advisories.append({
+            "advisory_id": item["advisory_id"],
+            "ecosystem": item["ecosystem"],
+            "package": item["package"],
+            "ranges": item["ranges"],
+            "severity": item["severity"],
+            "likelihood": item["likelihood"],
+            "published_day": item["published_day"],
+            "exploited_day": item["exploited_day"],
+        })
+    scan_seqs = []
+    stripped_scans = []
+    for item in sd["scans"]:
+        if type(item) is not dict:
+            validation_failed("invalid scan")
+        _check_object(item, ("deployment_id", "day", "packages", "seq"))
+        if not _is_int(item["seq"]) or item["seq"] < 0:
+            validation_failed("invalid scan seq")
+        if item["seq"] > seq_counter:
+            validation_failed("scan seq beyond counter")
+        scan_seqs.append(item["seq"])
+        stripped_scans.append({k: item[k] for k in ("deployment_id", "day",
+                                                    "packages")})
+    stripped = {key: sd[key] for key in STATE3_KEYS}
+    stripped["advisories"] = stripped_advisories
+    stripped["scans"] = stripped_scans
+    normalized = validate_state3_state_dict(stripped)
+    if known_min > normalized["accepted_day"] or scan_floor > normalized["accepted_day"]:
+        validation_failed("invalid floor")
+    dep_ids = {row["deployment_id"] for row in normalized["deployments"]}
+    advisory_ids = {row["advisory_id"] for row in normalized["advisories"]}
+    for index, advisory in enumerate(normalized["advisories"]):
+        advisory.update(advisor_extras[index])
+    for index, scan in enumerate(normalized["scans"]):
+        scan["seq"] = scan_seqs[index]
+    acceptances = sd["acceptances"]
+    if type(acceptances) is not list:
+        validation_failed("invalid acceptances")
+    acceptance_rows = []
+    seen_accept = set()
+    for item in acceptances:
+        _check_object(item, ("deployment_id", "advisory_id", "from", "until",
+                             "day", "seq"))
+        if type(item["deployment_id"]) is not str or item["deployment_id"] not in dep_ids:
+            validation_failed("unknown deployment in acceptance")
+        if type(item["advisory_id"]) is not str or item["advisory_id"] not in advisory_ids:
+            validation_failed("unknown advisory in acceptance")
+        _check_day(item["from"])
+        _check_day(item["until"])
+        _check_day(item["day"])
+        if item["until"] < item["from"] or item["from"] != item["day"]:
+            validation_failed("invalid acceptance interval")
+        if not _is_int(item["seq"]) or item["seq"] < 0 or item["seq"] > seq_counter:
+            validation_failed("invalid acceptance seq")
+        key = (item["deployment_id"], item["advisory_id"], item["seq"])
+        if key in seen_accept:
+            validation_failed("duplicate acceptance")
+        seen_accept.add(key)
+        acceptance_rows.append({"deployment_id": item["deployment_id"],
+                                "advisory_id": item["advisory_id"],
+                                "from": item["from"], "until": item["until"],
+                                "day": item["day"], "seq": item["seq"]})
+    normalized["known_min"] = known_min
+    normalized["scan_floor"] = scan_floor
+    normalized["seq_counter"] = seq_counter
+    normalized["accepted_requests"] = requests
+    normalized["acceptances"] = acceptance_rows
     return normalized
 
 
@@ -1223,6 +1474,75 @@ def convert_s2_to_s3(s2):
     return payload
 
 
+def convert_s3_to_s4(s3):
+    payload = copy.deepcopy(s3)
+    accepted = payload["accepted_day"]
+    advisories = payload["advisories"]
+    events = []
+    for index, advisory in enumerate(advisories):
+        events.append((advisory["published_day"], 0, index, "pub",
+                       advisory["advisory_id"]))
+        if advisory["exploited_day"] is not None:
+            events.append((advisory["exploited_day"], 1, index, "exploit",
+                           advisory["advisory_id"]))
+    for index, scan in enumerate(payload["scans"]):
+        events.append((scan["day"], 2, index, "scan", index))
+    events.sort(key=lambda item: (item[0], item[1], item[2]))
+    seq_counter = 0
+    pub_seq = {}
+    exploit_seq = {}
+    scan_seq = {}
+    for _day, _priority, _index, kind, ref in events:
+        seq_counter += 1
+        if kind == "pub":
+            pub_seq[ref] = seq_counter
+        elif kind == "exploit":
+            exploit_seq[ref] = seq_counter
+        elif kind == "scan":
+            scan_seq[ref] = seq_counter
+    new_advisories = []
+    for advisory in advisories:
+        aid = advisory["advisory_id"]
+        entry = {
+            "advisory_id": aid,
+            "ecosystem": advisory["ecosystem"],
+            "package": advisory["package"],
+            "ranges": [{"introduced": r["introduced"], "fixed": r["fixed"]}
+                       for r in advisory["ranges"]],
+            "severity": advisory["severity"],
+            "likelihood": advisory["likelihood"],
+            "published_day": advisory["published_day"],
+            "exploited_day": advisory["exploited_day"],
+            "amended_day": None,
+            "withdrawn_day": None,
+            "revisions": [{"seq": pub_seq[aid], "day": advisory["published_day"],
+                           "ranges": [{"introduced": r["introduced"],
+                                       "fixed": r["fixed"]}
+                                      for r in advisory["ranges"]],
+                           "severity": advisory["severity"]}],
+            "withdrawal": None,
+            "exploits": [],
+        }
+        if aid in exploit_seq:
+            entry["exploits"].append({"seq": exploit_seq[aid],
+                                      "day": advisory["exploited_day"],
+                                      "exploited_day": advisory["exploited_day"]})
+        new_advisories.append(entry)
+    new_scans = []
+    for index, scan in enumerate(payload["scans"]):
+        item = dict(scan)
+        item["seq"] = scan_seq[index]
+        new_scans.append(item)
+    payload["advisories"] = new_advisories
+    payload["scans"] = new_scans
+    payload["known_min"] = accepted
+    payload["scan_floor"] = accepted
+    payload["seq_counter"] = seq_counter
+    payload["accepted_requests"] = []
+    payload["acceptances"] = []
+    return payload
+
+
 def validate_import_document(doc):
     if type(doc) is not dict:
         validation_failed("invalid export document")
@@ -1241,15 +1561,20 @@ def validate_import_document(doc):
     if checksum != expected:
         validation_failed("checksum mismatch")
     fmt = doc.get("format")
-    if fmt == "exposure.stage3.export":
+    if fmt == "exposure.stage4.export":
         return validate_state_dict(state)
+    if fmt == "exposure.stage3.export":
+        s3 = validate_state3_state_dict(state)
+        return validate_state_dict(convert_s3_to_s4(s3))
     if fmt == "exposure.stage2.export":
         s2 = validate_state2_state_dict(state)
-        return validate_state_dict(convert_s2_to_s3(s2))
+        s3 = validate_state3_state_dict(convert_s2_to_s3(s2))
+        return validate_state_dict(convert_s3_to_s4(s3))
     if fmt == "exposure.stage1.export":
         s1 = validate_s1_state_dict(state)
         s2 = validate_state2_state_dict(convert_s1_to_s2(s1))
-        return validate_state_dict(convert_s2_to_s3(s2))
+        s3 = validate_state3_state_dict(convert_s2_to_s3(s2))
+        return validate_state_dict(convert_s3_to_s4(s3))
     validation_failed("not an export document")
 
 
@@ -1294,26 +1619,32 @@ class Service:
         self.releases = []
         self.releases_sorted = {}
         self.release_lookup = {}
+        self._req_cache = {}
         self.advisories = {}
+        self.advisory_revisions = {}
+        self.withdrawals = {}
+        self.exploit_events = {}
         self.ranges_parsed = {}
         self.advisories_by_pkg = {}
         self.scans = []
+        self.scans_by_dep = {}
         self.changes = []
         self.rotations = []
         self.yanks = []
         self.freezes = []
-        self.exposures_all = []
-        self.exposures_open = {}
-        self.open_by_dep = {}
+        self.acceptances = []
         self.plans = {}
         self.plans_list = []
         self.idempotency = {}
-        self._sorted_cache = None
         self._order_cache = {}
-        self._req_cache = {}
+        self._rows_cache = {}
         self.as_of_min = 0
         self.as_of_base = {}
         self.as_of_history = []
+        self.known_min = 0
+        self.scan_floor = 0
+        self.seq_counter = 0
+        self.accepted_requests = []
 
     def _order(self, ecosystem, text):
         key = (ecosystem, text)
@@ -1324,7 +1655,6 @@ class Service:
         return result
 
     def _release_requires(self, ecosystem, package, version_text):
-        """List of (required_package_name, (introduced_order|None, fixed_order|None))."""
         order_value = self._order(ecosystem, version_text)
         cache_key = (ecosystem, package, order_value)
         cached = self._req_cache.get(cache_key)
@@ -1424,9 +1754,27 @@ class Service:
                           (order_value, entry))
         self._req_cache = {}
         for row in sd["advisories"]:
-            record = {
-                "advisory_id": row["advisory_id"],
-                "ecosystem": row["ecosystem"],
+            aid = row["advisory_id"]
+            ecosystem = row["ecosystem"]
+            revisions = []
+            for revision in row["revisions"]:
+                ranges = [{"introduced": r["introduced"], "fixed": r["fixed"]}
+                          for r in revision["ranges"]]
+                revisions.append({
+                    "seq": revision["seq"], "day": revision["day"],
+                    "ranges": ranges, "severity": revision["severity"],
+                    "parsed": parse_ranges(ranges, ecosystem),
+                })
+            withdrawal = None
+            if row["withdrawal"] is not None:
+                withdrawal = {"seq": row["withdrawal"]["seq"],
+                              "day": row["withdrawal"]["day"]}
+            exploits = [{"seq": e["seq"], "day": e["day"],
+                         "exploited_day": e["exploited_day"]}
+                        for e in row["exploits"]]
+            meta = {
+                "advisory_id": aid,
+                "ecosystem": ecosystem,
                 "package": row["package"],
                 "ranges": [{"introduced": r["introduced"], "fixed": r["fixed"]}
                            for r in row["ranges"]],
@@ -1434,15 +1782,23 @@ class Service:
                 "likelihood": row["likelihood"],
                 "published_day": row["published_day"],
                 "exploited_day": row["exploited_day"],
+                "amended_day": row["amended_day"],
+                "withdrawn_day": row["withdrawn_day"],
             }
-            self.advisories[record["advisory_id"]] = record
-            self.ranges_parsed[record["advisory_id"]] = parse_ranges(
-                record["ranges"], record["ecosystem"])
-            key = (record["ecosystem"], record["package"])
-            self.advisories_by_pkg.setdefault(key, []).append(record["advisory_id"])
-        self.scans = [{"deployment_id": row["deployment_id"], "day": row["day"],
-                       "packages": [dict(p) for p in row["packages"]]}
-                      for row in sd["scans"]]
+            self.advisories[aid] = meta
+            self.advisory_revisions[aid] = revisions
+            self.withdrawals[aid] = withdrawal
+            self.exploit_events[aid] = exploits
+            self.ranges_parsed[aid] = parse_ranges(meta["ranges"], ecosystem)
+            key = (ecosystem, meta["package"])
+            self.advisories_by_pkg.setdefault(key, []).append(aid)
+        self.scans = []
+        for row in sd["scans"]:
+            record = {"deployment_id": row["deployment_id"], "day": row["day"],
+                      "seq": row["seq"],
+                      "packages": [dict(p) for p in row["packages"]]}
+            self.scans.append(record)
+            self.scans_by_dep.setdefault(record["deployment_id"], []).append(record)
         self.changes = []
         for row in sd["changes"]:
             item = {"deployment_id": row["deployment_id"], "day": row["day"]}
@@ -1454,31 +1810,23 @@ class Service:
         self.rotations = [dict(row) for row in sd["token_rotations"]]
         self.yanks = [dict(row) for row in sd["yanks"]]
         self.freezes = [dict(row) for row in sd["freezes"]]
-        for row in sd["exposures"]:
-            record = dict(row)
-            record["via"] = list(row.get("via", []))
-            record["history"] = [{"day": event["day"],
-                                  "version": event["version"],
-                                  "via": list(event["via"])}
-                                 for event in row.get("history", [])]
-            self.exposures_all.append(record)
-            if record["closed_day"] is None:
-                key = (record["deployment_id"], record["advisory_id"])
-                self.exposures_open[key] = record
-                self.open_by_dep.setdefault(record["deployment_id"], set()).add(
-                    record["advisory_id"])
-        self.as_of_min = sd.get("as_of_min", 0)
+        self.acceptances = [dict(row) for row in sd["acceptances"]]
+        self.as_of_min = sd["as_of_min"]
         self.as_of_base = {dep_id: {"criticality": row["criticality"],
                                     "windows": list(row["windows"])}
-                           for dep_id, row in sd.get("as_of_base", {}).items()}
+                           for dep_id, row in sd["as_of_base"].items()}
         self.as_of_history = []
-        for row in sd.get("as_of_history", []):
+        for row in sd["as_of_history"]:
             item = {"deployment_id": row["deployment_id"], "day": row["day"]}
             if "criticality" in row:
                 item["criticality"] = row["criticality"]
             if "windows" in row:
                 item["windows"] = list(row["windows"])
             self.as_of_history.append(item)
+        self.known_min = sd["known_min"]
+        self.scan_floor = sd["scan_floor"]
+        self.seq_counter = sd["seq_counter"]
+        self.accepted_requests = [dict(row) for row in sd["accepted_requests"]]
         for row in sd["plans"]:
             record = {"day": row["day"], "slots": row["slots"],
                       "upgrades": [dict(u) for u in row["upgrades"]]}
@@ -1491,7 +1839,39 @@ class Service:
                 "status": row["status"],
                 "body": copy.deepcopy(row["body"]),
             }
-        self._sorted_cache = None
+        self._rows_cache = {}
+
+    def _replay_episodes_for_export(self):
+        as_of = self.accepted_day
+        context = self._build_replay_context(as_of, None)
+        rows = []
+        for dep_id in sorted(self.deployments):
+            for rec in self._replay_deployment(dep_id, as_of, None, context):
+                changes = rec["changes"]
+                if not changes:
+                    continue
+                last = changes[-1]
+                advisory = self.advisories[rec["advisory_id"]]
+                severity = context["severity"].get(rec["advisory_id"],
+                                                   advisory["severity"])
+                opened = rec["opened_day"]
+                rows.append({
+                    "deployment_id": rec["deployment_id"],
+                    "advisory_id": rec["advisory_id"],
+                    "ecosystem": rec["ecosystem"],
+                    "package": rec["package"],
+                    "version": last["version"],
+                    "via": list(last["via"]),
+                    "opened_day": opened,
+                    "fix_by": opened + self._delta(severity),
+                    "closed_day": rec["closed"],
+                    "history": [{"day": c["day"], "version": c["version"],
+                                 "via": list(c["via"])} for c in changes],
+                })
+        rows.sort(key=lambda e: (e["deployment_id"], e["advisory_id"],
+                                 e["opened_day"],
+                                 -1 if e["closed_day"] is None else e["closed_day"]))
+        return rows
 
     def export_state_dict(self):
         teams = [{"team_id": tid, "token": self.teams[tid]}
@@ -1521,27 +1901,30 @@ class Service:
                              "day": entry["day"],
                              "yanked_day": entry["yanked_day"],
                              "requires": _requires_copy(entry["requires"])})
-        advisories = [_advisory_view(self.advisories[aid])
-                      for aid in sorted(self.advisories)]
-        exposures = []
-        for row in sorted(self.exposures_all,
-                          key=lambda e: (e["deployment_id"], e["advisory_id"],
-                                         e["opened_day"],
-                                         -1 if e["closed_day"] is None
-                                         else e["closed_day"])):
-            exposures.append({
-                "deployment_id": row["deployment_id"],
-                "advisory_id": row["advisory_id"],
-                "ecosystem": row["ecosystem"],
-                "package": row["package"],
-                "version": row["version"],
-                "via": list(row.get("via", [])),
-                "opened_day": row["opened_day"],
-                "fix_by": row["fix_by"],
-                "closed_day": row["closed_day"],
-                "history": [{"day": event["day"], "version": event["version"],
-                             "via": list(event["via"])}
-                            for event in row.get("history", [])],
+        advisories = []
+        for aid in sorted(self.advisories):
+            meta = self.advisories[aid]
+            advisories.append({
+                "advisory_id": aid,
+                "ecosystem": meta["ecosystem"],
+                "package": meta["package"],
+                "ranges": [{"introduced": r["introduced"], "fixed": r["fixed"]}
+                           for r in meta["ranges"]],
+                "severity": meta["severity"],
+                "likelihood": meta["likelihood"],
+                "published_day": meta["published_day"],
+                "exploited_day": meta["exploited_day"],
+                "amended_day": meta["amended_day"],
+                "withdrawn_day": meta["withdrawn_day"],
+                "revisions": [{"seq": rev["seq"], "day": rev["day"],
+                               "ranges": [{"introduced": r["introduced"],
+                                           "fixed": r["fixed"]}
+                                          for r in rev["ranges"]],
+                               "severity": rev["severity"]}
+                              for rev in self.advisory_revisions[aid]],
+                "withdrawal": (None if self.withdrawals[aid] is None
+                               else dict(self.withdrawals[aid])),
+                "exploits": [dict(e) for e in self.exploit_events[aid]],
             })
         plans = [{"day": rec["day"], "slots": rec["slots"],
                   "upgrades": [dict(u) for u in rec["upgrades"]]}
@@ -1567,7 +1950,7 @@ class Service:
             "token_rotations": copy.deepcopy(self.rotations),
             "yanks": copy.deepcopy(self.yanks),
             "freezes": copy.deepcopy(self.freezes),
-            "exposures": exposures,
+            "exposures": self._replay_episodes_for_export(),
             "plans": plans,
             "idempotency": idem,
             "as_of_min": self.as_of_min,
@@ -1575,12 +1958,17 @@ class Service:
                                     "windows": list(row["windows"])}
                            for dep_id, row in sorted(self.as_of_base.items())},
             "as_of_history": copy.deepcopy(self.as_of_history),
+            "known_min": self.known_min,
+            "scan_floor": self.scan_floor,
+            "seq_counter": self.seq_counter,
+            "accepted_requests": copy.deepcopy(self.accepted_requests),
+            "acceptances": copy.deepcopy(self.acceptances),
         }
 
     def export_document(self):
         state = self.export_state_dict()
         checksum = hashlib.sha256(canonical_json(state).encode("utf-8")).hexdigest()
-        return {"format": "exposure.stage3.export", "version": 1,
+        return {"format": "exposure.stage4.export", "version": 1,
                 "state": state, "checksum": checksum}
 
     def _replace_state(self, state_dict):
@@ -1607,14 +1995,21 @@ class Service:
 
     def _apply_op(self, op):
         kind = op["kind"]
+        day = op["day"]
+        seq = op.get("seq")
         if kind == "release":
             self._add_release(op["release"])
         elif kind == "advisory":
-            self._add_advisory(copy.deepcopy(op["advisory"]))
+            self._add_advisory(copy.deepcopy(op["advisory"]), seq)
+        elif kind == "amend":
+            self._apply_amendment(op["advisory_id"], day,
+                                  copy.deepcopy(op["ranges"]), op["severity"], seq)
+        elif kind == "withdraw":
+            self._apply_withdrawal(op["advisory_id"], day, seq)
         elif kind == "exploited":
-            self.advisories[op["advisory_id"]]["exploited_day"] = op["day"]
+            self._apply_exploit(op["advisory_id"], day, op["exploited_day"], seq)
         elif kind == "scan":
-            self._do_scan(op["deployment_id"], op["day"], op["packages"])
+            self._do_scan(op["deployment_id"], day, op["packages"], seq)
         elif kind == "change":
             self._do_change(op["change"])
         elif kind == "token":
@@ -1625,8 +2020,15 @@ class Service:
             self._add_yank(copy.deepcopy(op["yank"]))
         elif kind == "freeze":
             self.freezes.append(copy.deepcopy(op["freeze"]))
-        if op["day"] > self.accepted_day:
-            self.accepted_day = op["day"]
+        elif kind == "acceptance":
+            self._add_acceptance(copy.deepcopy(op["acceptance"]))
+        if seq is not None:
+            if seq > self.seq_counter:
+                self.seq_counter = seq
+            self.accepted_requests.append({"seq": seq, "day": day})
+        if day > self.accepted_day:
+            self.accepted_day = day
+        self._rows_cache.clear()
 
     # -- low-level mutations --
 
@@ -1651,6 +2053,7 @@ class Service:
         self.release_lookup.setdefault(key, {})[order_value] = entry
         bisect.insort(self.releases_sorted.setdefault(key, []), (order_value, entry))
         self._req_cache = {}
+        self._rows_cache.clear()
 
     def _add_yank(self, yank):
         key = (yank["ecosystem"], yank["package"])
@@ -1659,96 +2062,80 @@ class Service:
         entry["yanked_day"] = yank["day"]
         self.yanks.append({"ecosystem": yank["ecosystem"], "package": yank["package"],
                            "version": entry["version"], "day": yank["day"]})
+        self._rows_cache.clear()
 
-    def _open_exposure(self, dep_id, adv_id, ecosystem, package, version, day,
-                       severity, via=None):
-        via_list = list(via) if via is not None else []
-        record = {
-            "deployment_id": dep_id,
-            "advisory_id": adv_id,
+    def _add_advisory(self, advisory, seq):
+        aid = advisory["advisory_id"]
+        ecosystem = advisory["ecosystem"]
+        ranges = [{"introduced": r["introduced"], "fixed": r["fixed"]}
+                  for r in advisory["ranges"]]
+        meta = {
+            "advisory_id": aid,
             "ecosystem": ecosystem,
-            "package": package,
-            "version": version,
-            "via": via_list,
-            "opened_day": day,
-            "fix_by": day + self._delta(severity),
-            "closed_day": None,
-            "history": [{"day": day, "version": version, "via": list(via_list)}],
+            "package": advisory["package"],
+            "ranges": ranges,
+            "severity": advisory["severity"],
+            "likelihood": advisory["likelihood"],
+            "published_day": advisory["published_day"],
+            "exploited_day": None,
+            "amended_day": None,
+            "withdrawn_day": None,
         }
-        self.exposures_all.append(record)
-        self.exposures_open[(dep_id, adv_id)] = record
-        self.open_by_dep.setdefault(dep_id, set()).add(adv_id)
-        self._sorted_cache = None
+        self.advisories[aid] = meta
+        self.advisory_revisions[aid] = [{
+            "seq": seq, "day": advisory["published_day"],
+            "ranges": [dict(r) for r in ranges],
+            "severity": advisory["severity"],
+            "parsed": parse_ranges(ranges, ecosystem),
+        }]
+        self.withdrawals[aid] = None
+        self.exploit_events[aid] = []
+        self.ranges_parsed[aid] = parse_ranges(ranges, ecosystem)
+        key = (ecosystem, meta["package"])
+        self.advisories_by_pkg.setdefault(key, []).append(aid)
+        self._rows_cache.clear()
 
-    def _add_advisory(self, advisory):
-        advisory_id = advisory["advisory_id"]
-        self.advisories[advisory_id] = advisory
-        self.ranges_parsed[advisory_id] = parse_ranges(advisory["ranges"],
-                                                       advisory["ecosystem"])
-        key = (advisory["ecosystem"], advisory["package"])
-        self.advisories_by_pkg.setdefault(key, []).append(advisory_id)
-        parsed_ranges = self.ranges_parsed[advisory_id]
-        for dep_id in sorted(self.deployments):
-            dep = self.deployments[dep_id]
-            version_text = dep["packages"].get(key)
-            if version_text is None:
-                continue
-            order_value = self._order(key[0], version_text)
-            if in_ranges(order_value, parsed_ranges):
-                via_map = self._compute_via(dep["packages"])
-                self._open_exposure(dep_id, advisory_id, key[0], key[1],
-                                    version_text, advisory["published_day"],
-                                    advisory["severity"],
-                                    via=via_map.get(key, []))
+    def _apply_amendment(self, aid, day, ranges, severity, seq):
+        meta = self.advisories[aid]
+        meta["ranges"] = [{"introduced": r["introduced"], "fixed": r["fixed"]}
+                          for r in ranges]
+        meta["severity"] = severity
+        meta["amended_day"] = day
+        parsed = parse_ranges(meta["ranges"], meta["ecosystem"])
+        self.ranges_parsed[aid] = parsed
+        self.advisory_revisions[aid].append({
+            "seq": seq, "day": day,
+            "ranges": [{"introduced": r["introduced"], "fixed": r["fixed"]}
+                       for r in ranges],
+            "severity": severity, "parsed": parsed,
+        })
+        self._rows_cache.clear()
 
-    def _do_scan(self, dep_id, day, packages):
+    def _apply_withdrawal(self, aid, day, seq):
+        self.advisories[aid]["withdrawn_day"] = day
+        self.withdrawals[aid] = {"seq": seq, "day": day}
+        self._rows_cache.clear()
+
+    def _apply_exploit(self, aid, day_request, exploited_day, seq):
+        self.advisories[aid]["exploited_day"] = exploited_day
+        self.exploit_events[aid].append({"seq": seq, "day": day_request,
+                                         "exploited_day": exploited_day})
+        self._rows_cache.clear()
+
+    def _do_scan(self, dep_id, day, packages, seq):
+        record = {"deployment_id": dep_id, "day": day, "seq": seq,
+                  "packages": [{"ecosystem": p["ecosystem"],
+                                "package": p["package"],
+                                "version": p["version"]} for p in packages]}
+        self.scans.append(record)
+        self.scans_by_dep.setdefault(dep_id, []).append(record)
+        scans = self.scans_by_dep[dep_id]
+        latest = max(scans, key=lambda s: (s["day"], s["seq"]))
         dep = self.deployments[dep_id]
-        new_packages = {}
-        history_packages = []
-        for item in packages:
-            key = (item["ecosystem"], item["package"])
-            new_packages[key] = item["version"]
-            history_packages.append({"ecosystem": item["ecosystem"],
-                                     "package": item["package"],
-                                     "version": item["version"]})
-        dep["packages"] = new_packages
-        dep["last_scan_day"] = day
-        self.scans.append({"deployment_id": dep_id, "day": day,
-                           "packages": history_packages})
-        via_map = self._compute_via(new_packages)
-        exposed = {}
-        for key, version_text in new_packages.items():
-            order_value = self._order(key[0], version_text)
-            for adv_id in self.advisories_by_pkg.get(key, ()):
-                if in_ranges(order_value, self.ranges_parsed[adv_id]):
-                    exposed[adv_id] = (key[0], key[1], version_text)
-        current = self.open_by_dep.get(dep_id)
-        if current:
-            for adv_id in list(current):
-                if adv_id not in exposed:
-                    record = self.exposures_open.pop((dep_id, adv_id))
-                    record["closed_day"] = day
-                    current.discard(adv_id)
-                    self._sorted_cache = None
-            if not current:
-                self.open_by_dep.pop(dep_id, None)
-        for adv_id, (ecosystem, package, version_text) in exposed.items():
-            key = (dep_id, adv_id)
-            key_pair = (ecosystem, package)
-            new_via = via_map.get(key_pair, [])
-            record = self.exposures_open.get(key)
-            if record is not None:
-                changed = record["version"] != version_text or record["via"] != new_via
-                record["version"] = version_text
-                record["via"] = list(new_via)
-                if changed:
-                    record["history"].append({"day": day, "version": version_text,
-                                              "via": list(new_via)})
-            else:
-                self._open_exposure(dep_id, adv_id, ecosystem, package,
-                                    version_text, day,
-                                    self.advisories[adv_id]["severity"],
-                                    via=new_via)
+        dep["packages"] = {(p["ecosystem"], p["package"]): p["version"]
+                           for p in latest["packages"]}
+        dep["last_scan_day"] = max(s["day"] for s in scans)
+        self._rows_cache.clear()
 
     def _do_change(self, change_record):
         dep_id = change_record["deployment_id"]
@@ -1764,6 +2151,7 @@ class Service:
             stored["windows"] = list(change_record["windows"])
         self.changes.append(stored)
         self.as_of_history.append(copy.deepcopy(stored))
+        self._rows_cache.clear()
 
     def _do_token(self, rotation):
         new_token = rotation["token"]
@@ -1795,12 +2183,235 @@ class Service:
         self.plans[record["day"]] = record
         self.plans_list.append(record)
 
+    def _add_acceptance(self, record):
+        self.acceptances.append({"deployment_id": record["deployment_id"],
+                                 "advisory_id": record["advisory_id"],
+                                 "from": record["from"], "until": record["until"],
+                                 "day": record["day"], "seq": record["seq"]})
+        self._rows_cache.clear()
+
     def frozen_set(self, day):
         frozen = set()
         for freeze in self.freezes:
             if freeze["from"] <= day <= freeze["until"]:
                 frozen.add(freeze["deployment_id"])
         return frozen
+
+    # -- exposure replay and history reads --
+
+    def _build_replay_context(self, as_of, cutoff):
+        context = {"adv_events": {}, "severity": {}, "exploited_day": {},
+                   "accepted_until": {}}
+        for aid, meta in self.advisories.items():
+            events = []
+            severity = None
+            for rev in self.advisory_revisions[aid]:
+                if cutoff is not None and rev["seq"] >= cutoff:
+                    continue
+                if rev["day"] <= as_of:
+                    events.append((rev["day"], rev["seq"], "set", rev["parsed"],
+                                   rev["severity"]))
+                    severity = rev["severity"]
+            withdrawal = self.withdrawals[aid]
+            if withdrawal is not None and (cutoff is None or withdrawal["seq"] < cutoff) \
+                    and withdrawal["day"] <= as_of:
+                events.append((withdrawal["day"], withdrawal["seq"], "withdraw",
+                               None, None))
+            if events:
+                events.sort(key=lambda e: (e[0], e[1]))
+                context["adv_events"][aid] = events
+            if severity is not None:
+                context["severity"][aid] = severity
+            exploited = None
+            for event in self.exploit_events[aid]:
+                if cutoff is None or event["seq"] < cutoff:
+                    exploited = event["exploited_day"]
+            if exploited is not None:
+                context["exploited_day"][aid] = exploited
+        for acc in self.acceptances:
+            if cutoff is not None and acc["seq"] >= cutoff:
+                continue
+            if acc["from"] <= as_of <= acc["until"]:
+                key = (acc["deployment_id"], acc["advisory_id"])
+                current = context["accepted_until"].get(key)
+                if current is None or acc["until"] > current:
+                    context["accepted_until"][key] = acc["until"]
+        return context
+
+    def _replay_deployment(self, dep_id, as_of, cutoff, context):
+        scans = [s for s in self.scans_by_dep.get(dep_id, ())
+                 if s["day"] <= as_of and (cutoff is None or s["seq"] < cutoff)]
+        if not scans:
+            return []
+        scans_sorted = sorted(scans, key=lambda s: (s["day"], s["seq"]))
+        moments = []
+        run_keys = set()
+        for scan in scans_sorted:
+            packages = {}
+            for item in scan["packages"]:
+                key = (item["ecosystem"], item["package"])
+                packages[key] = item["version"]
+                run_keys.add(key)
+            moments.append((scan["day"], scan["seq"], 0, packages, None))
+        for key in run_keys:
+            for aid in self.advisories_by_pkg.get(key, ()):
+                for event in context["adv_events"].get(aid, ()):
+                    moments.append((event[0], event[1], 1, aid, event))
+        moments.sort(key=lambda m: (m[0], m[1]))
+        running = None
+        via_map = {}
+        held = {}
+        made = []
+        adv_state = {}
+        for day, _seq, kind, payload_a, payload_b in moments:
+            if kind == 0:
+                running = payload_a
+                via_map = self._compute_via(running)
+                changed_ids = set()
+                for key in running:
+                    changed_ids.update(self.advisories_by_pkg.get(key, ()))
+                changed_ids.update(held.keys())
+                changed_ids = sorted(changed_ids)
+            else:
+                aid = payload_a
+                event = payload_b
+                if event[2] == "withdraw":
+                    adv_state[aid] = None
+                else:
+                    adv_state[aid] = (event[3], event[4])
+                if running is None:
+                    continue
+                changed_ids = [aid]
+            for aid in changed_ids:
+                advisory = self.advisories[aid]
+                key = (advisory["ecosystem"], advisory["package"])
+                version_text = running.get(key) if running is not None else None
+                state = adv_state.get(aid)
+                ok = (version_text is not None and state is not None
+                      and in_ranges(self._order(key[0], version_text), state[0]))
+                if not ok:
+                    if aid in held:
+                        held.pop(aid)["closed"] = day
+                    continue
+                record = held.get(aid)
+                if record is None:
+                    record = {"advisory_id": aid, "ecosystem": key[0],
+                              "package": key[1], "deployment_id": dep_id,
+                              "opened_day": day, "closed": None, "changes": []}
+                    held[aid] = record
+                    made.append(record)
+                change = {"day": day, "version": version_text,
+                          "via": list(via_map.get(key, []))}
+                changes = record["changes"]
+                if changes and changes[-1]["day"] == day:
+                    changes.pop()
+                if not changes or changes[-1]["version"] != change["version"] \
+                        or changes[-1]["via"] != change["via"]:
+                    changes.append(change)
+        return made
+
+    def rows_at(self, as_of, cutoff=None):
+        cache_key = (cutoff, as_of)
+        cached = self._rows_cache.get(cache_key)
+        if cached is not None:
+            return cached
+        if len(self._rows_cache) >= 4:
+            self._rows_cache.clear()
+        context = self._build_replay_context(as_of, cutoff)
+        rows = []
+        for dep_id in sorted(self.deployments):
+            for record in self._replay_deployment(dep_id, as_of, cutoff, context):
+                if record["opened_day"] > as_of:
+                    continue
+                if record["closed"] is not None and record["closed"] <= as_of:
+                    continue
+                changes = [c for c in record["changes"] if c["day"] <= as_of]
+                if not changes:
+                    continue
+                last = changes[-1]
+                aid = record["advisory_id"]
+                advisory = self.advisories[aid]
+                severity = context["severity"].get(aid, advisory["severity"])
+                fix_by = record["opened_day"] + self._delta(severity)
+                exploited_day = context["exploited_day"].get(aid)
+                exploited = exploited_day is not None and exploited_day <= as_of
+                accepted_until = context["accepted_until"].get((dep_id, aid))
+                overdue = as_of > fix_by and accepted_until is None
+                rows.append({
+                    "deployment_id": dep_id,
+                    "advisory_id": aid,
+                    "ecosystem": record["ecosystem"],
+                    "package": record["package"],
+                    "version": last["version"],
+                    "via": list(last["via"]),
+                    "opened_day": record["opened_day"],
+                    "fix_by": fix_by,
+                    "exploited": exploited,
+                    "overdue": overdue,
+                    "accepted_until": accepted_until,
+                    "severity": severity,
+                })
+        rows.sort(key=lambda r: (r["deployment_id"], r["advisory_id"]))
+        self._rows_cache[cache_key] = rows
+        return rows
+
+    def _plan_exposures(self, day):
+        return self.rows_at(day, None)
+
+    def _open_exposure_exists(self, dep_id, adv_id):
+        advisory = self.advisories.get(adv_id)
+        if advisory is None:
+            return False
+        as_of = self.accepted_day
+        scans = [s for s in self.scans_by_dep.get(dep_id, ()) if s["day"] <= as_of]
+        if not scans:
+            return False
+        key = (advisory["ecosystem"], advisory["package"])
+        moments = []
+        for scan in scans:
+            packages = {(p["ecosystem"], p["package"]): p["version"]
+                        for p in scan["packages"]}
+            moments.append((scan["day"], scan["seq"], 0, packages, None))
+        for rev in self.advisory_revisions[adv_id]:
+            if rev["day"] <= as_of:
+                moments.append((rev["day"], rev["seq"], 1,
+                                (rev["parsed"], rev["severity"]), None))
+        withdrawal = self.withdrawals[adv_id]
+        if withdrawal is not None and withdrawal["day"] <= as_of:
+            moments.append((withdrawal["day"], withdrawal["seq"], 1, None, None))
+        moments.sort(key=lambda m: (m[0], m[1]))
+        running = None
+        adv_state = None
+        held = False
+        for day, _seq, kind, payload, _other in moments:
+            if kind == 0:
+                running = payload
+                version_text = running.get(key)
+                ok = (running is not None and version_text is not None
+                      and adv_state is not None
+                      and in_ranges(self._order(key[0], version_text), adv_state[0]))
+                if not ok:
+                    held = False
+                else:
+                    held = True
+            else:
+                adv_state = payload
+                if running is None:
+                    continue
+                version_text = running.get(key)
+                ok = (version_text is not None and adv_state is not None
+                      and in_ranges(self._order(key[0], version_text), adv_state[0]))
+                if not ok:
+                    held = False
+                else:
+                    held = True
+        return held
+
+    def _cutoff_for_known(self, known):
+        for request in self.accepted_requests:
+            if request["day"] > known:
+                return request["seq"]
+        return None
 
     # -- views --
 
@@ -1818,10 +2429,43 @@ class Service:
             "last_scan_day": dep["last_scan_day"],
         }
 
-    def _sorted_open_keys(self):
-        if self._sorted_cache is None:
-            self._sorted_cache = sorted(self.exposures_open.keys())
-        return self._sorted_cache
+    def _deployment_view_as_of(self, dep_id, as_of):
+        dep = self.deployments[dep_id]
+        criticality, windows = self._deployment_state_at(dep_id, as_of)
+        scans = [s for s in self.scans_by_dep.get(dep_id, ()) if s["day"] <= as_of]
+        packages = []
+        last_scan_day = None
+        if scans:
+            latest = max(scans, key=lambda s: (s["day"], s["seq"]))
+            last_scan_day = latest["day"]
+            packages = sorted(
+                [{"ecosystem": item["ecosystem"], "package": item["package"],
+                  "version": item["version"]} for item in latest["packages"]],
+                key=lambda item: (item["ecosystem"], item["package"]))
+        return {
+            "deployment_id": dep["deployment_id"],
+            "team_id": dep["team_id"],
+            "criticality": criticality,
+            "windows": list(windows),
+            "packages": packages,
+            "last_scan_day": last_scan_day,
+        }
+
+    @staticmethod
+    def _public_row(row):
+        return {
+            "deployment_id": row["deployment_id"],
+            "advisory_id": row["advisory_id"],
+            "ecosystem": row["ecosystem"],
+            "package": row["package"],
+            "version": row["version"],
+            "via": list(row["via"]),
+            "opened_day": row["opened_day"],
+            "fix_by": row["fix_by"],
+            "exploited": row["exploited"],
+            "overdue": row["overdue"],
+            "accepted_until": row["accepted_until"],
+        }
 
     # -- operations --
 
@@ -1850,7 +2494,7 @@ class Service:
                         "package": item["package"], "version": item["version"]})
         return out
 
-    def _op(self, route, params, body, query, caller):
+    def _op(self, route, params, body, query, caller, seq):
         if route == "releases":
             ecosystem = body.get("ecosystem", "plain")
             package = body["package"]
@@ -1885,21 +2529,54 @@ class Service:
                 "severity": body["severity"],
                 "likelihood": body["likelihood"],
                 "published_day": day,
-                "exploited_day": None,
             }
-            self._add_advisory(advisory)
-            return 201, {"advisory": _advisory_view(advisory)}, \
-                {"kind": "advisory", "day": day, "advisory": copy.deepcopy(advisory)}
+            self._add_advisory(advisory, seq)
+            return 201, {"advisory": _advisory_view(self.advisories[adv_id])}, \
+                {"kind": "advisory", "day": day,
+                 "advisory": copy.deepcopy(advisory)}
+
+        if route == "amendments":
+            adv_id = params["advisory_id"]
+            advisory = self.advisories[adv_id]
+            day = body["day"]
+            if advisory["withdrawn_day"] is not None:
+                raise ApiError(409, "withdrawn", "advisory is withdrawn")
+            new_ranges = ([{"introduced": r["introduced"], "fixed": r["fixed"]}
+                           for r in body["ranges"]] if "ranges" in body
+                          else [{"introduced": r["introduced"], "fixed": r["fixed"]}
+                                for r in advisory["ranges"]])
+            new_severity = body["severity"] if "severity" in body else advisory["severity"]
+            self._apply_amendment(adv_id, day, new_ranges, new_severity, seq)
+            return 200, {"advisory": _advisory_view(advisory)}, \
+                {"kind": "amend", "day": day, "advisory_id": adv_id,
+                 "ranges": copy.deepcopy(new_ranges), "severity": new_severity}
+
+        if route == "withdrawal":
+            adv_id = params["advisory_id"]
+            advisory = self.advisories[adv_id]
+            day = body["day"]
+            if advisory["withdrawn_day"] is not None:
+                raise ApiError(409, "withdrawn", "advisory is withdrawn")
+            self._apply_withdrawal(adv_id, day, seq)
+            return 200, {"advisory": _advisory_view(advisory)}, \
+                {"kind": "withdraw", "day": day, "advisory_id": adv_id}
 
         if route == "exploited":
             adv_id = params["advisory_id"]
             advisory = self.advisories[adv_id]
             day = body["day"]
+            if advisory["withdrawn_day"] is not None:
+                raise ApiError(409, "withdrawn", "advisory is withdrawn")
             if advisory["exploited_day"] is not None:
                 raise ApiError(409, "already_exploited", "advisory already exploited")
-            advisory["exploited_day"] = day
+            value = body["since"] if "since" in body else day
+            if "since" in body and value < advisory["published_day"]:
+                raise ApiError(409, "before_publication",
+                               "since is before publication")
+            self._apply_exploit(adv_id, day, value, seq)
             return 200, {"advisory": _advisory_view(advisory)}, \
-                {"kind": "exploited", "day": day, "advisory_id": adv_id}
+                {"kind": "exploited", "day": day, "advisory_id": adv_id,
+                 "exploited_day": value}
 
         if route == "scans":
             dep_id = params["deployment_id"]
@@ -1910,7 +2587,7 @@ class Service:
                 order_value = self._order(item["ecosystem"], item["version"])
                 if order_value not in self.release_lookup.get(key, {}):
                     raise ApiError(409, "unknown_release", "package version not released")
-            self._do_scan(dep_id, day, packages)
+            self._do_scan(dep_id, day, packages, seq)
             return 200, {"deployment": self._deployment_view(dep_id)}, \
                 {"kind": "scan", "day": day, "deployment_id": dep_id,
                  "packages": copy.deepcopy(packages)}
@@ -1988,8 +2665,29 @@ class Service:
             freeze_record = {"deployment_id": dep_id, "from": body["from"],
                              "until": body["until"], "day": day}
             self.freezes.append(copy.deepcopy(freeze_record))
+            self._rows_cache.clear()
             return 201, {"freeze": dict(freeze_record)}, \
                 {"kind": "freeze", "day": day, "freeze": copy.deepcopy(freeze_record)}
+
+        if route == "acceptances":
+            dep_id = body["deployment_id"]
+            adv_id = body["advisory_id"]
+            day = body["day"]
+            dep = self.deployments.get(dep_id)
+            if dep is None:
+                raise ApiError(404, "not_found", "unknown deployment")
+            if caller[0] == "team" and dep["team_id"] != caller[1]:
+                raise ApiError(404, "not_found", "unknown deployment")
+            if not self._open_exposure_exists(dep_id, adv_id):
+                raise ApiError(409, "not_exposed", "deployment has no open exposure")
+            record = {"deployment_id": dep_id, "advisory_id": adv_id,
+                      "from": day, "until": body["until"], "day": day, "seq": seq}
+            self._add_acceptance(record)
+            return 201, {"acceptance": {"deployment_id": dep_id,
+                                        "advisory_id": adv_id,
+                                        "from": day, "until": body["until"]}}, \
+                {"kind": "acceptance", "day": day,
+                 "acceptance": copy.deepcopy(record)}
 
         if route == "get_deployment":
             as_of = query.get("as_of") if query else None
@@ -2009,78 +2707,6 @@ class Service:
 
         raise ApiError(404, "not_found", "unknown endpoint")
 
-    def _exposure_view(self, exp, day):
-        advisory = self.advisories[exp["advisory_id"]]
-        exploited_day = advisory["exploited_day"]
-        return {
-            "deployment_id": exp["deployment_id"],
-            "advisory_id": exp["advisory_id"],
-            "ecosystem": exp["ecosystem"],
-            "package": exp["package"],
-            "version": exp["version"],
-            "via": list(exp.get("via", [])),
-            "opened_day": exp["opened_day"],
-            "fix_by": exp["fix_by"],
-            "exploited": exploited_day is not None and exploited_day <= day,
-            "overdue": day > exp["fix_by"],
-        }
-
-    def _exposure_view_as_of(self, exp, as_of):
-        event = None
-        for item in exp.get("history", []):
-            if item["day"] <= as_of:
-                event = item
-            else:
-                break
-        version_text = event["version"] if event is not None else exp["version"]
-        via = list(event["via"]) if event is not None else list(exp.get("via", []))
-        advisory = self.advisories[exp["advisory_id"]]
-        exploited_day = advisory["exploited_day"]
-        return {
-            "deployment_id": exp["deployment_id"],
-            "advisory_id": exp["advisory_id"],
-            "ecosystem": exp["ecosystem"],
-            "package": exp["package"],
-            "version": version_text,
-            "via": via,
-            "opened_day": exp["opened_day"],
-            "fix_by": exp["fix_by"],
-            "exploited": exploited_day is not None and exploited_day <= as_of,
-            "overdue": as_of > exp["fix_by"],
-        }
-
-    def _open_records_at(self, as_of):
-        rows = []
-        for exp in self.exposures_all:
-            if exp["opened_day"] <= as_of and (exp["closed_day"] is None
-                                               or exp["closed_day"] > as_of):
-                rows.append(exp)
-        return rows
-
-    def _deployment_view_as_of(self, dep_id, as_of):
-        dep = self.deployments[dep_id]
-        criticality, windows = self._deployment_state_at(dep_id, as_of)
-        last_scan = None
-        for scan in self.scans:
-            if scan["deployment_id"] == dep_id and scan["day"] <= as_of:
-                last_scan = scan
-        packages = []
-        last_scan_day = None
-        if last_scan is not None:
-            last_scan_day = last_scan["day"]
-            packages = sorted(
-                [{"ecosystem": item["ecosystem"], "package": item["package"],
-                  "version": item["version"]} for item in last_scan["packages"]],
-                key=lambda item: (item["ecosystem"], item["package"]))
-        return {
-            "deployment_id": dep["deployment_id"],
-            "team_id": dep["team_id"],
-            "criticality": criticality,
-            "windows": list(windows),
-            "packages": packages,
-            "last_scan_day": last_scan_day,
-        }
-
     def _op_exposures(self, query, caller):
         dep_filter = query.get("deployment_id")
         if dep_filter is not None:
@@ -2093,74 +2719,58 @@ class Service:
         limit = query.get("limit", 100)
         after = query.get("after")
         as_of = query.get("as_of")
+        known = query.get("known")
         if as_of is None:
-            effective_day = self.accepted_day
-            records = {}
-            for key in self._sorted_open_keys():
-                exp = self.exposures_open[key]
-                if dep_filter is not None and exp["deployment_id"] != dep_filter:
-                    continue
-                if caller[0] == "team" and \
-                        self.deployments[exp["deployment_id"]]["team_id"] != caller[1]:
-                    continue
-                if eco_filter is not None and exp["ecosystem"] != eco_filter:
-                    continue
-                records[key] = exp
-            keys = sorted(records)
-            if after is not None:
-                index = bisect.bisect_right(keys, after)
-                keys = keys[index:]
-            page = keys[:limit]
-            has_more = len(keys) > limit
-            rows = [self._exposure_view(records[key], effective_day) for key in page]
-            return 200, {"exposures": rows, "has_more": has_more}, None
-        records = {}
-        for exp in self._open_records_at(as_of):
-            if dep_filter is not None and exp["deployment_id"] != dep_filter:
+            read_day = self.accepted_day
+            cutoff = None
+        else:
+            read_day = as_of
+            cutoff = None if known is None else self._cutoff_for_known(known)
+        rows = self.rows_at(read_day, cutoff)
+        filtered = []
+        for row in rows:
+            if dep_filter is not None and row["deployment_id"] != dep_filter:
                 continue
-            if caller[0] == "team" and \
-                    self.deployments[exp["deployment_id"]]["team_id"] != caller[1]:
+            if caller[0] == "team":
+                if self.deployments[row["deployment_id"]]["team_id"] != caller[1]:
+                    continue
+            if eco_filter is not None and row["ecosystem"] != eco_filter:
                 continue
-            if eco_filter is not None and exp["ecosystem"] != eco_filter:
-                continue
-            records[(exp["deployment_id"], exp["advisory_id"])] = exp
-        keys = sorted(records)
+            filtered.append(row)
         if after is not None:
+            keys = [(r["deployment_id"], r["advisory_id"]) for r in filtered]
             index = bisect.bisect_right(keys, after)
-            keys = keys[index:]
-        page = keys[:limit]
-        has_more = len(keys) > limit
-        rows = [self._exposure_view_as_of(records[key], as_of) for key in page]
-        return 200, {"exposures": rows, "has_more": has_more}, None
+            filtered = filtered[index:]
+        page = filtered[:limit]
+        has_more = len(filtered) > limit
+        return 200, {"exposures": [self._public_row(r) for r in page],
+                     "has_more": has_more}, None
 
     def _op_summary(self, query):
         as_of = query.get("as_of") if query else None
+        known = query.get("known") if query else None
         if as_of is None:
             day = self.accepted_day
-            exposures = list(self.exposures_open.values())
+            cutoff = None
         else:
             day = as_of
-            exposures = self._open_records_at(as_of)
-        open_count = len(exposures)
+            cutoff = None if known is None else self._cutoff_for_known(known)
+        rows = self.rows_at(day, cutoff)
         overdue = 0
         exploited_open = 0
         risk = 0
-        for exp in exposures:
-            advisory = self.advisories[exp["advisory_id"]]
-            exploited_day = advisory["exploited_day"]
-            exploited = exploited_day is not None and exploited_day <= day
-            is_overdue = day > exp["fix_by"]
+        for row in rows:
+            exploited = row["exploited"]
             if exploited:
                 exploited_open += 1
-            if is_overdue:
+            if row["overdue"]:
                 overdue += 1
-            if as_of is None:
-                criticality = self.deployments[exp["deployment_id"]]["criticality"]
-            else:
-                criticality = self._deployment_state_at(exp["deployment_id"], day)[0]
-            risk += (criticality * advisory["severity"]
-                     * (10 if exploited else 1) * (5 if is_overdue else 1))
-        return 200, {"day": day, "open_exposures": open_count, "overdue": overdue,
+            if row["accepted_until"] is None:
+                criticality = self._deployment_state_at(row["deployment_id"], day)[0]
+                risk += (criticality * row["severity"]
+                         * (10 if exploited else 1)
+                         * (5 if day > row["fix_by"] else 1))
+        return 200, {"day": day, "open_exposures": len(rows), "overdue": overdue,
                      "exploited_open": exploited_open, "risk": risk}, None
 
     # -- request entry point --
@@ -2205,8 +2815,10 @@ class Service:
                     raise ApiError(404, "not_found", "unknown deployment")
                 if kind == "team" and dep["team_id"] != caller[1]:
                     raise ApiError(404, "not_found", "unknown deployment")
+            advisory_for_body = None
             if "advisory_id" in params:
-                if params["advisory_id"] not in self.advisories:
+                advisory_for_body = self.advisories.get(params["advisory_id"])
+                if advisory_for_body is None:
                     raise ApiError(404, "not_found", "unknown advisory")
             body = None
             key = None
@@ -2214,7 +2826,7 @@ class Service:
             query_data = None
             if method == "POST":
                 body = _parse_json(raw_body)
-                validate_body(route, body)
+                validate_body(route, body, advisory_for_body)
                 if route in IDEMPOTENT_ROUTES:
                     raw_key = headers.get("Idempotency-Key")
                     if type(raw_key) is not str or not (1 <= len(raw_key) <= 200):
@@ -2223,11 +2835,14 @@ class Service:
                     canon = canonical_json(body)
             else:
                 if route == "exposures":
-                    query_data = _parse_exposures_query(query, self.accepted_day,
-                                                        self.as_of_min)
-                elif route in ("summary", "get_deployment"):
-                    query_data = _parse_as_of_only_query(query, self.accepted_day,
-                                                         self.as_of_min)
+                    query_data = _parse_exposures_query(
+                        query, self.accepted_day, self.as_of_min, self.known_min)
+                elif route == "summary":
+                    query_data = _parse_summary_query(
+                        query, self.accepted_day, self.as_of_min, self.known_min)
+                elif route == "get_deployment":
+                    query_data = _parse_as_of_only_query(
+                        query, self.accepted_day, self.as_of_min)
             caller_id = _caller_str(caller)
             if route in IDEMPOTENT_ROUTES:
                 existing = self.idempotency.get((caller_id, key))
@@ -2236,10 +2851,19 @@ class Service:
                         raise ApiError(409, "idempotency_key_reuse",
                                        "idempotency key reused with another request")
                     return existing["status"], copy.deepcopy(existing["body"])
+            next_seq = self.seq_counter + 1
             try:
-                if route in IDEMPOTENT_ROUTES and body["day"] < self.accepted_day:
-                    raise ApiError(409, "stale_time", "day is lower than accepted day")
-                status, response, op = self._op(route, params, body, query_data, caller)
+                if route in IDEMPOTENT_ROUTES:
+                    day = body["day"]
+                    if route == "scans":
+                        if day < self.accepted_day - 14 or day < self.scan_floor:
+                            raise ApiError(409, "stale_time",
+                                           "day is lower than accepted day")
+                    elif day < self.accepted_day:
+                        raise ApiError(409, "stale_time",
+                                       "day is lower than accepted day")
+                status, response, op = self._op(
+                    route, params, body, query_data, caller, next_seq)
             except ApiError as exc:
                 if route in IDEMPOTENT_ROUTES:
                     idem = {"caller": caller_id, "key": key, "path": path,
@@ -2248,6 +2872,12 @@ class Service:
                     self._apply_idem(idem)
                     self.store.append({"op": None, "idem": idem})
                 return exc.status, exc.body()
+            if op is not None:
+                op["seq"] = next_seq
+                self.seq_counter = next_seq
+                self.accepted_requests.append({"seq": next_seq,
+                                               "day": body["day"]})
+                self._rows_cache.clear()
             if op is not None and body is not None:
                 day = body.get("day")
                 if _is_int(day) and day > self.accepted_day:
