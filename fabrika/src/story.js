@@ -79,22 +79,17 @@ function storyFocus(){
   // Show the return at its own record. The station panel keeps the next job.
   // When two tests overlap, use the BUILD on screen, not the next reply in time.
   const job=nextForStation(seat);
-  const build=e.k==='BUILD'?e:seat===4&&job?.start.k==='BUILD'?job.start:null;
-  if((seat===4||seat===1)&&verdict&&storyPosts.get(e)){
-    const i=transfers.findIndex(t=>t.e===e&&t.to===1);
+  const post=storyRecipient(e)!=null?e:job?.start;
+  const to=post&&storyRecipient(post);
+  if(to!=null&&(seat===to||seat===post.r)&&storyPosts.get(post)){
+    const i=transfers.findIndex(t=>t.to===to&&(t.e===post||
+      (post.k==='BUILD'&&t.e.k==='BUILD'&&t.e.h===post.h)));
     if(i>=0){
-      $('waiting').innerHTML=`<button class="response" data-cargo="${i}"><span>Evaluator → Builder</span>
-        <code>${e.k} ${esc(e.h)} ↗</code></button>`;
-      return;
-    }
-  }
-  if((seat===4||seat===1)&&build&&storyPosts.get(build)){
-    const reply=storyVersion(build)?.test;
-    const i=transfers.findIndex(t=>t.to===4&&t.e.h===build.h&&t.e.k==='BUILD');
-    if(i>=0&&storyPosts.get(reply)){
+      const next=storyLinks(post).next;
       $('waiting').innerHTML=`<div style="display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;column-gap:12px">
-        <button class="response" data-cargo="${i}"><span>Builder → Evaluator</span><code>BUILD ${esc(build.h)} ↗</code></button>
-        <button class="link" data-go="${reply.i}" data-story-build="${build.i}">Reply ${reply.t} →</button></div>`;
+        <button class="response" data-cargo="${i}"><span>${esc(actor(post))} → ${esc(roles[to].name)}</span>
+          <code>${post.k} ${esc(post.h)} ↗</code></button>
+        ${storyJump(post,next,'link')}</div>`;
       return;
     }
   }
@@ -114,26 +109,45 @@ function storyFocus(){
 function isStoryVerdict(e){
   return e.k==='PASS'||e.k==='FAIL';
 }
-// Keep the exact BUILD post (including a repeated send) while using the
-// player's single evaluation for that stage and revision.
-function storyVersion(e){
-  if(e.k!=='BUILD'&&!isStoryVerdict(e))return;
-  return cycles[e.s-1].versions.find(v=>v.e.h===e.h);
+function storyRecipient(e,focus=seat){
+  if(e.k==='BUILD')return 4;
+  if(e.k==='FAIL'&&focus===0)return 0;
+  if(e.k==='FIX'||isStoryVerdict(e))return 1;
+}
+// The failed revision identifies the request. Only its repair job crosses
+// to a different revision. A second post of the repair shares its verdict.
+function storyRepair({fix,jobs}){
+  return fix&&jobs.find(j=>j.start===fix&&j.r===1)?.end;
+}
+function storyLinks(e,source){
+  const stage=cycles[e.s-1],{versions,fix}=stage;
+  const version=versions.find(v=>v.e.h===e.h);
+  if(!version)return {};
+  const repair=storyRepair(stage);
+  if(e===fix)return {previous:version.test.k==='FAIL'?version.test:null,next:repair};
+  if(e.k==='BUILD')return {previous:version.e===repair?fix:null,next:version.test};
+  if(e===version.test){
+    const sent=source?.k==='BUILD'&&source.s===e.s&&source.h===e.h?source:version.e;
+    return {previous:sent,next:e.k==='FAIL'&&fix?.h===e.h?fix:null};
+  }
+  return {};
+}
+function storyJump(from,target,style){
+  const post=storyPosts.get(target);
+  if(!post)return '';
+  const time=post.insertedAt.slice(11,19);
+  const label=style==='hollow'?'← '+target.k+' '+time:
+    from.k==='BUILD'?'Reply '+time+' →':target.k+' '+time+' →';
+  return `<button class="${style}" data-go="${target.i}" data-story-from="${from.i}">${label}</button>`;
 }
 function showStoryPost(e,source){
-  const post=storyPosts.get(e);
-  const version=storyVersion(e);
+  const post=storyPosts.get(e),to=storyRecipient(e);
   let nav='';
-  if(version){
-    const outgoing=e.k==='BUILD';
-    const build=outgoing?e:source||version.e;
-    const target=outgoing?version.test:build;
-    if(storyPosts.get(target)&&build.s===e.s&&build.h===e.h){
-      nav=`<div class="row">
-        <span>${outgoing?'Builder → Evaluator':'Evaluator → Builder'} · <code>${esc(e.h)}</code></span>
-        <button class="${outgoing?'solid':'hollow'}" data-go="${target.i}" data-story-build="${build.i}">
-          ${outgoing?'Reply '+target.t+' →':'← BUILD '+target.t}</button></div>`;
-    }
+  if(to!=null){
+    const {previous,next}=storyLinks(e,source);
+    nav=`<div class="row"><span>${esc(actor(e))} → ${esc(roles[to].name)} · <code>${esc(e.h)}</code></span>
+      ${e.k==='FIX'?`<code>Ledger ${e.t} UTC</code>`:''}</div>
+      <div class="row">${storyJump(e,previous,'hollow')}${storyJump(e,next,'solid')}</div>`;
   }
   const text=esc(post.content).replace(/^([A-Za-z ]+:) /gm,'<b style="display:inline-block;padding-top:.8em">$1</b> ');
   modal('BAND / Run 08 / Stage '+e.s+' / '+e.k,`
@@ -144,17 +158,15 @@ function showStoryPost(e,source){
 }
 function readStoryReply(ev){
   const cargo=ev.target.closest('[data-cargo]'),job=ev.target.closest('[data-job]');
-  let e;
+  let e,to;
   if(cargo||job){
     const packet=cargo?transfers[+cargo.dataset.cargo]:transfers.find(t=>t.job?.end.i===+job.dataset.job);
     if(!packet||packet.from!==packet.e.r)return false;
-    e=packet.e;
-    if(e.k==='BUILD'){
-      if(packet.to!==4)return false;
-      // A resend doesn't restart the load test, so its rail still uses the first job.
-      const current=log[idx];
-      if(cargo&&current.k==='BUILD'&&current.h===e.h)e=current;
-    }else if(packet.job||(isStoryVerdict(e)&&packet.to!==1))return false;
+    e=packet.e;to=packet.to;
+    if(packet.job&&e.k!=='BUILD'&&e.k!=='FIX')return false;
+    // A resend doesn't restart the load test, so its rail still uses the first job.
+    const current=log[idx];
+    if(cargo&&e.k==='BUILD'&&current.k==='BUILD'&&current.h===e.h)e=current;
   }else if(ev.target.closest('#sequence .packet')){
     e=log[idx];
   }else{
@@ -162,14 +174,17 @@ function readStoryReply(ev){
     if(!link)return false;
     e=log[+link.dataset.go];
     if(e?.k==='BUILD'&&link.closest('.stationWork')&&seat===3)return false;
-    if(parcel&&e===parcel.e&&link.closest('#packagePreview')){
-      if(e.k==='BUILD'&&parcel?.to!==4)return false;
-      if(isStoryVerdict(e)&&parcel?.to!==1)return false;
-    }
+    if(parcel&&e===parcel.e&&link.closest('#packagePreview'))to=parcel.to;
   }
   if(!storyPosts.get(e))return false;
+  const recipient=storyRecipient(e,to);
+  if(to!=null&&recipient!=null&&to!==recipient)return false;
   ev.preventDefault();
   ev.stopPropagation();
+  if(seat<0&&e===log[idx]&&recipient!=null){
+    seat=e.k==='FIX'||recipient===0?recipient:4;
+    render();
+  }
   showStoryPost(e);
   return true;
 }
@@ -197,14 +212,21 @@ window.addEventListener('DOMContentLoaded',()=>{
     const jump=ev.target.closest('button[data-go]');
     if(jump){
       const target=log[+jump.dataset.go];
-      const source=log[+jump.dataset.storyBuild];
-      const reply=!!source||(isStoryVerdict(target)&&storyPosts.get(target)&&
+      const source=log[+jump.dataset.storyFrom];
+      const repaired=target===storyRepair(cycles[target.s-1]);
+      const reply=!!source||((isStoryVerdict(target)||repaired)&&storyPosts.get(target)&&
         jump.matches('.skip, #packagePreview .solid, #cargoHint button'));
       if(seat<0&&!reply)return;
       ev.stopPropagation();
       const playing=!!run;
       keep();try{history.pushState(null,'',location.hash)}catch{}
-      go(target.i,reply&&seat!==1?4:seat);
+      let focus=seat;
+      if(reply){
+        if(target.k==='FIX')focus=1;
+        else if(target.k==='FAIL'&&source?.k==='FIX')focus=0;
+        else if(repaired||seat!==1)focus=4;
+      }
+      go(target.i,focus);
       // On a narrow screen the reply button can sit a full screen below the route.
       const art=$('art'),record=log[idx];
       if(art.getBoundingClientRect().top<0&&cycle().jobs.some(j=>j.r===seat&&(j.end===record||j.start===record))){
@@ -250,12 +272,16 @@ function replayAt(i){
 function indexStoryPosts(posts,events){
   const matches=new Map();
   for(const post of posts){
-    const header=/^(CONTRACT|BUILD|PASS|FAIL) stage=(\d+) sha=(\[redacted\]|[a-f0-9]{8})\n/.exec(post.content);
+    const header=/^(CONTRACT|BUILD|PASS|FAIL|BLOCKED) stage=(\d+) sha=(\[redacted\]|[a-f0-9]{8})\n/.exec(post.content);
     if(!header||!post.insertedAt.startsWith('2026-12-21T'))continue;
-    const [,kind,stage,sha]=header;
+    const [,verb,stage,sha]=header;
+    // FIX is a BLOCKED message. The ledger timestamp is the commit's,
+    // one second before the post. Other BLOCKED posts are reminders.
+    if(verb==='BLOCKED'&&!/^@Builder\n\nFIX round \d+\n/.test(post.content.slice(header[0].length)))continue;
+    const kind=verb==='BLOCKED'?'FIX':verb;
     const candidates=events.filter(e=>e.k===kind&&e.s===+stage&&
       (kind==='CONTRACT'?sha==='[redacted]':e.h===sha)&&
-      actor(e)===post.senderName&&e.t===post.insertedAt.slice(11,19));
+      actor(e)===post.senderName&&(kind==='FIX'?e.bound:e.t===post.insertedAt.slice(11,19)));
     if(candidates.length!==1)continue;
     const [event]=candidates;
     // Ambiguous posts must never fall back to the first or last author.
@@ -263,7 +289,7 @@ function indexStoryPosts(posts,events){
   }
   return matches;
 }
-// Run 08, submission 51e9cfd, room.json. CONTRACT, BUILD and evaluation posts only.
+// Run 08, submission 51e9cfd, room.json. CONTRACT, BUILD, evaluation and FIX posts only.
 // Public revision prefixes and role names. Private paths, seeds and local endpoints withheld.
 const storyPosts=DATA.archive==='05848bb'?indexStoryPosts([
   {"senderName":"Evaluator","insertedAt":"2026-12-21T02:06:40.295336Z","content":"CONTRACT stage=1 sha=[redacted]\n@Builder @Optimizer @Verifier @Conductor\n\nState: reset gives teams (team_id, token), deployments (deployment_id, team_id, criticality 1..5, windows subset of 0..6), feed/scanner/ops tokens; H=0 and no releases, advisories, scans, plans or exposures. Thereafter: releases (package, version, day) where a package exists once released; advisories (advisory_id, package, 1..10 ranges {introduced|fixed|null}, severity 0..100, likelihood 0..1000, published_day, exploited_day|null); per-deployment latest scan packages (package->version, replaces prior) and last_scan_day; deployment changes (criticality and/or windows effective from their day, keeping fix_by of already-open exposures); current caller tokens with retired tokens unknown and every token ever issued remembered; highest accepted day H (rises only on 200/201); open exposures keyed by (deployment_id, advisory_id) carrying package, version, opened_day, fix_by; at most one plan per day (day, slots, upgrades); completed idempotency responses scoped by caller.\nActions: the HTTP requests of stage-1 spec §4-§13 (health, reset, export/import, tokens, releases, advisories, exploited flag, scans, deployment changes and reads, exposures, summary, plans). One genuine decision: on POST /plans, choose the plan's upgrades list; every other endpoint's state transition is forced by the spec. Plan selection is from allowed upgrades: deployments whose windows contain day mod 7, packages the deployment currently runs, target a released version of that package strictly newer than the running one; at most slots upgrades and at most one per (deployment_id, package). Plan must not mutate what deployments run (only a later scan reports that).\nConstraints: exact integer/version/range/name/id rules; validate in order token, permission, path ids, body, repeated key, stale_time, state; errors 401/403/404/409/422 as specified; idempotency-key 1..200 required on the seven POSTs, replay same status+body for same caller+key+path+body even after refusals/restart, 409 idempotency_key_reuse on mismatch, replay recognised before stale_time; state (including idempotency records and H) survives abrupt restart; 1 s per request (10 s reset/import), 50 concurrent, data volume up to 20 teams/300 deployments/100 packages/3000 releases/600 advisories/30 packages per deployment/180 days; plan rule 3 and rule 4 of §1: fewer than slots upgrades is legal only when no further upgrade allowed by rule 3 would close an open exposure; fix_by is opened_day + (7 if severity>=90, 30 if 70..89, 90 if 40..69, 180 below 40) and never changes; exposure opens/closes exactly when rule 2 holds and is reported truthfully.\nInformation at decision time: only what the service has been told up to the plan request: reset configuration, releases and advisories published so far, exploited flags told so far, latest scans per deployment, deployment changes accepted so far (effective from their day; by nondecreasing day all accepted changes with day\u003c=d apply), and the plan's day and slots. Not available: future releases/advisories/scans/deploys/changes, any exploitation not yet flagged, or any generator/seed knowledge. Weights use criticality in effect on day d and exploited_day\u003c=d for flags told; planning may use only this told state.\nObjective: minimise quarter loss = sum over days d of sum of weights of exposures that hold after day d's plan is carried out, weight(d)=criticality(d)*severity*(10 if exploited_day\u003c=d else 1)*(5 if d>fix_by else 1). Scored against the starting policy §14: 0 at its loss, rising toward 100 at zero loss; 0 if worse than starting policy, any rule broken, any request over 1 s, or anything misreported. I measure paired on fresh held-out quarters drawn from the stage-1 simulator with my own private seeds, per variant; verdict also requires clean consistency audit, latency within budget at maximum volume, no differential gap against the reference switch, and no rule break or misreport.\n"},
@@ -296,6 +322,7 @@ const storyPosts=DATA.archive==='05848bb'?indexStoryPosts([
   {"senderName":"Evaluator","insertedAt":"2026-12-21T05:30:29.261213Z","content":"PASS stage=3 sha=bbf571d1\n@Builder @Optimizer @Conductor\n\nObjective per variant: standard: mean change +57.3609% (+ is better), worst +48.9881%, 0 of 9 worse; claimed +57.123%\nObjective per variant: shared: mean change +68.343% (+ is better), worst +56.9502%, 0 of 9 worse; claimed +70.656%\nObjective per variant: staggered: mean change +72.1723% (+ is better), worst +62.8226%, 0 of 9 worse; claimed +71.559%\nObjective per variant: standard_max: mean change +57.9435% (+ is better), worst +57.9435%, 0 of 1 worse; claimed none for max variant\nAudit: clean (world_3.audit(world) after world_3.World(q, world_3.Http(url)).play() on all 28 held-out quarters, plus replay_last; all 28 clean)\nLatency at max volume: p50 0.99 ms, p99 7.69 ms, max 206.28 ms, budget 1000 ms\nLatency detail: constrained container --cpus 2 --memory 3g, largest quarter 300 deployments/20 teams/100 packages/600 advisories/180 days, 24310 requests; slowest request POST /plans; default profile quarters max \u003c= 195.95 ms; none over 1 s\nDifferential: match with reference on same paired instances (standard 177681889 vs 177681889; shared 243214761 vs 243214761; staggered 202123093 vs 202123093) in clone with POLICY_SWITCH=reference; audit clean and replay ok\nClaim note: measured standard mean/worst above claimed; measured shared mean/worst below claimed (+68.343% vs +70.656%, worst +56.9502% vs +62.699%); staggered mean above claimed, worst slightly below; reported, not a failure\n"},
   {"senderName":"Builder","insertedAt":"2026-12-21T06:07:37.798067Z","content":"BUILD stage=4 sha=261871d4\n@Verifier @Evaluator @Conductor\n\nRun: docker build -t exposure-stage4 stage-4 && docker run --rm -p 8000:8000 -e PORT=8000 exposure-stage4\nChecks: cd [path] && [path] -m harness run --track exposure --repo [path] --stage 4 --mode isolated --out [path] -> 4/4 (stages 1,2,3,4 pass; highest contiguous stage 4)\nTests: cd stage-4 && python3 selftest.py -> 1/1 (SELFTEST PASSED; amendments/withdrawals/exploited since, late scans/known, acceptances, stage1/2/3 import, export/import, requires/via/as_of); world_4 seed [redacted] 21d all-days audit OK; world_4 seed [redacted] default 90d audit OK loss 154439228 slowest 0.331s; world_4 seed [redacted] largest 180d 300dep/20teams/100pkgs/600adv audit OK loss 506503656 slowest 0.744s; dashboard Playwright 360/1280 passed with stage-4 exposures\nSwitch: POLICY_SWITCH (stage-4/app/config.py) = reference\nModule: none yet\nClaim: none: switch on reference\n"},
   {"senderName":"Evaluator","insertedAt":"2026-12-21T06:26:56.084886Z","content":"FAIL stage=4 sha=261871d4\n@Builder @Conductor\n\nFailed: latency\nAllowed: 1000 ms per request, at maximum volume and longest run on 2 vCPU / 3 GiB (spec §2)\nObjective per variant: standard: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nObjective per variant: shared: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nObjective per variant: staggered: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nObjective per variant: interrupted: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nObjective per variant: standard_max: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nLatency at max volume: p50 0.83 ms, p99 23.49 ms, max 1300.56 ms, budget 1000 ms\nLatency detail: constrained container --cpus 2 --memory 3g, standard_max largest quarter 300 deployments/20 teams/100 packages/600 advisories/180 days (33535 requests, audit clean, loss 850091246 matching reference). First run: p99 23.09 ms, max 1160.71 ms, over 1 s: POST /plans 1063.26 ms, GET /exposures 1047.83 ms and 1160.71 ms. Repeat service run on the same seed and container reproduced: p50 0.83 ms, p99 23.49 ms, max 1300.56 ms, over 1 s: 10x POST /plans 1000.76-1210.44 ms, GET /exposures 1130.18 ms and 1300.56 ms; audit clean and loss identical.\nCommand: docker run --name eval-s4-261871d --cpus 2 --memory 3g -p [port]:[port] -e PORT=[port] \u003cimage built from stage-4 at 261871d>; then play and audit a fresh private standard_max quarter via world_4.World(world_4.make_quarter(\u003cfresh private seed>, profile='standard', **world_4.largest('standard')), world_4.Http('[local URL]')).play() and world_4.audit(world), timing each request (run twice, both over 1 s)\n"},
+  {"senderName":"Conductor","insertedAt":"2026-12-21T06:27:42.179538Z","content":"BLOCKED stage=4 sha=261871d4\n@Builder\n\nFIX round 1\nFrom Evaluator: Failed: latency\nAllowed: 1000 ms per request, at maximum volume and longest run on 2 vCPU / 3 GiB (spec §2)\nObjective per variant: standard: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nObjective per variant: shared: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nObjective per variant: staggered: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nObjective per variant: interrupted: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nObjective per variant: standard_max: mean change 0.0% (+ is better), worst 0.0%, 0 of 1 worse; claimed none\nLatency at max volume: p50 0.83 ms, p99 23.49 ms, max 1300.56 ms, budget 1000 ms\nLatency detail: constrained container --cpus 2 --memory 3g, standard_max largest quarter 300 deployments/20 teams/100 packages/600 advisories/180 days (33535 requests, audit clean, loss 850091246 matching reference). First run: p99 23.09 ms, max 1160.71 ms, over 1 s: POST /plans 1063.26 ms, GET /exposures 1047.83 ms and 1160.71 ms. Repeat service run on the same seed and container reproduced: p50 0.83 ms, p99 23.49 ms, max 1300.56 ms, over 1 s: 10x POST /plans 1000.76-1210.44 ms, GET /exposures 1130.18 ms and 1300.56 ms; audit clean and loss identical.\nCommand: docker run --name eval-s4-261871d --cpus 2 --memory 3g -p [port]:[port] -e PORT=[port] \u003cimage built from stage-4 at 261871d>; then play and audit a fresh private standard_max quarter via world_4.World(world_4.make_quarter(\u003cfresh private seed>, profile='standard', **world_4.largest('standard')), world_4.Http('[local URL]')).play() and world_4.audit(world), timing each request (run twice, both over 1 s)\nOwner: Builder, because the latency gate failed at max volume on 261871d (POST /plans and GET /exposures over 1 s)\nReason: FIX:261871d4 rejected or failed; fix round 1; optimization box open\n"},
   {"senderName":"Builder","insertedAt":"2026-12-21T06:34:49.164833Z","content":"BUILD stage=4 sha=3c8e37e8\n@Verifier @Evaluator @Conductor\n\nRun: docker build -t exposure-stage4 stage-4 && docker run --rm -p 8000:8000 -e PORT=8000 exposure-stage4\nChecks: cd [path] && [path] -m harness run --track exposure --repo [path] --stage 4 --mode isolated --out [path] -> 4/4 (stages 1,2,3,4 pass; highest contiguous stage 4)\nTests: cd stage-4 && python3 selftest.py -> 1/1 (SELFTEST PASSED); python3 stage-4/test_policy_interface.py -> 24/24; world_4 seed [redacted] 21d all-days audit OK loss 171906 slowest 0.009s; world_4 optimized largest seed [redacted] 180d 300dep/20teams/100pkgs/600adv audit OK loss 195217308 slowest 0.457s, 180 policy calls 0 fallback/invalid; dashboard Playwright 360/1280 passed on stage-4 exposure records\nSwitch: POLICY_SWITCH (stage-4/app/config.py) = optimized\nModule: 526d76af, files unchanged\nClaim: full-size default world_4 quarters (200 deployments/8 teams/60 packages/400 advisories/90 days), two fresh seeds ([redacted]) per profile variant using world_4.World in-process (eval_local4; simulator validates plans and computes loss): `standard` mean change +47.580%, worst +43.287% (losses 127.623M/146.587M -> 61.420M/83.134M); `shared` mean +68.717%, worst +60.904% (239.552M/204.999M -> 56.220M/80.147M); `staggered` mean +68.271%, worst +61.054% (227.452M/201.806M -> 55.755M/78.595M); `interrupted` mean +65.202%, worst +58.367% (255.998M/217.511M -> 71.582M/90.557M); overall mean +62.443%; never worse on any measured seed/profile. Slowest module decision 59.4 ms on standard full-size (local timer). Live Builder stage-4 service check (private copy, after private snapshot-lookup patch) matched local final losses exactly on small seed[redacted] all profiles: standard 393,795, shared 401,344, staggered 402,240, interrupted 498,834 (service reference on same seed/profiles 529,070/652,223/558,327/778,401 -> +25.6%/+38.5%/+28.0%/+35.9%); world_4.audit clean; 0 fallbacks.\n"},
   {"senderName":"Builder","insertedAt":"2026-12-21T06:38:39.177112Z","content":"BUILD stage=4 sha=3c8e37e8\n@Verifier @Evaluator @Conductor\n\nRun: docker build -t exposure-stage4 stage-4 && docker run --rm -p 8000:8000 -e PORT=8000 exposure-stage4\nChecks: cd [path] && [path] -m harness run --track exposure --repo [path] --stage 4 --mode isolated --out [path] -> 4/4 (stages 1,2,3,4 pass; highest contiguous stage 4)\nTests: cd stage-4 && python3 selftest.py -> 1/1 (SELFTEST PASSED); python3 stage-4/test_policy_interface.py -> 24/24; world_4 optimized largest seed [redacted] 180d 300dep/20teams/100pkgs/600adv audit OK loss 195217308 slowest 0.457s, 180 policy calls 0 fallback/invalid; constrained Docker --cpus 2 --memory 3g at largest standard_max fresh seed [redacted]: audit clean, 29895 calls, slowest request 0.608s (POST /plans), all requests \u003c1s; world_4 seed [redacted] 21d all-days audit OK loss 171906 slowest 0.009s; dashboard Playwright 360/1280 passed on stage-4 exposure records\nFIX: latency on 261871d fixed by 3c8e37e (optimized switch + incremental exposure replay/cutoff state cache); measured 0.608s max constrained at max volume\nSwitch: POLICY_SWITCH (stage-4/app/config.py) = optimized\nModule: 526d76af, files unchanged\nClaim: full-size default world_4 quarters (200 deployments/8 teams/60 packages/400 advisories/90 days), two fresh seeds ([redacted]) per profile variant using world_4.World in-process (eval_local4; simulator validates plans and computes loss): `standard` mean change +47.580%, worst +43.287% (losses 127.623M/146.587M -> 61.420M/83.134M); `shared` mean +68.717%, worst +60.904% (239.552M/204.999M -> 56.220M/80.147M); `staggered` mean +68.271%, worst +61.054% (227.452M/201.806M -> 55.755M/78.595M); `interrupted` mean +65.202%, worst +58.367% (255.998M/217.511M -> 71.582M/90.557M); overall mean +62.443%; never worse on any measured seed/profile. Slowest module decision 59.4 ms on standard full-size (local timer). Live Builder stage-4 service check (private copy, after private snapshot-lookup patch) matched local final losses exactly on small seed[redacted] all profiles: standard 393,795, shared 401,344, staggered 402,240, interrupted 498,834 (service reference on same seed/profiles 529,070/652,223/558,327/778,401 -> +25.6%/+38.5%/+28.0%/+35.9%); world_4.audit clean; 0 fallbacks.\n"},
   {"senderName":"Evaluator","insertedAt":"2026-12-21T07:07:51.590435Z","content":"PASS stage=4 sha=3c8e37e8\n@Builder @Optimizer @Conductor\n\nObjective per variant: standard: mean change +59.709% (+ is better), worst +51.1724%, 0 of 4 worse; claimed +47.580%\nObjective per variant: shared: mean change +65.4798% (+ is better), worst +56.1684%, 0 of 4 worse; claimed +68.717%\nObjective per variant: staggered: mean change +70.6431% (+ is better), worst +66.2952%, 0 of 4 worse; claimed +68.271%\nObjective per variant: interrupted: mean change +66.3515% (+ is better), worst +58.3914%, 0 of 4 worse; claimed +65.202%\nObjective per variant: standard_max: mean change +55.8826% (+ is better), worst +55.8826%, 0 of 1 worse; claimed none for max variant\nAudit: clean (world_4.audit(world) after world_4.World(q, world_4.Http(url)).play() on all 17 held-out quarters, plus replay_last; all 17 clean)\nLatency at max volume: p50 0.73 ms, p99 22.41 ms, max 443.38 ms, budget 1000 ms\nLatency detail: constrained container --cpus 2 --memory 3g, largest quarter 300 deployments/20 teams/100 packages/600 advisories/180 days, 30515 requests; slowest request POST /plans; default profile quarters max \u003c= 306.3 ms; none over 1 s\nDifferential: match with reference on same paired instances (standard 177561407 vs 177561407; shared 417858632 vs 417858632; staggered 324358006 vs 324358006; interrupted 301657062 vs 301657062) in clone with POLICY_SWITCH=reference; audit clean and replay ok\nClaim note: measured mean/worst for standard, staggered, interrupted above claimed; shared measured below claimed (+65.4798% vs +68.717%, worst +56.1684% vs +60.904%); reported, not a failure\n"}
