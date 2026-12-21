@@ -219,6 +219,87 @@ body.embedded #factory{max-height:100%}
  .pairGrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.pairGrid .row{margin:0;padding:0}.pairGrid section{padding:0 6px}
  #pair .cap{padding:6px;gap:4px}#pairStamp{font-size:11px}body.embedded #stageinfo{display:none}body.embedded .shipping{padding:1px}}
 @media(max-width:410px){header #brand{gap:4px}#brand b{font-size:23px}#brand svg{width:22px}header .tools{gap:2px}#progress,#versions{padding:5px 4px}#progress:before{display:none}#sources{font-size:11px}}
+/* The floor remains the only moving viewport. */
+#art .drawing{overflow:hidden;isolation:isolate;transform:none}
+#factory{overflow:hidden;touch-action:none;user-select:none;cursor:grab}
+#art .dragging :is(#factory,#factory *){cursor:grabbing}
+#goal{font:14px/1.32 Sans,sans-serif;color:var(--sub);margin-top:7px;max-width:64ch}
+#stageinfo{white-space:pre-wrap}
+#art .plate-top{min-height:81px;align-items:start}
+.floor-actions{padding-top:2px}
+.drawing .camera{display:flex;align-items:stretch;position:absolute;left:1px;bottom:8px;background:var(--paper);border:1px solid var(--rim)}
+.camera button{font:21px/1 Arial,sans-serif;min-width:31px;min-height:31px;padding:4px 5px}
+.camera button+button{border-left:1px solid var(--rim)}
+.camera button:hover,.camera button:focus-visible{background:var(--fog);color:var(--ink)}
+.camera #cameraHome{font:12px var(--mono);min-width:50px}
+body.embedded .camera{display:none}
+#controls #speed{padding:6px 4px;border:1px solid var(--rim);border-radius:0;color:var(--ink);background:var(--paper);font:12px var(--mono);cursor:pointer}
+.runningbelt{animation-duration:2.1s}.signal{animation-duration:3.5s;transform-origin:0 0}
+.press{animation-duration:2.2s}.scan{animation-duration:2.8s}
+#factory .machine{transition:color .24s ease}
+.machine .halo,.machine .wire,.machine .waitbase{transition:opacity .2s ease,stroke .2s ease}
+#factory .machine.selected .caption rect:first-child{stroke-width:1.6}
+#factory .cargo.tracked .parcel-label rect{fill:var(--ink);stroke:var(--paper)}
+#factory .cargo.tracked .parcel-label text{fill:var(--paper)}
+#factory .cargo.tracked circle{stroke:var(--accent);stroke-width:1.4;stroke-dasharray:4 3}
+#packagePreview{position:absolute;z-index:2;top:clamp(88px,12vh,128px);right:calc(1.65vw + 8px);width:clamp(278px,23vw,350px);padding:11px 16px 15px;background:var(--paper);border:1px solid var(--ink);border-top:3px solid var(--accent);box-shadow:0 6px 20px #1919191c;max-height:calc(100% - 110px);overflow:auto;font:14px/1.35 Sans,sans-serif}
+#packagePreview[data-side=left]{left:4px;right:auto}
+#packagePreview .row{margin:4px 0}
+#packagePreview .row:first-child{margin:0 0 7px}
+#packagePreview h3{font-size:25px}
+#packagePreview .outcome{border-top:1px solid var(--rim);padding-top:8px;margin:4px 0 0}
+#packagePreview .solid{margin-top:6px;padding:8px 12px;width:100%}
+#closeParcel{font:23px/.9 Sans;padding:1px 3px}
+.gate{padding:6px 14px 7px;margin:12px 0 18px;border-left:3px solid var(--accent);background:var(--fog);font-size:14px}
+.gate p{margin:5px 0}.gate .row{margin:4px 0}
+.gate .link{font-size:12px;padding:4px 0}
+#detail .gate small{color:var(--ink)}
+@media(max-width:1180px){
+ #goal{font-size:13px}
+ #art .floor-actions{display:grid;justify-items:end;gap:0}
+ #art .floor-actions button{border:0;padding:2px 3px}
+ .camera button{min-width:28px;min-height:28px}
+ .drawing .camera{bottom:2px}
+}
+@media(max-width:800px){
+ #goal{font-size:12px;margin-top:5px}
+ #art .plate-top{min-height:74px}
+ #art .drawing{width:100%;aspect-ratio:auto;height:calc(49vw + 44px);margin:3px 0}
+ #factory{height:calc(100% - 34px)}
+ .drawing .camera{bottom:1px}
+ #packagePreview,#packagePreview[data-side=left]{position:static;width:100%;max-height:none;padding:8px 13px;font-size:13px;margin:8px 0;box-shadow:none}
+ #art[data-mode=floor]:has(#packagePreview:not([hidden])){grid-template-rows:repeat(4,auto)}
+ #packagePreview h3{font-size:22px}
+ #packagePreview p{margin:5px 0}
+ #controls #speed{font-size:11px;padding:5px 0}
+}
+@media(max-width:410px){
+ #stamp{font-size:11px}#events{padding:6px 3px;font-size:11px}
+ #goal{font-size:11.5px}
+ #controls button{padding-inline:2px}
+ #controls #play{width:24px}
+ #stageinfo{font-size:8px}
+}
+@media(max-width:350px){#stamp{font-size:10px}.rail-head{gap:3px}}
+body.embedded #art .drawing,body.embedded #factory{height:100%;width:100%;margin:0}
+body.embedded #goal{font-size:12px}
+body.embedded #art .plate-top{min-height:0}
+@media(prefers-reduced-motion:reduce){.machine,.runningbelt,.press,.signal,.scan{animation:none;transition:none}}
+
+.output{margin:14px 0;padding:8px 0 10px;border-block:1px solid var(--ink);font-size:14px}
+.output p{margin:12px 0 8px;max-width:none}
+.output .row{margin:2px 0;gap:3px}
+.output .link{font-size:12px}
+.output code{font-size:11px;color:var(--sub)}
+.output .gain{display:grid;grid-template-columns:minmax(54px,auto) minmax(36px,1fr) 54px;gap:8px;align-items:center;margin:6px 0;font:12px var(--mono)}
+.output .gain b{text-align:right}
+.gain span:nth-child(2){background:var(--shade)}
+.gain i{display:block;height:5px;background:var(--accent)}
+.reply .jobLink{padding:3px 0;color:var(--sub);font:11px var(--mono);text-transform:uppercase}
+.reply .jobLink:hover,.output .link:hover{text-decoration:underline;color:var(--ink)}
+@media(max-width:580px){#art .drawing:has(+ #packagePreview:not([hidden])){margin-bottom:0}}
+
+@media(max-width:800px){#factory.near .parcel-label{display:block}#factory.near .machine .caption text:nth-child(5){font-size:15px}}
 
 /* Retro-futurism — one orange readout for the floor, transport and station. */
 :root {
