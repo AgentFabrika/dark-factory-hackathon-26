@@ -26,7 +26,7 @@ function visit(key,sha=''){
   if(hooks.save&&!hooks.save())return;
   const url=urlFor(key,sha);
   if(new URL(url).pathname===location.pathname&&new URL(url).search===location.search){
-    keep();location.reload();
+    history.replaceState(null,'',url);location.reload();
   }else location.assign(url);
 }
 function versionsLoaded(views){
@@ -34,8 +34,11 @@ function versionsLoaded(views){
   const changed=Object.keys(views).filter(k=>!firstFetch&&views[k][0].sha!==releases[k]?.[0].sha);
   releases=views;
   if(firstFetch&&views[viewKey]?.[0].build!==VER&&!options.has('rev')&&views[viewKey])changed.push(viewKey);
-  firstFetch=false;
-  if(!changed.length)return;
+  const loaded=firstFetch;firstFetch=false;
+  if(!changed.length){
+    if(loaded&&!$('releasePanel').hidden)showVersions(selectedView);
+    return;
+  }
   for(const k of changed)unread.add(k);
   $('versions').classList.add('news');
   const k=changed.at(-1),r=views[k][0];
@@ -44,7 +47,7 @@ function versionsLoaded(views){
     ${r.changes.map(s=>`<div class="bullet">· ${esc(s)}</div>`).join('')}
     <div class="row"><button class="link" data-list="${k}">See updates (${unread.size})</button>
     <button class="solid" data-visit="${k}">${k===viewKey?'Load update':'Open view'} ↗</button></div>`;
-  $('arrival').hidden=false;
+  $('arrival').hidden=false;settle($('arrival'));
   if(!$('releasePanel').hidden)showVersions(selectedView);
 }
 function showVersions(key=viewKey){
@@ -53,7 +56,8 @@ function showVersions(key=viewKey){
   selectedView=key;
   unread.delete(key);$('versions').classList.toggle('news',unread.size>0);
   const items=releases[key]||[],head=items[0],active=key===viewKey;
-  const chosen=options.get('rev')||releases[viewKey]?.find(r=>r.build===VER)?.sha;
+  const loadedVersion=releases[viewKey]?.find(r=>r.build===VER)?.sha;
+  const chosen=options.get('rev')||loadedVersion;
   el.innerHTML=`<div class="row"><small>Fabrika / Versions</small><button data-close-views aria-label="Close versions">×</button></div>
     <div class="viewgrid">${Object.keys(releases).map(k=>`<button data-list="${k}" aria-pressed="${key===k}">${esc(viewName(k))}${unread.has(k)?' ●':''}</button>`).join('')}</div>
     ${!head?'<p>Checking for builds…</p>':`<div class="row"><h3>${esc(viewName(key))}</h3>

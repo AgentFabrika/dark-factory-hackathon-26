@@ -52,7 +52,26 @@ function routes(e){
     default:return [];
   }
 }
+// A gate opens only after both verdicts on the same reference build.
+// Distinguish this interval from the full policy search or time spent computing.
+function policyGate(c=cycle()){
+  const v=c.versions[0];
+  const start=v.check.i>v.test.i?v.check:v.test;
+  return v.test.k==='PASS'&&known(start)&&start.i<c.handoff.i?{start,end:c.handoff,sha:v.e.h}:null;
+}
+function gateNote(){
+  const gate=policyGate();if(!gate)return '';
+  const {start,end,sha}=gate,waiting=!known(end);
+  return `<section class="gate" data-pin="gate-${start.i}">
+    <div class="row"><small>${waiting?'Waiting for policy':'Policy delivered'}</small><b>${duration(end.time-start.time)}</b></div>
+    <p>Both checks passed on <code>${sha}</code>. The Builder needed the Optimizer’s policy for the next build.</p>
+    <div class="row"><button class="link" data-go="${start.i}">${start.t} · Passed</button>
+      <button class="link" data-go="${end.i}">${waiting?'Jump to handoff':end.t+' · Handoff'} →</button></div>
+    ${waiting?`<div class="row"><code><span data-since="${start.i}"></span> elapsed</code><code><span data-remaining="${end.i}"></span> left</code></div>`:''}
+  </section>`;
+}
 function headline(e){
+  if(policyGate()&&!known(cycle().handoff))return 'Waiting for the optimized policy';
   const current=currentBuild();
   return {
     DISPATCH:'One request, five agents',OPEN:'Conductor assigns the work',
@@ -74,6 +93,7 @@ function roleState(r,c,jobs){
     const j=active[0];
     return [active.length>1?active.length+' replies due':j.name,j];
   }
+  if((r===0||r===1)&&policyGate(c)&&!known(c.handoff))return ['Awaiting policy',false];
   if(r===0){
     if(c.fix&&idx>=c.fix.i&&!known(c.versions[1].e))return ['Fix sent',false];
     if(v&&known(v.test)&&v.test.k==='FAIL')return ['Repair due',false];
@@ -92,7 +112,8 @@ function lit(e){
 }
 // Timed positions encode the interval between records. They do not claim
 // the station was computing, or the network was in use, for this duration.
-const centers=[[515,126],[515,281],[198,275],[832,275],[515,446]];
+let centers;
+const origins=[[515,126],[515,281],[198,275],[832,275],[515,446]];
 const bends={
  '01':[[351,204]],'02':[],'03':[],'04':[[665,199],[720,226],[720,347]],
  '12':[[350,350]],'13':[[680,350]],'14':[[345,364]],
@@ -100,13 +121,13 @@ const bends={
 };
 function trackPoints(from,to){
   const [a,b]=[from,to].sort((x,y)=>x-y);
-  const pts=[centers[a],...bends[''+a+b],centers[b]];
+  const pts=[origins[a],...bends[''+a+b],origins[b]];
   return from===a?pts:pts.reverse();
 }
 const chain=pts=>'M'+pts.map(p=>p.join(',')).join('L');
 function beltNetwork(){
   return Object.keys(bends).filter(k=>k!=='23').map(k=>{
-    const d=chain(trackPoints(+k[0],+k[1]));
+    const d=chain(trackPoints(+k[0],+k[1]).map(ground));
     return `<path d="${d}" stroke="var(--ink)" stroke-width="16"/><path d="${d}" stroke="var(--paper)" stroke-width="13"/><path d="${d}" stroke="var(--sub)" stroke-width="9" stroke-dasharray="1.6 4"/>`;
   }).join('');
 }
@@ -129,14 +150,20 @@ function cargo(route,i){
       ACCEPT:'ACCEPT',FAIL:'FAIL',FIX:'FIX',PASS:'PASS',BUILD:'BUILD '+(v+1),CLOSE:'CLOSE'}[e.k]||e.k);
   const width=payload.length*8.2+12;
   const color='var(--accent)';
+  const at=(x,y,z)=>plane(x-y,x+y,z);
+  const poly=(...p)=>chain(p.map(v=>at(...v)))+'Z';
+  const box=(z)=>[[-8,-8,z],[8,-8,z],[8,8,z],[-8,8,z]];
+  const [a,b,c,d]=box(16),[,f,g,h]=box(0);
   return `<g class="cargo" data-cargo="${i}" data-pin="cargo-${e.i}-${to}" role="button" tabindex="0" aria-label="${name} to ${roles[to].name}" style="color:${color}">
     <title>${roles[from].name} → ${roles[to].name} · ${name} ${e.h}</title>
     <ellipse cy="6" rx="20" ry="9" fill="var(--ink)" opacity=".16"/>
-    <path d="M-16 -16L0 -24L16 -16V0L0 8L-16 0Z" fill="currentColor" stroke="var(--ink)" stroke-width="1.5"/>
-    <path d="M-16 -16L0 -24L16 -16L0 -8Z" fill="var(--paper)" stroke="var(--ink)"/>
-    <path d="M0 -8L16 -16V0L0 8Z" fill="var(--ink)" opacity=".36"/>
-    <path d="M-8 -20L8 -12V-5" stroke="currentColor" stroke-width="5" fill="none"/>
-    <path d="M-11 -8L-4 -5M-11 -4L-6 -2" stroke="var(--paper)" stroke-width="2"/>
+    <g stroke="var(--ink)" stroke-width="1.3">
+      <path d="${poly(d,c,g,h)}" fill="currentColor"/>
+      <path d="${poly(b,c,g,f)}" fill="color-mix(in srgb,currentColor 68%,var(--ink))"/>
+      <path d="${poly(a,b,c,d)}" fill="var(--paper)"/>
+    </g>
+    <path d="${chain([at(-8,0,16),at(8,0,16),at(8,0,10)])}" stroke="currentColor" stroke-width="4.7" fill="none"/>
+    <path d="${chain([at(-5,8,10),at(2,8,10)])} ${chain([at(-5,8,6),at(0,8,6)])}" stroke="var(--paper)" stroke-width="1.8"/>
     <circle r="22" cy="-7" fill="transparent"/>
     <g class="parcel-label">
       <rect y="11" x="${-width/2}" width="${width}" height="19" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="1.25"/>
@@ -163,15 +190,24 @@ function activeTraffic(e){
     return {...p,points:trackPoints(p.from,p.to),offset:i===other?0:33};
   });
 }
-function showTraffic(e){
+function showTraffic(e,reproject=false){
   work=nowJobs();transfers=activeTraffic(e);
-  $('scene').textContent=headline(e);
-  $('stageinfo').textContent='Exposure · Patch planner  /  Run 08 replay  /  Stage '+e.s+' of 4';
-  $('sequence').innerHTML=`<button class="packet" data-action="trace"><span class="tag ${tone(e.k)}">${phaseLabel(e)}</span>
-    <span>${actor(e)}${routes(e).length?' → '+routes(e).map(r=>roles[r].name).join(' + '):e.k==='COMMIT'?' → Git':''}</span></button>`;
-  $('waiting').innerHTML=work.length?`<button class="response" data-seat="${work[0].r}"><span>Next reply · ${roles[work[0].r].name}</span>
-    <code data-remaining="${work[0].end.i}"></code></button>`:idx<log.length-1?`<button class="response" data-go="${idx+1}">Next record <code data-remaining="${idx+1}"></code></button>`:'<button class="link" data-go="0">Back to dispatch ↺</button>';
-  $('belts').innerHTML=transfers.map(p=>`<path d="${chain(p.points)}" stroke="var(--accent)" stroke-width="5" stroke-dasharray="10 10" class="runningbelt"/>`).join('');
+  if(!reproject){
+    setCopy($('scene'),headline(e));
+    setCopy($('stageinfo'),'Exposure   /   Run 08 replay   /   Stage '+e.s+' of 4');
+    setCopy($('goal'),['Pick the upgrades that reduce risk within today’s maintenance slots.',
+      'Group shared upgrades and show fleet status in a browser.',
+      'Resolve dependencies and reconstruct earlier exposure.',
+      'Reconcile late reports, corrections and missed upgrades.'][e.s-1]);
+    const lastRecord=$('sequence').dataset.event;
+    $('sequence').dataset.event=e.i;
+    $('sequence').innerHTML=`<button class="packet" data-action="trace"><span class="tag ${tone(e.k)}">${phaseLabel(e)}</span>
+      <span>${actor(e)}${routes(e).length?' → '+routes(e).map(r=>roles[r].name).join(' + '):e.k==='COMMIT'?' → Git':''}</span></button>`;
+    $('waiting').innerHTML=work.length?`<button class="response" data-seat="${work[0].r}"><span>Next reply · ${roles[work[0].r].name}</span>
+      <code data-remaining="${work[0].end.i}"></code></button>`:idx<log.length-1?`<button class="response" data-go="${idx+1}">Next record <code data-remaining="${idx+1}"></code></button>`:'<button class="link" data-go="0">Back to dispatch ↺</button>';
+    if(lastRecord!==String(e.i)){settle($('sequence'));settle($('waiting'))}
+  }
+  $('belts').innerHTML=transfers.map(p=>`<path d="${chain(p.points.map(ground))}" stroke="var(--accent)" stroke-width="5" stroke-dasharray="10 10" class="runningbelt"/>`).join('');
   $('packages').innerHTML=transfers.map(cargo).join('');
   labels=roles.map((r,i)=>roleState(i,cycle(),work));
   all('.machine').forEach((g,i)=>{
@@ -193,8 +229,12 @@ function moveTraffic(){
   if(mode!=='floor'||!$('factory'))return;
   const narrow=innerWidth<590;
   labels.forEach(([name,j],i)=>{
-    const label=name+(j&&!narrow?' '+elapsed(remaining(j)):'');
-    if($('state'+i).textContent!==label)$('state'+i).textContent=label;
+    const label=name+(j&&(!narrow||camera.zoom>=1.45)?' '+elapsed(remaining(j)):'');
+    const text=$('state'+i);
+    if(text.textContent!==label){
+      text.textContent=label;
+      if(text.dataset.status!==name){text.dataset.status=name;settle(text)}
+    }
     $('fill'+i).setAttribute('width',j?181*completed(j):0);
   });
   for(const p of transfers){
@@ -204,7 +244,7 @@ function moveTraffic(){
     // The four branches out of the tower share their first section.
     // Stagger the visible windows past the forks, so packages never teleport.
     const [start,end]=travel[''+p.from+p.to]||[.235,.765];
-    const [x,y]=segment(p.points,start+(end-start)*at);
+    const [x,y]=ground(segment(p.points,start+(end-start)*at));
     const top=y-p.offset;
     p.node.setAttribute('transform',`translate(${x.toFixed(2)},${top.toFixed(2)})`);
   }
@@ -225,7 +265,7 @@ function moveTraffic(){
 function waitLine(j){
   const incoming=j.start.k==='BUILD'?j.start.h:j.start.k==='CONTRACT'?'contract':outcome(j.start);
   return `<div class="reply" data-pin="reply-${j.end.i}">
-    <div class="row"><button class="agent" data-seat="${j.r}">${roles[j.r].name} ↗</button><small>${j.name}</small></div>
+    <div class="row"><button class="agent" data-seat="${j.r}">${roles[j.r].name} ↗</button><button class="jobLink" data-job="${j.end.i}" title="Preview packet">${j.name} ↗</button></div>
     <div class="workmeter"><i data-bar="${j.end.i}"></i></div>
     <div class="row"><code>${incoming} · <span data-since="${j.start.i}"></span> elapsed</code>
     <button class="skip" data-go="${j.end.i}" title="Jump to reply">in <span data-remaining="${j.end.i}"></span> →</button></div></div>`;
@@ -269,8 +309,10 @@ function stationTrace(r){
   return `<div class="row"><small>Station ${two(r+1)} · stage ${c.s}</small><button class="link" data-action="follow">← Follow flow</button></div>
     <h2>${roles[r].name}</h2><p>${roles[r].desc}</p>
     <div class="row"><button class="link" data-action="mandate">Read mandate ↗</button><button class="link" data-action="trace">Full stage trace ↗</button></div>
+    ${r<=2&&policyGate()&&!known(c.handoff)?gateNote():''}
     ${pending.map(waitLine).join('')}
     ${!pending.length?`<div class="row line"><small>At this point</small><b>${labels[r][0]}</b></div>`:''}
+    ${[0,1,2,4].includes(r)?stageOutput():''}
     ${last?`<p class="meta">Last output</p>${traceRow(last)}`:'<p>No output from this station yet.</p>'}
     ${r===0?bookBlock(ledgers().at(-1)):r===1||r===2?codeBlock(commit):last?`<p>${explanation(last)}</p>`:''}
     <p class="meta">Inbound and outbound · through this time</p>${items.reverse().map(traceRow).join('')}
@@ -289,6 +331,22 @@ function describe(e){
   if(e.k==='FIX')return 'The Conductor records a repair request for the Builder. The timestamp is the ledger commit, the latest possible time for this request.';
   return explanation(e);
 }
+function stageOutput(c=cycle()){
+  if(!known(c.handoff))return '';
+  const s=stages[c.s-1],v=c.versions[1],built=known(v.e),measured=known(v.test);
+  if(!built&&c.fix)return '';
+  const status=known(c.close)?'Stage closed':measured?'Both checks passed':built?'In review':'Handed off';
+  return `<section class="output" data-pin="policy-${c.s}">
+    <div class="row"><small>policy.py</small><strong>${status}</strong></div>
+    <div class="row"><button class="link" data-go="${c.handoff.i}">Optimizer · ${c.handoff.h}</button> →
+      ${built?`<button class="link" data-go="${v.e.i}">Builder · ${v.e.h}</button>`:`<button class="link" data-go="${v.e.i}">Jump to build</button>`}</div>
+    ${built?`<code>Identical file · Git blob ${s.blob}</code>`:''}
+    ${measured?`<p>Mean loss reduction against the starting policy</p>
+      ${s.gains.map(([label,n])=>`<div class="gain"><span>${esc(label.replaceAll('_',' '))}</span>
+        <span><i style="width:${clamp(+n,0,100)}%"></i></span><b>${Number(n).toFixed(2)}%</b></div>`).join('')}
+      <div class="row"><small>${s.checks} shipped checks passed</small><button class="link" data-go="${v.test.i}">Evaluator ↗</button></div>`:''}
+    </section>`;
+}
 function journal(e){
   const c=cycle(),v=currentBuild(c),b=ledgers().at(-1);
   const before=v&&c.versions.filter(x=>x.e.i<v.e.i&&x.test.i>=idx);
@@ -299,7 +357,9 @@ function journal(e){
   return `<div class="row dochead"><small>Stage ${c.s} &nbsp; / &nbsp; ${e.bound?'by ':''}${e.t} UTC</small><span class="verdict ${tone(e.k)}">${e.k}</span></div>
     <h2>${e.book?'Stage ledger':e.k==='END'?'Exposure delivered':e.k==='DISPATCH'?'The request':actor(e)}</h2>
     <p class="storycopy" data-pin="description">${describe(e)}</p>
-    ${e.book?bookBlock(e):''}
+    ${policyGate()&&idx<=c.handoff.i?gateNote():''}
+    ${e.book&&!final?bookBlock(e):''}
+    ${e.k==='HANDOFF'||e.k==='BUILD'||final?stageOutput(c):''}
     ${focus?codeBlock(e):''}
     ${pending.map(waitLine).join('')}
     ${v?versionBlock(v):''}
@@ -308,26 +368,12 @@ function journal(e){
     ${e.k==='HANDOFF'?codeBlock(previousCommit(e)):''}
     ${e.s===4&&known(failureEvent)?'<button class="link" data-action="diff">Compare builds ↗</button>':''}
     <button class="link" data-action="req">Stage requirements ↗</button>
-    ${final?`<p class="meta">Mean loss reduction vs. starting policy</p>${fields(s.gains.map(([k,a])=>[k.replace('_',' '),a+'%']))}<p>${s.checks} shipped checks passed.</p>`:''}
+    ${e.book&&final?bookBlock(e):''}
+    ${policyGate()&&idx>c.handoff.i?gateNote():''}
     ${!e.book?bookBlock(b):''}
     <div class="row"><small>Stage trace · newest first</small><button class="link" data-action="trace">Inspect all ↗</button></div>
     ${c.events.filter(known).reverse().slice(0,6).map(traceRow).join('')}
     <p class="meta source">${esc(e.src)} · Git + ledger replay</p>`;
-}
-function cargoPanel(i){
-  const p=transfers[i];if(!p)return;
-  const e=p.e,commit=previousCommit(e);
-  const response=p.job?.end;
-  modal('Follow the work / '+p.name,`<h2>${roles[p.from].name} → ${roles[p.to].name}</h2>
-    <p class="lead">${explanation(e)}</p>
-    ${fields([['Source record',e.k+' · '+e.t],['Revision',e.h||'Stage '+e.s],['Destination',roles[p.to].job]])}
-    <button class="link" data-focus-seat="${p.to}">Inspect ${roles[p.to].name} ↗</button>
-    ${response?`<div class="line"><small>Recorded response · ${duration(response.time-e.time)} after the input</small>
-      <p>${elapsed(remaining(p.job))} remaining at this point in the replay.</p>
-      <button class="solid" data-go="${response.i}">Jump to reply →</button></div>`:''}
-    <p class="meta">Origin</p>${traceRow(e)}
-    ${commit?.book?bookBlock(commit):codeBlock(commit)}
-    <small>Routing follows the role contracts. Travel is schematic.</small>`,'cargo'+i);
 }
 actions.trace=()=>{
   const c=cycle(),rows=c.events.filter(e=>seat<0||e.r===seat||routes(e).includes(seat));
@@ -351,8 +397,8 @@ function setPlaying(on){
 function storyTime(e){
   const next=log[e.i+1];if(!next)return 0;
   const dt=next.time-e.time;
-  if(!dt)return e.book?2.5:.8;
-  return clamp(dt/95,['ACCEPT','FAIL','PASS','FIX','BUILD'].includes(e.k)?5:e.k==='COMMIT'?3:3.5,9);
+  if(!dt)return e.book?3.8:2.4;
+  return clamp(dt/54,['ACCEPT','FAIL','PASS','FIX','BUILD','OPEN','HANDOFF'].includes(e.k)?8:5,22);
 }
 function storyStep(dt){
   const e=log[idx],next=log[idx+1];
@@ -363,35 +409,28 @@ function storyStep(dt){
   }else{clock=e.time+progress*(next.time-e.time);drawTime()}
 }
 function replayAt(i){
-  go(i);pace='story';$('speed').textContent='Story';togglePlay();
+  go(i);togglePlay();
 }
 function hooksForFloor(){
-  $('speed').textContent='Story';
-  $('speed').title='Story holds each record long enough to read. Click for a fixed speed.';
-  $('speed').onclick=()=>{
-    const options=['story',30,60,120,300,600];
-    pace=options[(options.indexOf(pace)+1)%options.length];
+  $('speed').onchange=()=>{
+    const value=$('speed').value;
+    pace=value==='story'?'story':Number(value);
     if(pace!=='story')speed=pace;
-    $('speed').textContent=pace==='story'?'Story':speed+'×';
+    previous=0;
   };
   document.addEventListener('click',ev=>{
-    const el=ev.target.closest('[data-cargo],[data-replay],[data-focus-seat]');
+    const el=ev.target.closest('[data-cargo],[data-replay],[data-job]');
+    if(!el&&ev.target.closest('#factory')&&!ev.target.closest('.machine'))dismissParcel();
     if(!el)return;
     if(el.dataset.replay)replayAt(+el.dataset.replay);
     if(el.dataset.cargo!=null)cargoPanel(+el.dataset.cargo);
-    if(el.dataset.focusSeat!=null){
-      $('modal').close();panel='';seat=+el.dataset.focusSeat;render();
-    }
+    if(el.dataset.job!=null)cargoPanel(transfers.findIndex(t=>t.job?.end.i===+el.dataset.job));
   });
   document.addEventListener('keydown',ev=>{
     if(ev.target.matches('.cargo')&&['Enter',' '].includes(ev.key)){
       ev.preventDefault();ev.stopImmediatePropagation();cargoPanel(+ev.target.dataset.cargo);
     }
   },true);
-  // A deliberate scroll in the work document pauses the clock before the next rewrite.
-  for(const name of ['wheel','touchmove']){
-    $('detail').addEventListener(name,()=>{if(run)pause()},{passive:true});
-  }
   $('time').addEventListener('pointermove',event=>{
     const b=$('time').getBoundingClientRect();
     const x=clamp(event.clientX-b.left,0,b.width);
