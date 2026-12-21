@@ -24,12 +24,13 @@
 ## Decisions
 - Opened stage 4 (last stage): copied `stage-3/` to `stage-4/` (commit b21acee) and posted ASSIGN parts 1/4..4/4 (rendered TASK.md + stage-4 spec) to Builder, Optimizer, Verifier, Evaluator with `Objective: yes`.
 - `fresh` failed for all four seats: `Builder: failed: band sessions: error: Band access on this computer does not allow this command. The agent's owner can change it on the agent's Permissions page.` (same for Optimizer, Verifier, Evaluator) — logged per mandate; not a blocker, seats keep their conversation and resume from ledger and notes.
+- Received CONTRACTs: Builder 05:32:13Z, Optimizer 05:33:02Z, Evaluator 05:34:46Z, Verifier 05:38:06Z (all UTC). Optimization box from Optimizer's CONTRACT: 75 min ends 06:48:02Z, +10 min handoff grace 06:58:02Z. — `next` = WAIT_BUILD waiting for the first BUILD.
 
 ## Current sha
 none
 
 ## Expected next record
-CONTRACT from all four
+BUILD from Builder
 
 ## Fix rounds used
 0
