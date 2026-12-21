@@ -36,5 +36,19 @@
 </dialog>
 <div id="pins"></div><div id="toast" role="status" hidden></div>
 <script>'use strict';const DATA=%DATA%,VER='%BUILD%';
-if(new URLSearchParams(location.search).get('gripper')==='play') document.getElementById('brand').classList.add('play-gripper');
+{
+  const brand = document.getElementById('brand');
+  const play = () => {
+    if (brand.offsetWidth && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      brand.classList.add('play-gripper');
+  };
+  const reset = event => {
+    if (event.animationName === 'gripper-transfer') brand.classList.remove('play-gripper');
+  };
+  brand.addEventListener('animationend', reset);
+  brand.addEventListener('animationcancel', reset);
+  brand.addEventListener('mouseenter', play);
+  // Start after the first rendered frame, outside initial layout and replay setup.
+  window.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => requestAnimationFrame(play)), {once:true});
+}
 %JS%</script></body></html>
