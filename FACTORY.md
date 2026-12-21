@@ -194,9 +194,9 @@ Records: 4 `ASSIGN`, 16 `CONTRACT`, 9 `BUILD` (8 distinct shas), 8 `ACCEPT`, 0 `
 
 **Found before any live run:** nothing woke an idle Conductor, so it holds a bounded `wait`; `band inbox --wait` returned at once with unread messages, so `wait` acknowledges what it read; the test suite once ran 0 tests while green.
 
-**What we cut:** a simplicity audit ([`docs/review/2026-12-17-simplicity-audit.md`](docs/review/2026-12-17-simplicity-audit.md)) removed a digest check, a resend procedure, two setup modes and seven tests that locked exact sentences. Since then a rule is added only when a room log shows the failure.
+**What we cut:** a simplicity audit on 17 December removed a digest check, a resend procedure, two setup modes and seven tests that locked exact sentences. Since then a rule is added only when a room log shows the failure.
 
-**Mandate format:** seven fixed sections, including 12 ground rules identical in all five and a table from incoming to outgoing record. It replaced a 700-word cap that had no source ([`mandate-format.md`](docs/superpowers/specs/2026-12-17-mandate-format.md)). Sizes 1,751–1,809 words, ceiling 1,810, checked by a test.
+**Mandate format:** seven fixed sections, including 12 ground rules identical in all five and a table from incoming to outgoing record. It replaced a 700-word cap that had no source. Sizes 1,751–1,809 words, ceiling 1,810, checked by a test.
 
 ## 8. Integrity and limits
 
@@ -273,4 +273,4 @@ What we took from it: its stage-4 planner's shape became Appendix B step 3 (#23)
 
 - Kit [`factory5/`](factory5/): [`handoff.py`](factory5/handoff.py), [`setup.sh`](factory5/setup.sh), [`RUNBOOK.md`](factory5/RUNBOOK.md), [`TASK.md`](factory5/TASK.md), [`seats.example.json`](factory5/seats.example.json), [`tests/`](factory5/tests/). Mandates: [`mandates/`](mandates/).
 - Run8: [`room.json`](room.json), [`usage.json`](usage.json), [`factory/`](factory/) ledgers, `stage-1/` to `stage-4/`.
-- Decisions: [ADRs](docs/adr/2026-12-17-five-seat-factory-adrs.md); issues #1–#24 in the development repository. Research, each citation marked verified first-hand, secondhand or from memory: [`docs/research/`](docs/research/). Reviews: [`docs/review/`](docs/review/). Bench: [`docs/bench/`](docs/bench/).
+- Decisions: [ADRs](docs/adr/2026-12-17-five-seat-factory-adrs.md); issues #1–#24 in the development repository. Run4 root cause: [`docs/review/`](docs/review/). Bench: [`docs/bench/`](docs/bench/).
