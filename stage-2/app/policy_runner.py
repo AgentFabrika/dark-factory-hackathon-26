@@ -1,18 +1,12 @@
-"""Policy snapshot, reference plan (spec §14), optimized-plan validation and invocation.
+"""Policy snapshot, stage-2 starting policy, optimized-plan validation and invocation."""
 
-The service talks to the Optimizer's module through `build_plan(snapshot) -> list[dict]`,
-runs it with a bounded wait, validates the returned plan against spec §1 rules 3 and 4, and
-falls back to the starting policy of §14 on any failure.
-"""
-
-import copy
 import importlib.util
 import os
 import sys
 import threading
 import time
 
-from .versions import in_ranges, parse_version
+from .versions import ECOSYSTEM_SET, in_ranges, version_order
 
 POLICY_WAIT_SECONDS = 0.5
 POLICY_BUDGET_MS = 400
@@ -20,43 +14,10 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POLICY_PATH = os.path.join(ROOT_DIR, "policy.py")
 
 
-class PlanContext:
-    """Per-request caches for finding the oldest closing release."""
-
-    def __init__(self, svc, day):
-        self.svc = svc
-        self.day = day
-        self.closer_cache = {}
-        self.parsed_cache = {}
-
-    def parsed(self, version_text):
-        result = self.parsed_cache.get(version_text)
-        if result is None:
-            result = parse_version(version_text)
-            self.parsed_cache[version_text] = result
-        return result
-
-    def oldest_closer(self, package, running_text, advisory_id):
-        key = (package, running_text, advisory_id)
-        if key in self.closer_cache:
-            return self.closer_cache[key]
-        running = self.parsed(running_text)
-        if running is None:
-            self.closer_cache[key] = None
-            return None
-        ranges = self.svc.ranges_parsed[advisory_id]
-        result = None
-        for version_tuple, version_text in self.svc.versions_sorted.get(package, ()):
-            if version_tuple > running and not in_ranges(version_tuple, ranges):
-                result = version_text
-                break
-        self.closer_cache[key] = result
-        return result
-
-
 def _advisory_view(advisory):
     return {
         "advisory_id": advisory["advisory_id"],
+        "ecosystem": advisory["ecosystem"],
         "package": advisory["package"],
         "ranges": [{"introduced": r["introduced"], "fixed": r["fixed"]}
                    for r in advisory["ranges"]],
@@ -65,6 +26,47 @@ def _advisory_view(advisory):
         "published_day": advisory["published_day"],
         "exploited_day": advisory["exploited_day"],
     }
+
+
+class PlanContext:
+    """Per-request caches for ecosystem orders and the oldest closing release."""
+
+    def __init__(self, svc, day):
+        self.svc = svc
+        self.day = day
+        self.closer_cache = {}
+        self.order_cache = {}
+
+    def order(self, ecosystem, text):
+        key = (ecosystem, text)
+        if key in self.order_cache:
+            return self.order_cache[key]
+        result = self.svc._order(ecosystem, text) if self.svc is not None \
+            else version_order(ecosystem, text)
+        self.order_cache[key] = result
+        return result
+
+    def oldest_closer(self, ecosystem, package, running_text, advisory_id):
+        key = (ecosystem, package, running_text, advisory_id)
+        if key in self.closer_cache:
+            return self.closer_cache[key]
+        svc = self.svc
+        running_order = self.order(ecosystem, running_text)
+        if running_order is None:
+            self.closer_cache[key] = None
+            return None
+        ranges = svc.ranges_parsed[advisory_id]
+        result = None
+        for order_value, entry in svc.releases_sorted.get((ecosystem, package), ()):
+            if order_value <= running_order:
+                continue
+            if entry["yanked_day"] is not None:
+                continue
+            if not in_ranges(order_value, ranges):
+                result = entry["version"]
+                break
+        self.closer_cache[key] = result
+        return result
 
 
 def _scan_summary(svc):
@@ -162,48 +164,67 @@ def _exposure_summary(svc, day):
 
 
 def build_snapshot(svc, day, slots):
-    """Deep-copied JSON-serialisable snapshot handed to the policy module.
-
-    Includes the full histories of releases, advisories, changes and plans and bounded
-    summaries for scans and exposure lifetimes, matching the Optimizer's CONTRACT.
-    """
+    """Fresh JSON-serialisable snapshot handed to the stage-2 policy module."""
+    frozen = svc.frozen_set(day)
     deployments = []
     for dep_id in sorted(svc.deployments):
         dep = svc.deployments[dep_id]
+        packages = []
+        for key in sorted(dep["packages"], key=lambda k: (k[0], k[1])):
+            packages.append({"ecosystem": key[0], "package": key[1],
+                             "version": dep["packages"][key]})
         deployments.append({
             "deployment_id": dep["deployment_id"],
             "team_id": dep["team_id"],
             "criticality": dep["criticality"],
             "windows": list(dep["windows"]),
-            "packages": [{"package": p, "version": dep["packages"][p]}
-                         for p in sorted(dep["packages"])],
+            "packages": packages,
             "last_scan_day": dep["last_scan_day"],
+            "frozen": dep_id in frozen,
         })
-    releases = [{"package": row["package"], "version": row["version"], "day": row["day"]}
-                for row in svc.releases]
+    releases = []
+    for entry in svc.releases:
+        releases.append({
+            "ecosystem": entry["ecosystem"],
+            "package": entry["package"],
+            "version": entry["version"],
+            "day": entry["day"],
+            "yanked": entry["yanked_day"] is not None,
+            "yanked_day": entry["yanked_day"],
+        })
     releases_by_package = {}
-    for row in svc.releases:
-        releases_by_package.setdefault(row["package"], []).append(
-            {"version": row["version"], "day": row["day"]})
+    for key in sorted(svc.releases_sorted, key=lambda k: (k[0], k[1])):
+        rows = []
+        for _order, entry in svc.releases_sorted[key]:
+            rows.append({"version": entry["version"], "day": entry["day"],
+                         "yanked": entry["yanked_day"] is not None,
+                         "yanked_day": entry["yanked_day"]})
+        releases_by_package.setdefault(key[0], {})[key[1]] = rows
     advisories = [_advisory_view(svc.advisories[a]) for a in sorted(svc.advisories)]
     exposures = []
     for key in sorted(svc.exposures_open):
         exp = svc.exposures_open[key]
-        adv = svc.advisories[exp["advisory_id"]]
+        advisory = svc.advisories[exp["advisory_id"]]
         exposures.append({
             "deployment_id": exp["deployment_id"],
             "advisory_id": exp["advisory_id"],
+            "ecosystem": exp["ecosystem"],
             "package": exp["package"],
             "version": exp["version"],
             "opened_day": exp["opened_day"],
             "fix_by": exp["fix_by"],
-            "exploited": adv["exploited_day"] is not None,
+            "exploited": advisory["exploited_day"] is not None,
             "overdue": day > exp["fix_by"],
         })
-    changes = [copy.deepcopy(row) for row in svc.changes]
+    changes = [dict(row) if "windows" not in row else
+               {**row, "windows": list(row["windows"])} for row in svc.changes]
     plans = [{"day": plan["day"], "slots": plan["slots"],
               "upgrades": [dict(u) for u in plan["upgrades"]]}
              for plan in svc.plans_list]
+    freezes = [{"deployment_id": row["deployment_id"], "from": row["from"],
+                "until": row["until"], "day": row["day"]} for row in svc.freezes]
+    yanks = [{"ecosystem": row["ecosystem"], "package": row["package"],
+              "version": row["version"], "day": row["day"]} for row in svc.yanks]
     return {
         "day": day,
         "slots": slots,
@@ -214,8 +235,10 @@ def build_snapshot(svc, day, slots):
         "deployments": deployments,
         "releases": releases,
         "releases_by_package": releases_by_package,
+        "yanks": yanks,
         "advisories": advisories,
         "open_exposures": exposures,
+        "freezes": freezes,
         "scan_summary": _scan_summary(svc),
         "changes": changes,
         "change_summary": _change_summary(svc),
@@ -227,97 +250,160 @@ def build_snapshot(svc, day, slots):
 
 def _weight(svc, exp, day):
     dep = svc.deployments[exp["deployment_id"]]
-    adv = svc.advisories[exp["advisory_id"]]
-    exploited = adv["exploited_day"] is not None and adv["exploited_day"] <= day
+    advisory = svc.advisories[exp["advisory_id"]]
+    exploited = advisory["exploited_day"] is not None and advisory["exploited_day"] <= day
     overdue = day > exp["fix_by"]
-    return (dep["criticality"] * adv["severity"]
+    return (dep["criticality"] * advisory["severity"]
             * (10 if exploited else 1)
             * (5 if overdue else 1))
 
 
 def compute_reference_plan(svc, day, slots, context=None):
-    """Starting policy of spec §14."""
+    """Stage-2 starting policy: stage-1 §14 with ecosystems, shared slots, freezes, yanks."""
     if slots <= 0:
         return []
     if context is None:
         context = PlanContext(svc, day)
+    frozen = svc.frozen_set(day)
     weekday = day % 7
     candidates = []
     for exp in svc.exposures_open.values():
-        dep = svc.deployments[exp["deployment_id"]]
+        dep_id = exp["deployment_id"]
+        if dep_id in frozen:
+            continue
+        dep = svc.deployments[dep_id]
         if weekday not in dep["windows"]:
             continue
+        ecosystem = exp["ecosystem"]
         package = exp["package"]
-        closer = context.oldest_closer(package, exp["version"], exp["advisory_id"])
+        closer = context.oldest_closer(ecosystem, package, exp["version"],
+                                       exp["advisory_id"])
         if closer is None:
             continue
         weight = _weight(svc, exp, day)
-        candidates.append((-weight, exp["deployment_id"], exp["advisory_id"],
-                           package, closer))
+        candidates.append((-weight, dep_id, exp["advisory_id"], ecosystem, package))
     candidates.sort(key=lambda item: (item[0], item[1], item[2]))
-    planned = set()
+    planned_pairs = set()
+    planned_groups = set()
+    plain_count = 0
     upgrades = []
-    for _neg_weight, dep_id, _adv_id, package, closer in candidates:
-        if len(upgrades) >= slots:
-            break
-        pair = (dep_id, package)
-        if pair in planned:
+    for _neg_weight, dep_id, advisory_id, ecosystem, package in candidates:
+        pair = (dep_id, ecosystem, package)
+        if pair in planned_pairs:
             continue
-        planned.add(pair)
-        upgrades.append({"deployment_id": dep_id, "package": package, "version": closer})
+        dep = svc.deployments[dep_id]
+        package_key = (ecosystem, package)
+        running_text = dep["packages"].get(package_key)
+        if running_text is None:
+            continue
+        running_order = context.order(ecosystem, running_text)
+        if running_order is None:
+            continue
+        ranges = svc.ranges_parsed[advisory_id]
+        current_cost = plain_count + len(planned_groups)
+        chosen = None
+        for order_value, entry in svc.releases_sorted.get(package_key, ()):
+            if order_value <= running_order:
+                continue
+            if entry["yanked_day"] is not None:
+                continue
+            if in_ranges(order_value, ranges):
+                continue
+            if ecosystem == "plain":
+                added = 1
+            else:
+                added = 0 if (ecosystem, package, order_value) in planned_groups else 1
+            if current_cost + added <= slots:
+                chosen = (entry["version"], order_value)
+                break
+        if chosen is None:
+            continue
+        version_text, order_value = chosen
+        planned_pairs.add(pair)
+        if ecosystem == "plain":
+            plain_count += 1
+        else:
+            planned_groups.add((ecosystem, package, order_value))
+        upgrades.append({"deployment_id": dep_id, "ecosystem": ecosystem,
+                         "package": package, "version": version_text})
     return upgrades
 
 
 def validate_policy_result(svc, upgrades, day, slots, context=None):
-    """Return True when `upgrades` satisfies spec §1 rules 3 and 4 for `day`/`slots`."""
+    """Return True when `upgrades` satisfies stage-2 rules 3 and 4 for `day`/`slots`."""
     if type(upgrades) is not list:
-        return False
-    if len(upgrades) > slots:
         return False
     if context is None:
         context = PlanContext(svc, day)
+    frozen = svc.frozen_set(day)
     weekday = day % 7
     pairs = set()
+    groups = set()
+    plain_count = 0
     for upgrade in upgrades:
         if type(upgrade) is not dict:
             return False
-        if set(upgrade.keys()) != {"deployment_id", "package", "version"}:
+        if set(upgrade.keys()) != {"deployment_id", "ecosystem", "package", "version"}:
             return False
-        if not all(type(upgrade[k]) is str for k in ("deployment_id", "package", "version")):
+        if not all(type(upgrade[k]) is str
+                   for k in ("deployment_id", "ecosystem", "package", "version")):
             return False
         dep_id = upgrade["deployment_id"]
+        ecosystem = upgrade["ecosystem"]
         package = upgrade["package"]
         version_text = upgrade["version"]
+        if ecosystem not in ECOSYSTEM_SET:
+            return False
         dep = svc.deployments.get(dep_id)
         if dep is None:
             return False
+        if dep_id in frozen:
+            return False
         if weekday not in dep["windows"]:
             return False
-        running_text = dep["packages"].get(package)
+        package_key = (ecosystem, package)
+        running_text = dep["packages"].get(package_key)
         if running_text is None:
             return False
-        pair = (dep_id, package)
+        pair = (dep_id, ecosystem, package)
         if pair in pairs:
             return False
-        version_tuple = parse_version(version_text)
-        if version_tuple is None:
+        target_order = context.order(ecosystem, version_text)
+        if target_order is None:
             return False
-        if (package, version_text) not in svc.release_set:
+        lookup = svc.release_lookup.get(package_key)
+        if lookup is None or target_order not in lookup:
             return False
-        running_tuple = context.parsed(running_text)
-        if running_tuple is None or not (running_tuple < version_tuple):
+        entry = lookup[target_order]
+        if entry["yanked_day"] is not None:
+            return False
+        running_order = context.order(ecosystem, running_text)
+        if running_order is None or not (running_order < target_order):
             return False
         pairs.add(pair)
-    if len(upgrades) < slots:
+        if ecosystem == "plain":
+            plain_count += 1
+        else:
+            groups.add((ecosystem, package, target_order))
+    cost = plain_count + len(groups)
+    if cost > slots:
+        return False
+    if cost < slots:
         for exp in svc.exposures_open.values():
-            dep = svc.deployments[exp["deployment_id"]]
+            dep_id = exp["deployment_id"]
+            if dep_id in frozen:
+                continue
+            dep = svc.deployments[dep_id]
             if weekday not in dep["windows"]:
                 continue
+            ecosystem = exp["ecosystem"]
             package = exp["package"]
-            if (exp["deployment_id"], package) in pairs:
+            if (dep_id, ecosystem, package) in pairs:
                 continue
-            running_text = dep["packages"].get(package, exp["version"])
-            if context.oldest_closer(package, running_text, exp["advisory_id"]) is not None:
+            package_key = (ecosystem, package)
+            running_text = dep["packages"].get(package_key, exp["version"])
+            if context.oldest_closer(ecosystem, package, running_text,
+                                     exp["advisory_id"]) is not None:
                 return False
     return True
 
@@ -337,9 +423,9 @@ class PolicyRunner:
             if not os.path.exists(POLICY_PATH):
                 self._load_error = "policy module not found"
                 return
-            spec = importlib.util.spec_from_file_location("exposure_policy", POLICY_PATH)
+            spec = importlib.util.spec_from_file_location("exposure_policy_s2", POLICY_PATH)
             module = importlib.util.module_from_spec(spec)
-            sys.modules["exposure_policy"] = module
+            sys.modules["exposure_policy_s2"] = module
             spec.loader.exec_module(module)
             function = getattr(module, "build_plan", None)
             if not callable(function):
@@ -353,7 +439,6 @@ class PolicyRunner:
             self._load_error = str(exc)
 
     def call(self, snapshot):
-        """Call the module with a bounded wait.  Returns its result or raises."""
         self._load()
         if self._module is None or self._function is None:
             raise RuntimeError(self._load_error or "policy module unavailable")
@@ -362,8 +447,6 @@ class PolicyRunner:
 
         def run():
             try:
-                # `snapshot` is a fresh copy owned by this call; the module may keep or
-                # mutate it without touching service state.
                 holder["value"] = function(snapshot)
             except BaseException as exc:  # noqa: BLE001
                 holder["error"] = exc

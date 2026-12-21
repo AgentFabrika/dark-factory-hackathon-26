@@ -12,7 +12,7 @@ import os
 
 
 class Store:
-    COMPACT_BYTES = 16 * 1024 * 1024
+    COMPACT_BYTES = 256 * 1024 * 1024
 
     def __init__(self, data_dir):
         self.data_dir = data_dir

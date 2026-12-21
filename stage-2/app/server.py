@@ -1,10 +1,11 @@
-"""HTTP layer for Exposure stage 1 (standard library only)."""
+"""HTTP layer for Exposure stage 2 (standard library only)."""
 
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
+from .dashboard import DASHBOARD_HTML
 from .state import Service
 
 
@@ -51,7 +52,13 @@ class ExposureHandler(BaseHTTPRequestHandler):
             if length < 0:
                 length = 0
             raw_body = self.rfile.read(length) if length > 0 else b""
+            if method == "GET" and path == "/dashboard":
+                self._send_html(200, DASHBOARD_HTML)
+                return
             service = self.server.service
+            if method == "GET" and path == "/dashboard/check":
+                self._send(200, {"ok": service.is_ops_token(self.headers)})
+                return
             status, body = service.handle(method, path, query, self.headers, raw_body)
             self._send(status, body)
         except Exception:
@@ -70,6 +77,14 @@ class ExposureHandler(BaseHTTPRequestHandler):
         data = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _send_html(self, status, html):
+        data = html.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

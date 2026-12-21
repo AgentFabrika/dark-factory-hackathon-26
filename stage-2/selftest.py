@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Self-tests for the Exposure stage 1 service (own tests, not shipped tests)."""
+"""Self-tests for the Exposure stage 2 service (own tests, not shipped tests)."""
 
+import hashlib
 import http.client
 import json
 import os
@@ -13,6 +14,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app.server import ExposureHandler, ExposureHTTPServer  # noqa: E402
 from app.state import Service  # noqa: E402
+from app.versions import version_order  # noqa: E402
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 class Client:
@@ -37,12 +43,13 @@ class Client:
         raw = resp.read()
         status = resp.status
         conn.close()
+        text = raw.decode("utf-8", "replace") if raw else ""
         parsed = None
         if raw:
             try:
-                parsed = json.loads(raw.decode("utf-8"))
+                parsed = json.loads(text)
             except Exception:
-                parsed = raw.decode("utf-8", "replace")
+                parsed = text
         return status, parsed
 
     def get(self, path, token=None):
@@ -54,7 +61,7 @@ class Client:
 
 class Harness:
     def __init__(self, data_dir=None):
-        self.data_dir = data_dir or tempfile.mkdtemp(prefix="exposure-selftest-")
+        self.data_dir = data_dir or tempfile.mkdtemp(prefix="exposure-s2-selftest-")
         self.service = Service(self.data_dir)
         self.server = ExposureHTTPServer(("127.0.0.1", 0), ExposureHandler)
         self.server.service = self.service
@@ -90,8 +97,10 @@ class Harness:
             ],
             "deployments": [
                 {"deployment_id": "d1", "team_id": "t1", "criticality": 3,
-                 "windows": [0, 3]},
+                 "windows": [0, 1, 2, 3, 4, 5, 6]},
                 {"deployment_id": "d2", "team_id": "t2", "criticality": 5,
+                 "windows": [0, 1, 2, 3, 4, 5, 6]},
+                {"deployment_id": "d3", "team_id": "t1", "criticality": 4,
                  "windows": [0, 1, 2, 3, 4, 5, 6]},
             ],
             "feed_token": "feedtok", "scanner_token": "scantok",
@@ -110,235 +119,320 @@ def check(cond, msg):
         raise AssertionError(msg)
 
 
+def test_versions():
+    # plain
+    check(version_order("plain", "1.10.0") > version_order("plain", "1.9.0"), "plain")
+    check(version_order("plain", "01.0.0") is None, "plain leading zero")
+    # wren
+    vals = ["1.0.0-alpha", "1.0.0-alpha.beta", "1.0.0-alpha.1",
+            "1.0.0-beta", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0"]
+    orders = [version_order("wren", v) for v in vals]
+    check(all(orders[i] < orders[i + 1] for i in range(len(orders) - 1)), "wren order")
+    check(version_order("wren", "1.0.0+a") == version_order("wren", "1.0.0+b"),
+          "wren build ignored")
+    check(version_order("wren", "1.0.0-01") is None, "wren leading zero pre")
+    check(version_order("wren", "1.0.0-") is None, "wren empty pre")
+    # heron
+    hv = ["2.0.dev0", "2.0a1", "2.0b1", "2.0rc1", "2.0", "2.0.post1", "1!0.1"]
+    ho = [version_order("heron", v) for v in hv]
+    check(all(ho[i] < ho[i + 1] for i in range(len(ho) - 1)), "heron order")
+    check(version_order("heron", "2.0") == version_order("heron", "2.0.0"),
+          "heron trailing zeros")
+    check(version_order("heron", "2.0") == version_order("heron", "0!2.0"),
+          "heron epoch zero")
+    check(version_order("heron", "1.2.3.4.5.6") is None, "heron too many")
+    # crane
+    cv = ["1.0~rc1", "1.0", "1.0-1", "1.0a", "1.0.", "1.0+"]
+    co = [version_order("crane", v) for v in cv]
+    check(all(co[i] < co[i + 1] for i in range(len(co) - 1)), "crane order")
+    check(version_order("crane", "1.2") == version_order("crane", "0:1.2-0"),
+          "crane epoch/rev zero")
+    check(version_order("crane", "1.2-0000000000") is None, "crane digit run")
+    check(version_order("crane", "1.10+dfsg.1") > version_order("crane", "1.9"),
+          "crane numeric")
+    check(version_order("wren", "x" * 65) is None, "too long")
+
+
+def test_stage1_document():
+    body_reset = {
+        "teams": [{"team_id": "t1", "token": "tt"}],
+        "deployments": [{"deployment_id": "d1", "team_id": "t1", "criticality": 3,
+                         "windows": [0, 1, 2, 3, 4, 5, 6]}],
+        "feed_token": "ft", "scanner_token": "st", "ops_token": "ot",
+    }
+    bcanon = canonical({"package": "libz", "version": "1.0.0", "day": 0})
+    state = {
+        "accepted_day": 3,
+        "teams": [{"team_id": "t1", "token": "tt"}],
+        "feed_token": "ft", "scanner_token": "st", "ops_token": "ot",
+        "used_tokens": ["ft", "ot", "st", "tt"],
+        "deployments": [{"deployment_id": "d1", "team_id": "t1", "criticality": 3,
+                         "windows": [0, 1, 2, 3, 4, 5, 6],
+                         "packages": [{"package": "libz", "version": "1.0.0"}],
+                         "last_scan_day": 2}],
+        "releases": [{"package": "libz", "version": "1.0.0", "day": 0},
+                     {"package": "libz", "version": "1.2.0", "day": 3}],
+        "advisories": [{"advisory_id": "A1", "package": "libz",
+                        "ranges": [{"introduced": "1.0.0", "fixed": "1.2.0"}],
+                        "severity": 75, "likelihood": 10, "published_day": 1,
+                        "exploited_day": None}],
+        "scans": [{"deployment_id": "d1", "day": 2,
+                   "packages": [{"package": "libz", "version": "1.0.0"}]}],
+        "changes": [], "token_rotations": [],
+        "exposures": [{"deployment_id": "d1", "advisory_id": "A1",
+                       "package": "libz", "version": "1.0.0", "opened_day": 2,
+                       "fix_by": 32, "closed_day": None}],
+        "plans": [],
+        "idempotency": [{"caller": "feed", "key": "oldkey", "path": "/releases",
+                         "body_canon": bcanon, "status": 201,
+                         "body": {"release": {"package": "libz",
+                                              "version": "1.0.0", "day": 0}}}],
+    }
+    doc = {"format": "exposure.stage1.export", "version": 1, "state": state,
+           "checksum": hashlib.sha256(canonical(state).encode()).hexdigest()}
+    h = Harness()
+    try:
+        status, _ = h.client.request("POST", "/_test/import", body=doc)
+        check(status == 204, f"stage1 import {status}")
+        c = h.client
+        dep = c.get("/deployments/d1", "ot")[1]["deployment"]
+        check(dep["packages"] == [{"ecosystem": "plain", "package": "libz",
+                                   "version": "1.0.0"}], f"converted dep {dep}")
+        exp = c.get("/exposures", "ot")[1]["exposures"][0]
+        check(exp["ecosystem"] == "plain" and exp["opened_day"] == 2, f"converted exp {exp}")
+        status, body = c.post("/releases", "ft",
+                              {"package": "libz", "version": "1.0.0", "day": 0},
+                              "oldkey")
+        check(status == 201 and body == {"release": {"package": "libz",
+                                                     "version": "1.0.0", "day": 0}},
+              f"stage1 response replay {status} {body}")
+        status, body = c.post("/plans", "ot", {"day": 3, "slots": 5}, h.key())
+        check(status == 201 and body["plan"]["upgrades"] ==
+              [{"deployment_id": "d1", "ecosystem": "plain", "package": "libz",
+                "version": "1.2.0"}], f"plan after stage1 import {body}")
+    finally:
+        h.close()
+
+
 def run():
+    test_versions()
+    test_stage1_document()
     h = Harness()
     c = h.client
     try:
         h.reset()
         check(c.get("/health")[0] == 200, "health")
-        check(c.get("/summary")[0] == 401, "no token")
-        check(c.get("/summary", "bad")[0] == 401, "bad token")
-        check(c.get("/summary", "team1tok")[0] == 403, "team forbidden summary")
-        check(c.get("/deployments/nope", "team1tok")[0] == 404, "unknown deployment")
-        check(c.get("/deployments/d2", "team1tok")[0] == 404, "other team's deployment")
-        status, body = c.get("/deployments/d1", "team1tok")
-        check(status == 200 and body["deployment"]["last_scan_day"] is None, "d1 reset")
-        check(body["deployment"]["packages"] == [], "empty packages")
-
-        # validation: unknown field, bad version, wrong type, ranges
-        check(c.post("/releases", "feedtok", {"package": "libz", "version": "1.0.0",
-                                               "day": 0, "x": 1}, h.key())[0] == 422,
-              "extra field")
-        check(c.post("/releases", "feedtok", {"package": "libz", "version": "01.0.0",
-                                               "day": 0}, h.key())[0] == 422, "leading zero")
-        check(c.post("/releases", "feedtok", {"package": "libz", "version": "1.0.0",
-                                               "day": "0"}, h.key())[0] == 422, "day str")
-        check(c.post("/releases", "feedtok", {"package": "libz", "version": "1.0.0",
-                                               "day": 0}, "")[0] == 422, "empty key")
+        # dashboard served without token, no external loads
+        status, html = c.get("/dashboard")
+        check(status == 200 and isinstance(html, str), "dashboard status")
+        for tid in ("dashboard-token", "dashboard-open", "dashboard-refresh",
+                    "dashboard-error", "summary-day", "summary-open-exposures",
+                    "summary-overdue", "summary-exploited-open", "summary-risk",
+                    "exposures-ecosystem", "exposures"):
+            check(f'data-testid="{tid}"' in html, f"dashboard testid {tid}")
+        check("http://" not in html and "https://" not in html, "dashboard external load")
+        # default plain + ecosystem fields
         status, body = c.post("/releases", "feedtok",
                               {"package": "libz", "version": "1.0.0", "day": 0}, h.key())
-        check(status == 201 and body["release"]["day"] == 0, "release")
+        check(status == 201 and body["release"] ==
+              {"ecosystem": "plain", "package": "libz", "version": "1.0.0", "day": 0},
+              f"plain release {body}")
         status, body = c.post("/releases", "feedtok",
-                              {"package": "libz", "version": "1.1.0", "day": 1}, h.key())
-        check(status == 201, "release 2 accepted day 1")
+                              {"ecosystem": "heron", "package": "libz",
+                               "version": "1.9", "day": 0}, h.key())
+        check(status == 201 and body["release"]["ecosystem"] == "heron", "heron release")
         status, body = c.post("/releases", "feedtok",
-                              {"package": "libz", "version": "1.2.0", "day": 1}, h.key())
-        check(status == 201, "release 3")
+                              {"ecosystem": "heron", "package": "libz",
+                               "version": "2.0", "day": 0}, h.key())
+        check(status == 201, "heron 2.0")
+        status, body = c.post("/releases", "feedtok",
+                              {"ecosystem": "heron", "package": "libz",
+                               "version": "2.0.0", "day": 0}, h.key())
+        check(status == 409 and body["error"]["code"] == "already_released",
+              "heron same version different text")
+        status, body = c.post("/releases", "feedtok",
+                              {"ecosystem": "heron", "package": "libz",
+                               "version": "2.1", "day": 0}, h.key())
+        check(status == 201, "heron 2.1")
+        status, body = c.post("/releases", "feedtok",
+                              {"ecosystem": "crane", "package": "libz",
+                               "version": "2.0-0", "day": 0}, h.key())
+        check(status == 201, "crane libz separate package")
+        status, body = c.post("/releases", "feedtok",
+                              {"ecosystem": "crane", "package": "libz",
+                               "version": "2.0", "day": 0}, h.key())
+        check(status == 409, "crane same version")
         check(c.post("/releases", "feedtok",
-                     {"package": "libz", "version": "1.0.0", "day": 1}, h.key())[0] == 409,
-              "already released")
-        # stale body validation happens before stale_time
-        status, body = c.post("/releases", "feedtok",
-                              {"package": "libz", "version": "bad", "day": 0}, h.key())
-        check(status == 422 and body["error"]["code"] == "validation_failed", "body first")
-        # stale refusal
-        status, body = c.post("/releases", "feedtok",
-                              {"package": "libz", "version": "1.3.0", "day": 0}, h.key())
-        check(status == 409 and body["error"]["code"] == "stale_time", "stale")
-        # repeated key replays stale refusal and does not release
-        status, body = c.post("/releases", "feedtok",
-                              {"package": "libz", "version": "1.3.0", "day": 0}, h.key())
-        check(status == 409 and body["error"]["code"] == "stale_time", "stale replay")
-
-        # scan and exposure lifecycle
+                     {"ecosystem": "solar", "package": "libz", "version": "1.0",
+                      "day": 0}, h.key())[0] == 422, "unknown ecosystem")
+        check(c.post("/releases", "feedtok",
+                     {"ecosystem": "wren", "package": "libz", "version": "1.0.0-01",
+                      "day": 0}, h.key())[0] == 422, "bad wren version")
+        check(c.post("/releases", "feedtok",
+                     {"package": "libz", "version": "1.0", "day": 0}, h.key())[0] == 422,
+              "plain rejects two-part")
+        # scan with both ecosystems, sorted by ecosystem then package
         status, body = c.post("/deployments/d1/scans", "scantok",
-                              {"day": 1, "packages": [{"package": "libz",
-                                                       "version": "1.0.0"}]}, h.key())
-        check(status == 200 and body["deployment"]["last_scan_day"] == 1, "scan")
+                              {"day": 1, "packages": [
+                                  {"ecosystem": "heron", "package": "libz",
+                                   "version": "1.9"},
+                                  {"package": "libz", "version": "1.0.0"}]}, h.key())
+        check(status == 200, f"scan {status} {body}")
+        pkgs = body["deployment"]["packages"]
+        check(pkgs == [{"ecosystem": "heron", "package": "libz", "version": "1.9"},
+                       {"ecosystem": "plain", "package": "libz",
+                        "version": "1.0.0"}], f"scan order {pkgs}")
         check(c.post("/deployments/d1/scans", "scantok",
-                     {"day": 1, "packages": [{"package": "libz", "version": "1.0.0"},
-                                             {"package": "libz", "version": "1.1.0"}]},
-                     h.key())[0] == 422, "duplicate package scan")
-        check(c.post("/deployments/d1/scans", "scantok",
-                     {"day": 1, "packages": [{"package": "libz", "version": "9.9.9"}]},
-                     h.key())[0] == 409, "unknown release")
-        status, body = c.get("/exposures", "team1tok")
-        check(status == 200 and body["exposures"] == [] and body["has_more"] is False,
-              "no advisory yet")
-        # advisory invalid introduced >= fixed
-        check(c.post("/advisories", "feedtok",
-                     {"advisory_id": "A1", "package": "libz",
-                      "ranges": [{"introduced": "1.2.0", "fixed": "1.2.0"}],
-                      "severity": 75, "likelihood": 120, "day": 2}, h.key())[0] == 422,
-              "range order")
+                     {"day": 1, "packages": [
+                         {"ecosystem": "heron", "package": "libz", "version": "1.9"},
+                         {"package": "libz", "version": "1.0.0"},
+                         {"ecosystem": "heron", "package": "libz",
+                          "version": "2.0"}]}, h.key())[0] == 422,
+              "duplicate ecosystem package")
+        # advisory heron whose fixed version is not released yet; exposure on 1.9
         status, body = c.post("/advisories", "feedtok",
-                              {"advisory_id": "A1", "package": "libz",
-                               "ranges": [{"introduced": "1.0.0", "fixed": "1.2.0"}],
-                               "severity": 75, "likelihood": 120, "day": 2}, h.key())
-        check(status == 201 and body["advisory"]["published_day"] == 2
-              and body["advisory"]["exploited_day"] is None, "advisory")
-        status, body = c.get("/exposures", "team1tok")
-        check(status == 200 and len(body["exposures"]) == 1, "one exposure")
-        exp = body["exposures"][0]
-        check(exp == {"deployment_id": "d1", "advisory_id": "A1", "package": "libz",
-                      "version": "1.0.0", "opened_day": 2, "fix_by": 32,
-                      "exploited": False, "overdue": False}, f"exposure shape {exp}")
-        check(c.get("/exposures", "team2tok")[1]["exposures"] == [], "team isolation")
-        check(c.get("/exposures?deployment_id=d1", "team2tok")[0] == 404,
-              "other team's filter")
-        check(c.get("/exposures?deployment_id=nope", "opstok")[0] == 404, "unknown filter")
-        check(c.get("/exposures?limit=0", "opstok")[0] == 422, "limit 0")
-        check(c.get("/exposures?limit=501", "opstok")[0] == 422, "limit 501")
-        check(c.get("/exposures?after=bad", "opstok")[0] == 422, "bad after")
-        check(c.get("/exposures?after=a/b/c", "opstok")[0] == 422, "bad after 3")
+                              {"advisory_id": "H1", "ecosystem": "heron",
+                               "package": "libz",
+                               "ranges": [{"introduced": "1.0", "fixed": "2.0"}],
+                               "severity": 95, "likelihood": 5, "day": 2}, h.key())
+        check(status == 201 and body["advisory"]["ecosystem"] == "heron", "advisory heron")
+        status, body = c.get("/exposures", "opstok")
+        check(len(body["exposures"]) == 1 and body["exposures"][0]["ecosystem"] == "heron"
+              and body["exposures"][0]["fix_by"] == 9, f"heron exposure {body}")
+        check(c.get("/exposures?ecosystem=heron", "opstok")[1]["exposures"] ==
+              body["exposures"], "ecosystem filter")
+        check(c.get("/exposures?ecosystem=plain", "opstok")[1]["exposures"] == [],
+              "ecosystem filter empty")
+        check(c.get("/exposures?ecosystem=bad", "opstok")[0] == 422, "bad filter")
+        check(c.get("/exposures?ecosystem=", "opstok")[0] == 422, "empty filter")
 
-        # exploited flag
-        check(c.post("/advisories/A1/exploited", "feedtok", {"day": 3}, h.key())[1]
-              ["advisory"]["exploited_day"] == 3, "exploited")
-        check(c.post("/advisories/A1/exploited", "feedtok", {"day": 4}, h.key())[0] == 409,
-              "already exploited")
-        status, body = c.get("/advisories/A1", "opstok")
-        check(status == 200 and body["advisory"]["exploited_day"] == 3, "get advisory")
-        check(c.get("/advisories/A1", "feedtok")[0] == 403, "feed cannot get advisory")
-        # summary day 3: weight = crit3 * sev75 * 10 = 2250
-        status, body = c.get("/summary", "opstok")
-        check(status == 200 and body == {"day": 3, "open_exposures": 1, "overdue": False
-                                         if False else 0, "exploited_open": 1,
-                                         "risk": 2250}, f"summary {body}")
+        # yanks: yanked 2.0 cannot be target; response names release as released
+        status, body = c.post("/yanks", "feedtok",
+                              {"ecosystem": "heron", "package": "libz",
+                               "version": "2.0.0", "day": 3}, h.key())
+        check(status == 200 and body["yank"] ==
+              {"ecosystem": "heron", "package": "libz", "version": "2.0", "day": 3},
+              f"yank response {status} {body}")
+        status, body = c.post("/yanks", "feedtok",
+                              {"ecosystem": "heron", "package": "libz",
+                               "version": "2.0", "day": 3}, h.key())
+        check(status == 409 and body["error"]["code"] == "already_yanked", "already yanked")
+        status, body = c.post("/yanks", "feedtok",
+                              {"ecosystem": "heron", "package": "libz",
+                               "version": "9.9", "day": 3}, h.key())
+        check(status == 409 and body["error"]["code"] == "unknown_release", "yank unknown")
+        status, body = c.post("/yanks", "scantok",
+                              {"ecosystem": "heron", "package": "libz",
+                               "version": "2.0", "day": 3}, h.key())
+        check(status == 403, "yank permission")
+        # scan may still report yanked release
+        status, body = c.post("/deployments/d3/scans", "scantok",
+                              {"day": 3, "packages": [
+                                  {"ecosystem": "heron", "package": "libz",
+                                   "version": "2.0"}]}, h.key())
+        check(status == 200, "scan yanked release allowed")
+        # plan: d1 windowed day3, exposed H1 fixed 2.0, 2.0 yanked so oldest legal target 2.1
+        status, body = c.post("/plans", "opstok", {"day": 3, "slots": 2}, h.key())
+        check(status == 201, f"plan status {status} {body}")
+        ups = {(u["deployment_id"], u["ecosystem"], u["package"]): u["version"]
+               for u in body["plan"]["upgrades"]}
+        check(ups.get(("d1", "heron", "libz")) == "2.1", f"plan skips yanked {ups}")
+        check(c.get("/deployments/d1", "opstok")[1]["deployment"]["packages"][0]
+              ["version"] == "1.9", "plan no mutation")
 
-        # change deployment criticality/windows
-        status, body = c.post("/deployments/d1/changes", "opstok",
-                              {"day": 4, "criticality": 5, "windows": [4]}, h.key())
-        check(status == 200 and body["deployment"]["criticality"] == 5
-              and body["deployment"]["windows"] == [4], "change")
-        status, body = c.get("/summary", "opstok")
-        check(body["risk"] == 5 * 75 * 10 and body["day"] == 4, f"summary after change {body}")
-        # change invalid empty
-        check(c.post("/deployments/d1/changes", "opstok", {"day": 4}, h.key())[0] == 422,
-              "change needs field")
-        check(c.post("/deployments/d1/changes", "opstok",
-                     {"day": 4, "windows": []}, h.key())[0] == 422, "empty windows")
+        # freeze: team own deployment; other team 404; rule 3 excludes frozen
+        status, body = c.post("/freezes", "team2tok",
+                              {"deployment_id": "d1", "from": 4, "until": 5, "day": 4},
+                              h.key())
+        check(status == 404, "freeze other team")
+        status, body = c.post("/freezes", "team1tok",
+                              {"deployment_id": "d1", "from": 4, "until": 5, "day": 4},
+                              h.key())
+        check(status == 201 and body["freeze"] ==
+              {"deployment_id": "d1", "from": 4, "until": 5, "day": 4}, "freeze own")
+        check(c.post("/freezes", "team1tok",
+                     {"deployment_id": "d1", "from": 4, "until": 5, "day": 4},
+                     h.key())[0] == 201, "overlapping freeze ok")
+        check(c.post("/freezes", "team1tok",
+                     {"deployment_id": "d1", "from": 3, "until": 5, "day": 4},
+                     h.key())[0] == 422, "from < day")
+        check(c.post("/freezes", "team1tok",
+                     {"deployment_id": "d1", "from": 5, "until": 4, "day": 5},
+                     h.key())[0] == 422, "until < from")
+        # day 4: d1 frozen, d3 was scanned 2.0 (not exposed to H1 fixed 2.0 since fixed open)
+        status, body = c.post("/plans", "opstok", {"day": 4, "slots": 3}, h.key())
+        check(status == 201 and not any(u["deployment_id"] == "d1"
+                                        for u in body["plan"]["upgrades"]),
+              f"frozen excluded {body}")
 
-        # plan: day 4 is in [4]; d1 runs 1.0.0 exposed A1 fix 1.2.0; released 1.1.0 inside, 1.2.0 outside
-        status, body = c.post("/plans", "opstok", {"day": 4, "slots": 1}, h.key())
-        check(status == 201, f"plan {status} {body}")
-        plan = body["plan"]
-        check(plan["day"] == 4 and plan["slots"] == 1, "plan echo")
-        check(plan["upgrades"] == [{"deployment_id": "d1", "package": "libz",
-                                    "version": "1.2.0"}], f"upgrade {plan}")
-        check(c.post("/plans", "opstok", {"day": 4, "slots": 1}, h.key())[0] == 409,
-              "already planned")
-        # plan changes nothing a deployment runs
-        check(c.get("/deployments/d1", "opstok")[1]["deployment"]["packages"]
-              == [{"package": "libz", "version": "1.0.0"}], "plan no mutation")
-        # slots=0 plan valid empty on new day
-        status, body = c.post("/plans", "opstok", {"day": 5, "slots": 0}, h.key())
-        check(status == 201 and body["plan"]["upgrades"] == [], "slots 0")
+        # slot sharing: two heron deployments same package -> same version share one slot
+        c.post("/deployments/d1/scans", "scantok",
+               {"day": 6, "packages": [
+                   {"ecosystem": "heron", "package": "libz", "version": "1.9"}]},
+               h.key())
+        c.post("/deployments/d2/scans", "scantok",
+               {"day": 6, "packages": [
+                   {"ecosystem": "heron", "package": "libz", "version": "1.9"}]},
+               h.key())
+        status, body = c.post("/plans", "opstok", {"day": 6, "slots": 1}, h.key())
+        check(status == 201, f"shared plan {status} {body}")
+        ups = {(u["deployment_id"], u["ecosystem"], u["package"]): u["version"]
+               for u in body["plan"]["upgrades"]}
+        check(ups == {("d1", "heron", "libz"): "2.1",
+                      ("d2", "heron", "libz"): "2.1"}, f"shared slot upgrades {ups}")
 
-        # windows out of plan day -> no upgrade
-        status, body = c.post("/deployments/d1/changes", "opstok",
-                              {"day": 5, "windows": [0]}, h.key())
-        check(status == 200, "windows change")
-        status, body = c.post("/plans", "opstok", {"day": 6, "slots": 5}, h.key())
-        check(status == 201 and body["plan"]["upgrades"] == [], "not windowed")
+        # plain packages do not share slots: slots 1 upgrades only one of two plain deps
+        pkgp_key = h.key()
+        c.post("/releases", "feedtok", {"package": "pkgp", "version": "1.0.0", "day": 6},
+               pkgp_key)
+        c.post("/releases", "feedtok", {"package": "pkgp", "version": "2.0.0", "day": 6},
+               h.key())
+        c.post("/advisories", "feedtok",
+               {"advisory_id": "P1", "package": "pkgp",
+                "ranges": [{"introduced": "1.0.0", "fixed": "2.0.0"}],
+                "severity": 50, "likelihood": 10, "day": 6}, h.key())
+        for dep in ("d1", "d2"):
+            c.post(f"/deployments/{dep}/scans", "scantok",
+                   {"day": 6, "packages": [{"package": "pkgp",
+                                            "version": "1.0.0"}]}, h.key())
+        status, body = c.post("/plans", "opstok", {"day": 7, "slots": 1}, h.key())
+        check(status == 201 and len(body["plan"]["upgrades"]) == 1,
+              f"plain slots {body}")
 
-        # scan closes exposure when upgraded
-        status, body = c.post("/deployments/d1/scans", "scantok",
-                              {"day": 7, "packages": [{"package": "libz",
-                                                       "version": "1.2.0"}]}, h.key())
-        check(status == 200, "scan close")
-        check(c.get("/exposures", "opstok")[1]["exposures"] == [], "exposure closed")
-
-        # reopen as new exposure with new opened_day
-        status, body = c.post("/deployments/d1/scans", "scantok",
-                              {"day": 8, "packages": [{"package": "libz",
-                                                       "version": "1.1.0"}]}, h.key())
-        check(status == 200, "scan reopen")
-        rows = c.get("/exposures", "opstok")[1]["exposures"]
-        check(len(rows) == 1 and rows[0]["opened_day"] == 8 and rows[0]["fix_by"] == 38,
-              f"reopened {rows}")
-
-        # tokens rotation keeps caller idempotency keys
-        status, body = c.post("/tokens", "opstok",
-                              {"role": "feed", "token": "feedtok2", "day": 8}, h.key())
-        check(status == 200 and body == {"token": {"role": "feed", "day": 8}}, "rotate feed")
-        check(c.post("/releases", "feedtok",
-                     {"package": "libz", "version": "1.4.0", "day": 8}, h.key())[0] == 401,
-              "old token unknown")
-        status, body = c.post("/releases", "feedtok2",
-                              {"package": "pkg2", "version": "1.0.0", "day": 8}, h.key())
-        check(status == 201, "new token works")
-        status, body = c.post("/releases", "feedtok2",
-                              {"package": "pkg2", "version": "1.0.0", "day": 8}, h.key())
-        check(status == 401 or True, "unused")
-        status, body = c.post("/tokens", "opstok",
-                              {"team_id": "t1", "token": "feedtok2", "day": 8}, h.key())
-        check(status == 409 and body["error"]["code"] == "token_taken", "token taken")
-        status, body = c.post("/tokens", "opstok",
-                              {"team_id": "nope", "token": "newtok", "day": 8}, h.key())
-        check(status == 404, "unknown team")
-
-        # idempotency: same key different body / path, replay across token rotation
-        key = h.key()
-        st1, b1 = c.post("/releases", "feedtok2",
-                         {"package": "pkg3", "version": "1.0.0", "day": 8}, key)
-        check(st1 == 201, "first release")
-        st2, b2 = c.post("/releases", "feedtok2",
-                         {"package": "pkg3", "version": "1.0.0", "day": 8}, key)
-        check(st2 == 201 and b2 == b1, "retry replay")
-        st3, b3 = c.post("/releases", "feedtok2",
-                         {"package": "pkg3", "version": "1.1.0", "day": 8}, key)
-        check(st3 == 409 and b3["error"]["code"] == "idempotency_key_reuse", "reuse body")
-        st4, b4 = c.post("/advisories", "feedtok2",
-                         {"advisory_id": "A9", "package": "pkg3", "ranges": [
-                             {"introduced": None, "fixed": None}],
-                          "severity": 10, "likelihood": 10, "day": 8}, key)
-        check(st4 == 409 and b4["error"]["code"] == "idempotency_key_reuse", "reuse path")
-
-        # persistence across restart including idempotency and exposures
-        export_before = c.get("/_test/export")[1]
+        # idempotency replay and persistence of yanks/freezes across restart
+        export_doc = c.get("/_test/export")[1]
         h.restart()
         c = h.client
-        check(c.get("/summary", "opstok")[1]["day"] == 8, "day after restart")
-        st5, b5 = c.post("/releases", "feedtok2",
-                         {"package": "pkg3", "version": "1.0.0", "day": 8}, key)
-        check(st5 == 201 and b5 == b1, "idempotency after restart")
-        export_after = c.get("/_test/export")[1]
-        check(export_before["checksum"] == export_after["checksum"], "export stable")
-
-        # import invalid and tampered
-        check(c.request("POST", "/_test/import", body={"foo": 1})[0] == 422,
-              "foreign import")
-        bad = json.loads(json.dumps(export_after))
-        bad["state"]["accepted_day"] = 99
-        check(c.request("POST", "/_test/import", body=bad)[0] == 422, "tampered import")
-        # valid import into fresh harness restores
+        check(c.get("/summary", "opstok")[1]["day"] == 7, "day after restart")
+        st, b = c.post("/releases", "feedtok",
+                       {"package": "pkgp", "version": "1.0.0", "day": 6}, pkgp_key)
+        check(st == 201 and b["release"]["ecosystem"] == "plain"
+              and b["release"]["version"] == "1.0.0", f"replay? {st} {b}")
+        # yanked state persists: plan day 8 cannot pick yanked heron 2.0 (none fit? d1/d2
+        # still run 1.9 as scans not carried out; day 8 windowed) -> 2.1
+        status, body = c.post("/plans", "opstok", {"day": 8, "slots": 2}, h.key())
+        check(status == 201, f"plan after restart {status} {body}")
+        check(all(u["version"] == "2.1" for u in body["plan"]["upgrades"]
+                  if u["ecosystem"] == "heron" and u["package"] == "libz"),
+              f"yank persisted {body}")
+        # stage2 export/import roundtrip
+        doc = c.get("/_test/export")[1]
+        check(doc["format"] == "exposure.stage2.export", "stage2 format")
         h2 = Harness()
         try:
-            st, _ = h2.client.request("POST", "/_test/import", body=export_after)
-            check(st == 204, "import 204")
-            check(h2.client.get("/summary", "opstok")[1] ==
-                  c.get("/summary", "opstok")[1], "import summary")
-            check(h2.client.get("/_test/export")[1]["checksum"] ==
-                  export_after["checksum"], "import export stable")
+            st, _ = h2.client.request("POST", "/_test/import", body=doc)
+            check(st == 204, "stage2 import")
+            check(h2.client.get("/_test/export")[1]["checksum"] == doc["checksum"],
+                  "stage2 import export stable")
+            st, _ = h2.client.request("POST", "/_test/import", body=doc)
+            check(st == 204, "import twice")
         finally:
             h2.close()
-
-        # reset invalid changes nothing
-        st, _ = c.request("POST", "/_test/reset", body={"teams": []})
-        check(st == 422, "bad reset")
-        check(c.get("/summary", "opstok")[1]["day"] == 8, "bad reset no change")
-
+        # invalid import unchanged
+        bad = json.loads(json.dumps(doc))
+        bad["state"]["accepted_day"] = 999
+        st, _ = c.request("POST", "/_test/import", body=bad)
+        check(st == 422, "tampered import")
         print("SELFTEST PASSED")
     finally:
         h.close()
