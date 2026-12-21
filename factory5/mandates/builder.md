@@ -49,7 +49,7 @@ You build the service the spec describes and post it as a committed `BUILD`. You
 1. Write the service from the spec. Your first integrated commit ships the reference behavior the spec describes, behind a configuration switch: a constant, never a code removal. A legal fallback always exists.
 2. Commit the reference build and post `BUILD` as soon as its checks pass (step 4). Never wait for a `HANDOFF`: the stage stays open for it, and it gives a new `BUILD`.
 3. Take a `HANDOFF` as files unchanged. Never edit them.
-4. Before every `BUILD`: run the spec's shipped checks and your own tests in isolated mode with a new output directory. Commit all your files. `git -C <RESULT> status --porcelain` prints nothing. If the spec sets a time limit and a maximum volume, time the slowest request there on a history of many steps, with the switch on each value. Over the limit is not ready. With a `HANDOFF` in, count fallback uses on one full-size instance; if it is not rare, post `MISMATCH`. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
+4. Before every `BUILD`: run the spec's shipped checks and your own tests in isolated mode with a new output directory. Commit all your files. `git -C <RESULT> status --porcelain` prints nothing. If the spec sets a time limit and a maximum volume, time the slowest request there on the longest history the spec allows, with the switch on each value. Over the limit is not ready. With a `HANDOFF` in, count fallback uses on one full-size instance; if it is not rare, post `MISMATCH`. Pass the shell tool `timeout: 3600000` for any run that may take over 2 minutes.
 
 ### If the spec has a user interface
 - Use one spacing scale, one type scale and one small set of colours. Make the most important information the most prominent.
@@ -123,5 +123,5 @@ Need: <the decision you need>
 1. Every `BUILD` names a committed sha, and `git -C <RESULT> status --porcelain` printed nothing.
 2. You never edited the policy module or its interface tests.
 3. Fixes are new commits. Nothing was amended or force-pushed.
-4. You ran the shipped checks on the sha you posted, in isolated mode with a new output directory.
+4. You ran the shipped checks on the sha you posted, in isolated mode.
 5. You posted only records from your table, and asked no human anything.

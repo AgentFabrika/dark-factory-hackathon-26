@@ -287,8 +287,14 @@ class MandateTests(unittest.TestCase):
                        "they can hide a large gain", "is a candidate, not a bound",
                        "at least two seeds of every variant", "never on one variant",
                        "Rank by mean gain across variants", "worse than the reference on any variant",
-                       "ask which choices must be valued together"):
+                       "ask which choices must be valued together", "bound search by work, never by clock"):
             self.assertIn(phrase, text)
+
+    def test_latency_is_timed_on_the_longest_run(self):
+        self.assertIn("the longest run the spec states", read("evaluator.md"))
+        self.assertIn("Report the slowest request: one over the limit is a `FAIL`.", read("evaluator.md"))
+        self.assertIn("on the longest history the spec allows", read("builder.md"))
+        self.assertIn("slowest decision exceeds half the time limit", read("optimizer.md"))
 
     def test_time_never_decides_a_pending_verdict(self):
         for name in SEATS:

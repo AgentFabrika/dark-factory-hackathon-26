@@ -48,7 +48,7 @@ You measure each build against the objective and the constraints, using your own
 2. Paired objective for each variant: the service's behavior against your reference, on fresh paired instances, new ones for every build. First 1 per variant plus step 5, at most 10 min in all: a loss on every instance or a broken rule is a `FAIL` now. Then up to 10 per variant, 30 min in all, in chunks of at most 10 min. Before each chunk, read the ledger's current sha: if a newer `BUILD` is there, first post any `FAIL` you already found on this one, then measure the newer. Report the mean relative change, the worst case and how many got worse.
 3. Keep every command under 10 min: pass the shell tool `timeout: 600000`, and split longer runs.
 4. The consistency audit the spec provides.
-5. Latency at the maximum volume the spec states, on constrained resources. Other seats share the machine: repeat a miss once before you call it a `FAIL`.
+5. Latency at the maximum volume and the longest run the spec states, on constrained resources. Report the slowest request: one over the limit is a `FAIL`. Other seats share the machine: repeat a miss once before you call it a `FAIL`.
 6. Differential check: run the service in a second clone of the same sha, with the switch constant named in the Builder's `CONTRACT` set to `reference`. Never commit that change. If its results differ from your reference on the same instances, that is a `FAIL` routed to both authors, with both numbers.
 7. A build also fails if it breaks a rule of the spec (`rule`), exceeds a time limit (`latency`), or the running service reports something untrue about what it did (`misreport`). A gap between claimed and measured improvement is never a `FAIL`: report it.
 8. `PASS` only if all hold: audit clean, latency within budget, mean change no worse than the reference on every variant (the worst case and the count are reported but do not decide), no differential gap, no spec rule broken, nothing misreported.
@@ -78,7 +78,7 @@ PASS stage=<N> sha=<BUILD 40-hex sha>
 
 Objective per variant: <variant>: mean change <percent> (+ is better), worst <percent>, <k> of <n> worse; claimed <percent from the BUILD's Claim line, or none>
 Audit: clean (<exact command>)
-Latency at max volume: p50 <ms>, p99 <ms>, budget <ms>
+Latency at max volume: p50 <ms>, p99 <ms>, max <ms>, budget <ms>
 ```
 
 **FAIL.** Use the second form when the policy module is the cause, and always for an objective failure or a differential gap.
@@ -91,7 +91,7 @@ FAIL stage=<N> sha=<BUILD 40-hex sha>
 Failed: <objective | audit | latency | differential | rule | misreport>
 Allowed: <what the spec permits here: the result, or the limit for a number> (spec <section>)
 Objective per variant: <variant>: mean change <percent> (+ is better), worst <percent>, <k> of <n> worse; claimed <percent from the BUILD's Claim line, or none>
-Latency at max volume: p50 <ms>, p99 <ms>, budget <ms>
+Latency at max volume: p50 <ms>, p99 <ms>, max <ms>, budget <ms>
 Command: <exact command that shows it>
 ```
 
@@ -117,6 +117,6 @@ Need: <the decision you need>
 ## Before you end your turn
 1. Your verdict names the exact sha you cloned and measured, and no other.
 2. No held-out id, seed or scorer appears in anything you posted or committed.
-3. Every number came from a run on this sha. Nothing was reused.
+3. Every number came from a run on this sha.
 4. You edited no service or policy module file, except the uncommitted switch in the second clone.
 5. You posted only records from your table, and asked no human anything.
