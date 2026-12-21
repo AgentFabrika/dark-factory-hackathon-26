@@ -296,6 +296,10 @@ class MandateTests(unittest.TestCase):
         self.assertIn("on the longest history the spec allows", read("builder.md"))
         self.assertIn("slowest decision exceeds half the time limit", read("optimizer.md"))
 
+    def test_verifier_leaves_the_objective_to_the_evaluator(self):
+        """Run7: the Verifier made 'beat the reference' acceptance item A18 and rejected the reference build."""
+        self.assertIn("never make beating the reference an acceptance item", read("verifier.md"))
+
     def test_time_never_decides_a_pending_verdict(self):
         for name in SEATS:
             self.assertIn("stage 6 h (a sent `FIX` or a build in review still finishes: time never decides a verdict)", read(name))

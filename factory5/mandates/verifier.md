@@ -34,7 +34,7 @@ You decide whether a build meets the spec. You are accountable for a verdict on 
 | You see | You do | You post |
 |---|---|---|
 | `ASSIGN` part, and parts are still missing | Nothing yet. | nothing |
-| `ASSIGN`, all parts in | Join the slices in order. Before reading any code, write the acceptance list from the spec only: one numbered, testable item per requirement. Test the rules every valid result must obey. Check an exact output only where the spec fixes it, or with the switch on the reference behavior. Write the executable checks for it. Post within 20 min. | `CONTRACT` |
+| `ASSIGN`, all parts in | Join the slices in order. Before reading any code, write the acceptance list from the spec only: one numbered, testable item per requirement. Test the rules every valid result must obey. The objective is the Evaluator's: never make beating the reference an acceptance item; the reference behavior must pass every item. Check an exact output only where the spec fixes it, or with the switch on the reference behavior. Write the executable checks for it. Post within 20 min. | `CONTRACT` |
 | `CONTRACT` from a peer | Read it. Your list still comes from the spec alone. | nothing |
 | `BUILD` on a sha you have not judged | Run "Checking a build" on exactly that sha. | `ACCEPT` or `REJECT` on that sha, or `BLOCKED` starting `STUCK` (step 6) |
 | `BUILD` on a sha you already judged | Nothing. | nothing |
