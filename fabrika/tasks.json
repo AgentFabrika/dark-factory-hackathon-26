@@ -9,12 +9,15 @@
     "Publish six independent visual studies",
     "Inspect a packet through to its reply while playing",
     "Rotate and zoom the floor, track the Stage 1 wait",
-    "Trace the policy file to the measured result"
+    "Trace the policy file to the measured result",
+    "Switch views in place, hold B or compare both screens",
+    "Move buildings and rail joints on the grid",
+    "Read station rules and follow a packet to its reply",
+    "Set up six separate workspaces with agent briefs"
   ],
-  "doing": [
-    "Check the published player and design studies"
-  ],
+  "doing": [],
   "next": [
+    "Review the Stage 1 layout and packet design together",
     "Match the BAND export when available"
   ]
 }
