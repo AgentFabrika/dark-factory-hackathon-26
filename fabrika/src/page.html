@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fcfaf3"><meta name="build" content="%BUILD%"><meta name="robots" content="noindex,nofollow">
+<title>Memory Leak | Fabrika — Exposure · Run 08</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 26 22' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23102d35' fill-rule='evenodd' d='M0 22V9L8 4V10L16 4V10L22 6V0H26V22ZM4 15v3h4v-3Zm7 0v3h4v-3Zm7 0v3h4v-3Z'/%3E%3C/svg%3E">
+<style>%FONT%
+%STYLE%</style></head>
+<body>
+<main id="app">
+<header>
+<button id="brand" aria-label="Fabrika overview"><svg width="34" viewBox="0 0 26 22"><path fill="currentColor" fill-rule="evenodd" d="M0 22V9L8 4V10L16 4V10L22 6V0H26V22ZM4 15v3h4v-3Zm7 0v3h4v-3Zm7 0v3h4v-3Z"/></svg><b>Fabrika</b><span>MEMORY LEAK</span></button>
+<nav id="modes"></nav>
+<div class="tools"><button id="sources">Sources</button><button id="progress" aria-expanded="false"></button></div>
+</header>
+<section id="stagebar"></section>
+<div id="main"><section id="art" data-pin="plate"></section><aside id="detail" data-pin="inspector"></aside></div>
+<footer data-pin="timeline">
+<div class="rail-head"><div id="controls"><button id="prev" aria-label="Previous event">◀│</button><button id="play" aria-label="Play replay">▶</button><button id="next" aria-label="Next event">│▶</button><button id="speed">120×</button></div><div id="stamp"></div><div id="trail"></div><button id="events">Event log</button></div>
+<div id="track"><div id="bars"></div><input aria-label="Replay position" type="range" id="time" min="0" value="0"></div>
+</footer></main>
+<section id="todo" class="popup" hidden></section>
+<dialog id="modal"><div class="cap"><span id="cap"></span><button id="x" aria-label="Close dialog">×</button></div><div id="dialogbody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>'use strict';const DATA=%DATA%,VER='%BUILD%';
+%JS%</script></body></html>

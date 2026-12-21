@@ -1,0 +1,5 @@
+{
+  "done": ["Prospectus mark and type", "Verify all four closing Git trees", "Set up DNS"],
+  "doing": ["Build the interactive replay and publish v0"],
+  "next": ["Check for the full BAND export", "Connect the seat inspector and review pins", "Verify shared updates and offline HTML", "Test the guided tour and mobile view"]
+}
