@@ -135,6 +135,71 @@ body:not(.rolling) :is(.runningbelt,.signal,.scan,.press){animation-play-state:p
 .change .subject{font:14px/1.45 var(--mono);overflow-wrap:anywhere}
 .change pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);padding:12px;background:var(--fog)}
 /* workspace trace */
+.traceStation,.traceVersion{overflow-wrap:anywhere}
+.traceStation h2 span{display:inline-block;margin-right:9px;background:var(--accent);color:var(--ink);font:14px/1 var(--mono);padding:5px;vertical-align:middle}
+#detail .traceStation>div:first-child,#detail .traceStation h2{margin:0}
+#detail .traceTask{border-top:2px solid var(--accent);border-bottom:0;margin:10px 0 12px;padding:3px 0 0}
+#detail .traceTask h3{margin:6px 0}
+#detail .traceTask p{margin:4px 0 9px;color:var(--sub)}
+#detail .traceTask .paperdoc{margin-bottom:7px}
+.traceTask code,.traceBar code,.tracePath code{font:12px/1.4 var(--mono);letter-spacing:0}
+.traceTask .row{font-size:13px}
+.traceBar,.tracePath{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;font-size:13px;list-style:none;text-align:left;padding:6px 0}
+.traceBar{border-top:1px solid var(--rim);font-family:Bold}
+:is(.traceBar,.tracePath)::-webkit-details-marker{display:none}
+summary:is(.traceBar,.tracePath){cursor:pointer}
+summary:is(.traceBar,.tracePath):hover,button.tracePath:hover{background:var(--fog);color:var(--ink)}
+summary:is(.traceBar,.tracePath):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+summary:is(.traceBar,.tracePath)::after{content:'+';margin-left:auto;font:15px var(--mono)}
+details[open]>summary:is(.traceBar,.tracePath)::after{content:'−'}
+.traceOperations{position:relative}
+.traceOperations>button{position:absolute;right:0;top:4px}
+.traceOperations:has(>button) summary{padding-right:120px}
+.traceTask .solid{justify-content:space-between;text-align:left;padding:9px 11px;border:0}
+.traceTask .solid:hover{background:var(--sub)}
+.traceLabel{margin:0 0 6px}
+.traceRevision{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rim)}
+.traceVerdict[open]{padding-bottom:8px}
+.traceCommit{padding:0 0 8px}
+.traceCommit .traceBar span{margin-left:auto;font:12px Sans;color:var(--sub)}
+.traceCommit details>summary.traceBar::after{margin-left:0}
+.traceCommit pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fog);font:12px/1.5 var(--mono);padding:8px}
+.tracePath{min-height:32px;gap:5px}
+.tracePath code:first-child{flex:1;color:var(--sub)}
+.tracePath code b{font-family:var(--mono);font-weight:bold;color:var(--ink)}
+.tracePath code+code{font-size:11px;white-space:nowrap}
+.tracePath[aria-expanded=true] b,.traceSmall[open] b{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--accent)}
+.traceSmall{margin-bottom:5px}
+#main:has(#traceReader){position:relative}
+#traceReader{display:flex;flex-direction:column;position:absolute;inset:0 clamp(328px,28vw,540px) 0 0;background:var(--paper);z-index:4;overscroll-behavior:contain}
+.patchHead{padding:9px 15px 7px 0;border-bottom:1px solid var(--ink);overflow-wrap:anywhere}
+.patchHead .row{margin:0 0 4px}
+.patchHead code{font-size:12px}
+.patchScroll{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;scrollbar-color:var(--sub) var(--fog)}
+.patchScroll:focus-visible{outline:1px solid var(--rim);outline-offset:-1px}
+.patchRow{display:grid;grid-template-columns:4ch 4ch 2ch minmax(0,1fr);font:12px/1.55 var(--mono);padding:2px 6px 2px 0}
+.patchRow span{user-select:none;color:var(--sub);text-align:right;padding-right:5px}
+.patchRow code{font:inherit;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.patchRow[data-op="-"]{background:color-mix(in srgb,var(--accent) 15%,var(--paper))}
+.patchRow[data-op="+"]{background:var(--fog)}
+.patchRow[data-op="+"] span:nth-child(3){color:var(--ink);font-weight:bold}
+.patchGap{padding:7px 5px;margin:8px 0 3px;border-top:1px solid var(--rim);font:11px var(--mono);color:var(--sub)}
+.patchGap:first-child{border:0;margin-top:0}
+.traceSmall .patchRow{grid-template-columns:2.3ch 2.3ch 1.8ch minmax(0,1fr);padding-block:5px}
+@media(max-width:1100px){#traceReader{right:308px}}
+@media(min-width:801px) and (max-height:830px){
+ .traceCommit{padding-bottom:4px}
+ .traceSmall{margin-bottom:0}
+ .traceCommit .traceBar,.traceCommit .tracePath{min-height:29px;padding:4px 0}
+ #detail .traceTask{margin:7px 0 9px}
+ #detail .traceTask .row{margin:5px 0}
+}
+@media(max-width:800px){
+ #traceReader{position:fixed;inset:0;z-index:35}
+ #traceReader .patchHead{padding:10px 12px}
+ .tracePath,.traceBar{min-height:40px}
+ .traceOperations>button{top:6px}
+}
 #detail .change{margin-top:15px}
 #detail .file{padding:8px 0}
 #detail p:first-child{margin-top:0}
