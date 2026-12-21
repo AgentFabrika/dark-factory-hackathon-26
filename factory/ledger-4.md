@@ -1,0 +1,38 @@
+# Stage ledger
+
+## Stage
+4
+
+## Stage started: 2026-12-21T05:31:39Z
+
+## Objective: yes
+
+## Requirements
+- [ ] R1: POST /advisories/{id}/amendments and /withdrawal (feed, idempotent); latest ranges/severity/withdrawn from day; withdrawn exposes nothing; amend/withdraw/flag withdrawn is 409 withdrawn; record carries amended_day, withdrawn_day (§Amendments and withdrawals) — Builder — pending
+- [ ] R2: POST /advisories/{id}/exploited optional `since` (0..day, earlier than published_day 409 before_publication; exploited_day=since else day) (§Exploits found late) — Builder — pending
+- [ ] R3: exposures by moment (day then acceptance order): runs at moment, advisory ranges/severity at moment, opened/fix_by rules; open = holds now; as_of shows each day as known now (§Exposures over time) — Builder — pending
+- [ ] R4: late scans up to 14 days behind highest accepted day, lower 409 stale_time; lower-day scan acts only until later scan; last_scan_day highest scan day (§Late scans) — Builder — pending
+- [ ] R5: `known` with `as_of` on GET /exposures and GET /summary: day from as_of to highest accepted day, else 422 after as_of; state as known at end of day known (§Reading what was known) — Builder — pending
+- [ ] R6: POST /acceptances team/ops, until>=day, 404 unknown/other-team deployment, 409 not_exposed, idempotent; accepted exposures carry accepted_until, not overdue, weight 0, rule 4 skips accepted on plan day (§Accepted risk) — Builder/Optimizer — pending
+- [ ] R7: upgrades that fail: deployment keeps what it ran; scanner reports a change only when there is one (§Upgrades that fail) — Builder — pending
+- [ ] R8: POST /_test/import accepts stage-3 export (no amendments/withdrawals/acceptances, prior responses repeated); after import scan before highest day 409 stale_time and `known` below highest day 422 (§Upgrades) — Builder — pending
+- [ ] R9: stage-1, stage-2 and stage-3 requirements continue to apply (§ stage-4 header) — Builder — pending
+- [ ] R10: policy beats the stage-4 starting policy on held quarters with its own fresh seeds — Optimizer — pending
+- [ ] R11: Verifier ACCEPT on a BUILD sha — Verifier — pending
+- [ ] R12: Evaluator PASS on objective, latency and consistency gates — Evaluator — pending
+
+## Decisions
+- Opened stage 4 (last stage): copied `stage-3/` to `stage-4/` (commit b21acee) and posted ASSIGN parts 1/4..4/4 (rendered TASK.md + stage-4 spec) to Builder, Optimizer, Verifier, Evaluator with `Objective: yes`.
+- `fresh` failed for all four seats: `Builder: failed: band sessions: error: Band access on this computer does not allow this command. The agent's owner can change it on the agent's Permissions page.` (same for Optimizer, Verifier, Evaluator) — logged per mandate; not a blocker, seats keep their conversation and resume from ledger and notes.
+
+## Current sha
+none
+
+## Expected next record
+CONTRACT from all four
+
+## Fix rounds used
+0
+
+## Outcome
+open
