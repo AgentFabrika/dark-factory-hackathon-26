@@ -19,14 +19,13 @@ function headline(e){
 // Run 08 starts with a dispatch, a ledger commit and the first assignment.
 // The commit and OPEN share a timestamp, so follow record order, not the clock.
 function openingBrief(e){
-  const next=log[e.i+1],goal=$('goal');
+  const goal=$('goal');
   const brief={
     DISPATCH:'Build a service to pick upgrades for today’s limited maintenance slots.',
     COMMIT:'<b>Conductor</b> opens the ledger for the daily patch plan.',
     OPEN:'Maintenance time is limited. Conductor sends the same brief to four stations.'
   }[e.k];
-  const action={COMMIT:'opens the ledger',OPEN:'assigns four tasks',CONTRACT:'sets scoring rules'}[next.k];
-  const copy=brief+'<br><code>NEXT '+esc(next.t)+'</code> · <b>'+esc(actor(next))+'</b> '+action+'.';
+  const copy=brief;
   setCopy($('scene'),'Which patches cut the most risk?');
   if(goal.innerHTML!==copy){goal.innerHTML=copy;settle(goal)}
 }
@@ -49,7 +48,7 @@ function storyFocus(){
   const focus=editing?-1:seat;
   const connected=new Set([focus]);
   const belts=$('belts').children,ports=$('ports').children;
-  if(focus>=0)transfers.forEach(({from,to,node},i)=>{
+  if(focus>0)transfers.forEach(({from,to,node},i)=>{
     if(from===focus||to===focus){
       connected.add(from);connected.add(to);
       return;
@@ -66,7 +65,7 @@ function storyFocus(){
     const r=+machine.dataset.seat;
     machine.style.transition=motionOK()?'opacity .24s ease, color .24s ease':'none';
     machine.style.opacity='';
-    machine.classList.toggle('muted',focus>=0&&!connected.has(r));
+    machine.classList.toggle('muted',focus>0&&!connected.has(r));
     machine.classList.toggle('context',focus>=0&&focus!==r);
     if(opening&&labels[r][1]?.start===log[idx]){
       labels[r][0]=tasks[r];
@@ -88,36 +87,15 @@ function storyFocus(){
   }
   $('waiting').innerHTML=job?
     `<button class="response" data-go="${job.end.i}"><span>${esc(roles[job.from].name)} → ${esc(roles[seat].name)}</span>
-      <code>Reply ${esc(job.end.t)} →</code></button>`:
+      <code>Jump to reply · ${esc(job.end.t)} →</code></button>`:
     `<button class="response" data-action="trace">${esc(roles[seat].name)} · Stage trace ↗</button>`;
-}
-function readStoryReply(ev){
-  const cargo=ev.target.closest('[data-cargo]');
-  let e;
-  if(cargo){
-    const packet=transfers[+cargo.dataset.cargo];
-    // Builder and Optimizer start new work on the same record. Only
-    // the outgoing packet carries their answer to Conductor.
-    if(!packet||packet.job||packet.from!==packet.e.r||packet.to!==0)return false;
-    e=packet.e;
-  }else if(ev.target.closest('#sequence .packet')){
-    e=log[idx];
-  }else{
-    const link=ev.target.closest('#detail .trace-row, #detail .stationWork .link[data-go], #packagePreview .link[data-go]');
-    if(!link)return false;
-    e=log[+link.dataset.go];
-  }
-  if(e?.k!=='CONTRACT'||!taskPosts.get(e))return false;
-  ev.preventDefault();ev.stopPropagation();
-  readTaskPost(e,{e,to:0});
-  return true;
 }
 window.addEventListener('DOMContentLoaded',()=>{
   const previousRender=hooks.render,main=$('main'),detail=$('detail');
   let painted;
   function update(){
     const floor=mode==='floor';
-    const wide=floor&&idx<cycles[0].open.i&&seat<0&&!board;
+    const wide=false;
     if(detail.hidden!==wide){
       main.style.transition=painted&&motionOK()?'grid-template-columns .42s cubic-bezier(.22,.76,.22,1)':'';
       main.style.gridTemplateColumns=wide?'minmax(0,1fr) 0px':'';
@@ -132,7 +110,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   // jump for links in the floor, station panel and its trace instead.
   function stationClick(ev){
     if(mode!=='floor'||editing)return;
-    if(readStoryReply(ev)||seat<0)return;
+    if(seat<0)return;
     const jump=ev.target.closest('button[data-go]');
     if(jump?.dataset.packet)return;
     if(jump){
@@ -153,10 +131,6 @@ window.addEventListener('DOMContentLoaded',()=>{
     ev.stopPropagation();
     actions.follow();
   }
-  // SVG packets also have a keyboard shortcut handled in document capture.
-  window.addEventListener('keydown',ev=>{
-    if(!editing&&ev.target.matches?.('.cargo')&&['Enter',' '].includes(ev.key))readStoryReply(ev);
-  },true);
   main.addEventListener('click',stationClick);
   $('dialogbody').addEventListener('click',stationClick);
   update();
@@ -165,6 +139,7 @@ function storyTime(e){
   const next=log[e.i+1];if(!next)return 0;
   const dt=next.time-e.time;
   if(!dt)return e.book?3.8:2.4;
+  if(e.k==='OPEN')return 12;
   return clamp(dt/54,['ACCEPT','FAIL','PASS','FIX','BUILD','OPEN','HANDOFF'].includes(e.k)?8:5,22);
 }
 function storyStep(dt){
@@ -176,7 +151,7 @@ function storyStep(dt){
   }else{clock=e.time+progress*(next.time-e.time);drawTime()}
 }
 function replayAt(i){
-  go(i);togglePlay();
+  go(i,i===0||log[i].k==='OPEN'?0:-1);togglePlay();
 }
 
 

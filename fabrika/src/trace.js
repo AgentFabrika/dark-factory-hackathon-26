@@ -91,19 +91,6 @@ function traceFiles(e){
   return `<div class="traceFiles">${from?`<small>Copied from stage ${from} · unchanged</small>`:''}
     ${e.files.map((f,i)=>traceFile(e,f,i)).join('')}</div>`;
 }
-function traceHistory(r,changes){
-  if(!changes.length)return '<p class="line">No commit recorded yet.</p>';
-  const label=`<div class="row traceLabel"><b>${roles[r].name}’s changes</b><small>Stage ${cycle().s} · ${changes.length} commit${changes.length===1?'':'s'}</small></div>`;
-  const showPrevious=changes[0].files.length===1&&changes[0].files[0][2].endsWith('/config.py');
-  return label+changes.map((e,i)=>{
-    const count=e.files.length,from=traceCopies[e.full];
-    const desc=from?`Copy · S${from}`:`${count} file${count===1?'':'s'}`;
-    return `<details class="traceCommit" data-pin="git-${e.h}" ${i===0||i===1&&showPrevious?'open':''}>
-      <summary class="traceBar"><code>${e.t} · ${e.h}</code><span>${desc}</span></summary>
-      <p class="traceSubject"><small>Git</small> ${esc(e.d)}</p>
-      ${traceFiles(e)}</details>`;
-  }).join('');
-}
 function openPatch(button){
   const [index,n]=button.dataset.patch.split('.').map(Number),e=log[index];
   const version=button.closest('.traceVersion');
@@ -137,63 +124,6 @@ function closePatch(){
   b?.setAttribute('aria-expanded','false');
   b?.focus({preventScroll:true});
 }
-function traceVersionLink(e){
-  return `<button class="link traceRevision" data-revision="${e.i}">Build ${e.h} ↗</button>`;
-}
-function taskRecord(j){
-  const a=operation(j),e=j.start,end=a.observed;
-  const build=e.k==='BUILD'?e:end?.k==='BUILD'?end:null;
-  const input=build?traceVersionLink(build):`<code>${a.input} · ${a.revision||a.basis}</code>`;
-  const opening=e.k==='OPEN'&&ledgers()[0];
-  const desc=a.kind==='define'?a.rule:a.brief;
-  const commits=cycle().events.filter(t=>t.r===j.r&&t.files&&e.i<t.i&&t.i<j.end.i&&known(t));
-  return `<section class="stationWork traceTask" data-pin="reply-${j.end.i}">
-    <div class="row"><small>${end?'Last task':'Open task'}</small><code>${roles[j.from].name} · ${e.bound?'≤ ':''}${e.t}</code></div>
-    <h3>${a.title}</h3><p>${desc}</p>
-    <div class="row">${input}<b>${end?end.k+' · '+end.t:'Awaiting '+a.expected}</b></div>
-    <div class="traceOperations">${end?'':`<button class="link" data-job="${j.end.i}" data-action="inspectPacket">Inspect packet ↗</button>`}
-    <details ${parcel?.job===j?'open':''}><summary class="traceBar">Task history</summary>
-      <div class="paperdoc">
-        <small>Recorded input · ${e.bound?'by ':''}${e.t}</small>
-        <p>${a.input} · ${a.basis}</p>
-        ${opening?`<small>${actor(opening)} · Ledger excerpt · ${opening.h}</small><p>${excerpt(opening.book.entry)}</p>`:''}
-        ${taskPosts.get(e)?`<div class="traceMail" data-ticket="${j.end.i}">${taskArchive(e,j)}</div>`:''}
-        <small>Start condition</small><p>${a.guard}</p>
-        ${a.rule!==desc?`<small>Mandate</small><p>${a.rule}</p>`:''}
-        <small>Send ${a.expected} to</small><p>${a.recipients}</p>
-        ${a.due?`<p>Window ends · ${stamp(a.due)} UTC</p>`:''}
-        ${commits.map(t=>`<small>${actor(t)} · Git subject · ${t.t}</small><p><code>${t.h}</code> ${esc(t.d)}</p>`).join('')}
-        ${end?`<small>Recorded reply · ${end.t}</small><p>${end.k} ${end.h}</p>`:''}
-      </div>
-    </details></div>
-    ${end?'':`<button class="solid traceBar" data-go="${j.end.i}" data-seat="${j.r}"><span>Jump to reply</span><code>${j.end.t} →</code></button>`}
-  </section>`;
-}
-function traceVerdict(e,open=false){
-  return `<details class="traceVerdict" data-pin="trace-${e.i}" ${open?'open':''}>
-    <summary class="traceBar"><code>${e.t}</code><b>${e.k} ${e.h}</b></summary>
-    ${reviewSource(e,true)}
-    ${e.h?traceVersionLink(e):''}
-  </details>`;
-}
-function workTrace(r,c,pending,last){
-  const own=c.events.filter(e=>known(e)&&e.r===r).reverse();
-  const latest=c.jobs.filter(j=>j.r===r&&known(j.end)).sort((a,b)=>b.end.i-a.end.i)[0];
-  const tasks=pending.length?pending:latest?[latest]:[];
-  const outputs=r===1?traceHistory(r,own.filter(e=>e.files)):
-    own.map(e=>traceVerdict(e,e===last&&(!pending.length||e.k!=='CONTRACT'))).join('');
-  const previous=r===1?own.filter(e=>!e.files):[];
-  return `<div class="traceStation" data-event="${idx}">
-    <div class="row"><h2><span>${two(r+1)}</span>${roles[r].name}</h2><button class="link" data-action="follow">← Follow flow</button></div>
-    ${tasks.length?tasks.map(taskRecord).join(''):`<p>${roles[r].desc}</p>`}
-    ${r===1&&policyGate()&&!known(c.handoff)?gateNote():''}
-    ${r===4?`<div class="row traceLabel"><b>Evaluator’s outputs</b><small>Stage ${c.s}</small></div>`:''}
-    ${outputs||'<p class="line">No reply recorded yet.</p>'}
-    ${previous.length?`<details><summary class="traceBar">Other Builder records</summary>${previous.map(traceRow).join('')}</details>`:''}
-    <div class="row"><button class="link" data-action="mandate">Read mandate ↗</button><button class="link" data-action="trace">Station trace ↗</button></div>
-    <button class="link" data-action="req">Stage requirements ↗</button>
-  </div>`;
-}
 // A measured build is a separate scope. An earlier PASS must never follow HEAD.
 function showTraceVersion(button){
   const e=log[+button.dataset.revision],c=cycle();
@@ -208,7 +138,7 @@ function showTraceVersion(button){
   const home=document.querySelector('#detail .traceStation');
   const panel=document.createElement('div');
   panel.className='traceVersion';
-  panel.innerHTML=`<div class="row"><button class="link" data-close-version>← ${roles[seat].name}</button><small>Build history</small></div>
+  panel.innerHTML=`<div class="row"><button class="link" data-close-version>← ${roles[seat]?.name||actor(log[idx])}</button><small>Build history</small></div>
     <h2>${e.h}</h2>
     ${handoff?`<p>policy.py matches the handoff · Git blob <code>${s.blob}</code></p>`:''}
     ${rows.map(a=>`<details ${a===git?'open':''}>
@@ -233,13 +163,7 @@ function showTraceVersion(button){
 $('detail').addEventListener('click',ev=>{
   const b=ev.target.closest('button,summary');
   if(!b||!onScreen||!b.closest('.traceStation,.traceVersion,.traceFiles,.traceCommit,#traceReader'))return;
-  const host=b.closest('[data-ticket]');
-  if(host&&b.dataset.post){
-    const job=cycle().jobs.find(j=>j.end.i===+host.dataset.ticket);
-    if(job){if(run)pause();readTaskPost(log[+b.dataset.post],{e:job.start,job});}
-    return;
-  }
-  if(run&&b.matches('[data-patch],[data-revision],[data-job],[data-go],summary'))pause();
+  if(run&&b.matches('[data-patch],[data-revision],#evidence summary'))pause();
   if(b.matches('summary')&&b.parentElement.querySelector('[data-patch][aria-expanded=true]'))closePatch();
   if(b.hasAttribute('data-patch'))openPatch(b);
   if(b.hasAttribute('data-close-patch'))closePatch();
@@ -258,6 +182,72 @@ window.addEventListener('keydown',ev=>{
     ev.stopImmediatePropagation();
   }
 },true);
+function jobCaption(j){
+  return j.start.k==='OPEN'?['','Service interface','Policy inputs','Spec checks','Scoring rules'][j.r]:
+    j.start.k==='BUILD'?j.name+' · '+j.start.h:j.name;
+}
+function ledgerRow(j){
+  const done=known(j.end),failed=done&&j.end.k==='FAIL';
+  const r=j.r,active=done?'ledgerDone'+(failed?' issue':''):'wip';
+  const label=jobCaption(j);
+  const open=`<button class="workName" data-seat="${r}">${roles[r].name}</button>`;
+  const last=done?`<button class="outcomeLink" data-letter="${j.end.i}" title="Read ${actor(j.end)}’s reply">${outcome(j.end)} ↗</button>`:
+    `<button class="until" data-go="${j.end.i}" data-packet="${j.end.i}.${replyTarget(j,cycle())}" title="Jump to ${roles[r].name}’s reply"><span data-remaining="${j.end.i}"></span> →</button>`;
+  return `<div class="ledgerRow ${active}" data-arrival="${j.end.i}" data-pin="reply-${j.end.i}">
+    <div class="ledgerLine"><i aria-hidden="true">${done?failed?'×':'✓':''}</i>${open}
+    <button class="rowTask" ${done?'data-letter="'+j.end.i+'"':'data-job="'+j.end.i+'"'}>${label}</button>${last}</div>
+    ${done?'':`<div class="workmeter"><i data-bar="${j.end.i}"></i></div>`}
+  </div>`;
+}
+function liveLedger(c){
+  const latest=ledgers().at(-1);
+  if(!latest)return '';
+  const before=ledgers().at(-2);
+  const req=stages[c.s-1].req,done=latest.book.checks;
+  return `<details id="requirements" data-pin="book-${latest.h}"><summary>
+    <span>Ledger</span><span>${done.length} / ${req.length} checked</span></summary>
+    <div class="ledgerSource"><code>${latest.t} · ${latest.h}</code><p>${excerpt(latest.book.entry)}</p></div>
+    ${req.map((text,i)=>`<div class="ruleCheck ${done.includes(i)?'ledgerDone':''}" data-arrival="${before?.book.checks.includes(i)?-1:latest.i}"><i>${done.includes(i)?'✓':'·'}</i><span>${excerpt(text)}</span></div>`).join('')}
+  </details>`;
+}
+function workBoard(c){
+  if(!known(c.open))return '';
+  const contracts=c.jobs.filter(j=>j.start===c.open);
+  const phase=contracts.some(j=>!known(j.end)||j.end.i===idx);
+  const current=[1,2,3,4].flatMap(r=>{
+    const jobs=c.jobs.filter(j=>j.r===r&&known(j.start)).sort((a,b)=>b.start.i-a.start.i);
+    if(phase)return contracts.filter(j=>j.r===r);
+    return jobs.filter((j,i)=>i===0||!known(j.end)||j.end.i===idx);
+  });
+  return `<div id="ledger" data-pin="jobs-${c.s}">${current.map(ledgerRow).join('')}</div>`+liveLedger(c);
+}
+function stationHistory(r,mine){
+  const stage=cycle();
+  const jobs=stage.jobs.filter(j=>j.r===r&&known(j.start));
+  const events=[...new Set([...mine,...jobs.map(j=>j.start)])].sort((a,b)=>b.i-a.i);
+  const rows=events.map(x=>{
+    const received=x.r!==r;
+    const desc=received?'From '+actor(x):x.files?x.h:x.h||'To Conductor';
+    const title=x.book?'Ledger':x.files?'Commit':x.k==='OPEN'?'Assignment':outcome(x);
+    const more=x.files?`<p class="traceSubject">${esc(x.d)}</p>${traceFiles(x)}`:
+      taskPosts.has(x)?`<button class="ref" data-letter="${x.i}">Read message ↗</button>`:'';
+    return `<details class="pastEntry" data-pin="${x.files?'git-'+x.h:'trace-'+x.i}">
+      <summary><time>${x.t}</time><b>${title}</b><span>${desc}</span></summary>
+      ${x.book?`<p>${excerpt(x.book.entry)}</p>`:''}${more}
+      <button class="ref" data-go="${x.i}">Jump to ${x.t} ↗</button></details>`;
+  }).join('');
+  const pending=stage.versions.filter(v=>known(v.e)&&(!known(v.check)||v.test.i>=idx));
+  const simultaneous=pending.length>1?pending.map(versionBlock).join(''):'';
+  const gate=r<=2&&!known(stage.handoff)?gateNote():'';
+  const results=known(stage.versions[1].test)?stageOutput(stage):'';
+  return `<details id="evidence"><summary>Station history<span>${events.length}</span></summary>
+    <div class="archiveBody">${gate}${simultaneous}${results}${rows||'<p>No stage records yet.</p>'}</div>
+    <div class="references"><button data-action="trace">Event trace ↗</button>
+      ${seat<0?'':'<button data-action="mandate">Mandate ↗</button>'}
+      <button data-action="req">Requirements ↗</button></div>
+  </details>`;
+}
+
 // The clock and cycle are authoritative. Never carry a verdict between revisions.
 function inspectWork(e,seat){
   const c=cycle(),stage=stages[c.s-1],focus=seat>=0;
@@ -271,19 +261,20 @@ function inspectWork(e,seat){
   const caption=txt=>`<small class="eyebrow">${txt}</small>`;
   const line=(a,b)=>`<div class="fact"><span>${a}</span>${b}</div>`;
   const address=x=>`<button class="ref" data-revision="${x.i}">Build ${x.h} ↗</button>`;
-  const active=(j,short=false)=>{
-    const a=operation(j),name=roles[j.r].name,brief=j.start===c.open?['','Interface','Policy inputs','Requirements','Scoring'][j.r]:j.name;
-    return `<div class="wip" data-pin="reply-${j.end.i}">
-      <div><button class="workName" data-job="${j.end.i}" title="Inspect packet">${short?name:a.title} ↗</button>
-      <button class="until" data-go="${j.end.i}" title="Jump to recorded reply"><span data-remaining="${j.end.i}">${elapsed(remaining(j))}</span> →</button></div>
-      <div class="workmeter"><i data-bar="${j.end.i}"></i></div>
-      <div class="from"><span>${short?brief+(j.start.k==='BUILD'?'':' · '+(j.start.h||a.input)):roles[j.from].name+' → '+name}</span><span>${short?'':operation(j).expected}</span></div>
+  const active=j=>{
+    const local=j.start.r===j.r&&j.start.k==='CONTRACT',end=j.end;
+    const name=local?jobCaption(j):roles[j.from].name+' → '+roles[j.r].name;
+    const title=j.start.k==='BUILD'?'verdict':{CONTRACT:'contract',HANDOFF:'policy handoff',BUILD:'build'}[end.k]||'reply';
+    return `<div class="wip" data-pin="reply-${end.i}">
+      <div><button class="workName" data-job="${end.i}" aria-label="Inspect packet ${workNumber(j)}"><span>#${workNumber(j)}</span> ${name}</button>
+      <button class="until" data-go="${end.i}" data-packet="${end.i}.${replyTarget(j,c)}" title="Jump to recorded ${title}"><span data-remaining="${end.i}"></span> →</button></div>
+      <div class="workmeter"><i data-bar="${end.i}"></i></div>
     </div>`;
   };
   const checks=x=>[x.check,x.test].map(a=>{
     if(known(a))return `<button class="delivered" data-go="${a.i}" data-packet="${a.i}.0"><span>${actor(a)}</span><b>${a.k} ↗</b></button>`;
     const job=c.jobs.find(j=>j.end===a);
-    return active(job,true);
+    return ledgerRow(job);
   }).join('');
 
   const hero=(title,why='')=>`<h3>${esc(title)}</h3>${why?`<p>${esc(why)}</p>`:''}`;
@@ -298,7 +289,7 @@ function inspectWork(e,seat){
   }else if(r===0){
     const closed=v&&known(v.check)&&known(v.test)&&v.test.k==='PASS';
     const waiting=work.filter(j=>j.start===c.open);
-    const allWork=work.slice().sort((a,b)=>a.r-b.r);
+
     if(final)body=hero('Stage '+c.s+' closed','Both checks cleared the same build.');
     else if(!known(c.open))body=hero('Preparing stage '+c.s);
     else if(waiting.length)body=hero(waiting.length===4?'Four jobs in parallel':waiting.length+' contract'+(waiting.length===1?'':'s')+' pending');
@@ -307,16 +298,13 @@ function inspectWork(e,seat){
     else if(closed&&!known(c.handoff))body=hero('Waiting for the policy','The reference build cleared both checks.');
     else if(work.length)body=hero(work.length>1?'Work in parallel':'Waiting for '+roles[work[0].r].name);
     else body=hero(labels[0][0]);
-    if(allWork.length)body+=caption('Time to each reply')+allWork.map(j=>active(j,true)).join('');
-    if(v&&!waiting.length){
-      body+=line('Current revision',address(v.e));
-      if(!final)body+=[v.check,v.test].filter(known).map(a=>line(actor(a),button(a,a.k))).join('');
-    }
-    if(ledgers().length)tail=`<button class="ref" data-action="ledger">Ledger ↗</button>`;
+    if(v&&!waiting.length)body+=line('Current build',address(v.e));
+    body+=workBoard(c);
+    post=known(c.open)?c.open:null;
   }else if(awaiting.length&&!(r===4&&e.r===4&&['PASS','FAIL'].includes(e.k))){
     const j=awaiting[0],a=operation(j);
-    body=hero(a.title,a.brief)+caption('Recorded reply in')+awaiting.map(k=>active(k,true)).join('');
-    if(j.start.k==='BUILD')body+=line('Testing',address(j.start));
+    body=hero(a.title,a.brief)+awaiting.map(k=>active(k)).join('');
+    if(j.start.k==='BUILD')body+=awaiting.map(k=>line('Testing',address(k.start))).join('');
     if(j.start.k==='FIX')body+=line('Failed build',address(j.start));
     post=j.start;
   }else if(r===1&&v){
@@ -339,18 +327,18 @@ function inspectWork(e,seat){
       spec?'Verifier checked this revision against the stage requirements.':measured?'':'No latency figure was recorded for this build.');
     if(measured)body+=measure(stage,fail);
     body+=line(address(x),stampKey(x));
-    if(fail&&c.fix&&c.fix.i>idx)tail=packetLink(c.fix,1,'Follow repair');
+    if(fail&&c.fix&&c.fix.i>idx)tail=packetLink(c.fix,1,'FIX');
     if(spec&&build){
       const job=c.jobs.find(j=>j.end===build.test);
-      body+=known(build.test)?line('Evaluator',button(build.test,build.test.k)):caption('Separate load test')+active(job,true);
+      body+=known(build.test)?line('Evaluator',button(build.test,build.test.k)):ledgerRow(job);
     }
-    if(awaiting.length)body+=caption('Also testing')+awaiting.map(j=>active(j,true)).join('');
+    if(awaiting.length)body+=caption('Also testing')+awaiting.map(j=>active(j)).join('');
     post=x;
   }else if(lastReply?.k==='CONTRACT'){
     body=hero(['','Interface defined','Inputs defined','Checks defined','Scoring defined'][r],'Waiting for the first build.');
   }else body=hero(labels[r][0],roles[r].desc);
   const git=mine.filter(x=>x.files).at(-1);
-  if(git&&r!==0&&(r!==1||!v||git.h===v.e.h||e===git)){
+  if(git&&r!==0&&(!awaiting.length||git.i>=awaiting[0].start.i)&&(r!==1||!v||git.h===v.e.h||e===git)){
     const patched=git.files.filter(f=>recordedPatch(git,f));
     const i=git.files.indexOf(patched.find(f=>f[2].endsWith('/state.py'))||patched[0]);
     if(i>=0){
@@ -359,57 +347,23 @@ function inspectWork(e,seat){
         `<code>${traceCopies[git.full]?'Copy · S'+traceCopies[git.full]:`+${f[0]} −${f[1]}`}</code>`);
     }
   }
-  const extra=focus?stationTrace(r):journal(e);
-  const showPost=post&&taskPosts.has(post);
-  const letter=showPost?message(post,`Read ${post.k==='OPEN'?'brief':post.k}`):'';
+  const label=post?.k==='OPEN'?'Read brief':post?.k==='CONTRACT'?'Read contract':post?.k==='HANDOFF'?'Read handoff':'Read message';
+  const letter=post&&taskPosts.has(post)?message(post,label):'';
   const back=focus?'<button class="link dismissSheet" title="All stations" aria-label="All stations" data-action="follow">×</button>':`<button class="link" data-seat="${r}">Inspect ↗</button>`;
   return `<div class="traceStation sheet" data-event="${idx}" data-pin="sheet-${r}">
     <div class="row"><h2><span>${two(r+1)}</span>${actorName}</h2>${back}</div>
     <div class="paperBody">${body}</div>
     ${letter||tail?`<div class="sheetActions">${letter}${tail}</div>`:''}
-    <details id="evidence"><summary><span>${focus?'Station history':'Stage history'}</span><small>${(focus?mine:c.events.filter(known)).length} records</small></summary>
-      <div class="archiveBody">${extra}</div></details>
-    <div class="references"><button data-action="trace">Trace ↗</button>
-    ${focus?'<button data-action="mandate">Mandate ↗</button>':''}<button data-action="req">Requirements ↗</button></div>
+    ${activity(r)}
+    ${stationHistory(r,mine)}
   </div>`;
 }
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-letter]');
-  if(b){const e=log[+b.dataset.letter];if(known(e))readTaskPost(e,{e,to:0});}
+  if(b){const e=log[+b.dataset.letter];if(known(e))readTaskPost(e,{e,to:Math.max(0,seat)});}
 });
 
 
-function stationTrace(r){
-  const c=cycle();
-  const pending=work.filter(j=>j.r===r),last=lastSeat(r);
-  if(r===1||r===4)return workTrace(r,c,pending,last);
-  const own=c.events.filter(e=>known(e)&&e.r===r);
-  const changes=own.filter(e=>e.files).reverse();
-  const items=own.filter(e=>!e.files);
-  const history=changes.length?traceHistory(r,changes):'';
-  const current=changes[0]===log[idx];
-  const assignment=pending.some(j=>j.start===c.open),opening=ledgers()[0];
-  const review=last&&r===3;
-  const output=last&&!last.files?`<p class="meta">Last output</p>${traceRow(last)}${review?reviewSource(last):''}`:'';
-  const showFirst=review&&(!pending.length||last.k!=='CONTRACT');
-  return `<div class="row"><button class="link" data-action="follow">← Follow flow</button></div>
-    <div class="row"><h2>${roles[r].name}</h2>
-      ${assignment?`<div>${opening?sourceLink(opening,actor(opening)+' · ledger-'+c.s+'.md'):'Ledger pending'}</div>`:''}
-    </div>
-    ${current?history:''}
-    ${showFirst?output:''}
-    ${pending.map(j=>stationWork(j)+(j.start.k==='BUILD'?revisionLink(j.start):'')).join('')}
-    ${!pending.length&&!review?`<p>${roles[r].desc}</p>`:''}
-    ${r===0&&work.length&&!policyGate()?`<div class="line"><b>${stationSummary(0).title}</b><p>${stationSummary(0).brief}</p>${work.map(waitLine).join('')}</div>`:''}
-    <div class="row"><button class="link" data-action="mandate">Read mandate ↗</button><button class="link" data-action="trace">Station trace ↗</button></div>
-    ${r<=2&&policyGate()&&!known(c.handoff)?gateNote():''}
-    ${!pending.length&&!work.some(j=>r===0)?`<div class="row line"><small>At this point</small><b>${labels[r][0]}</b></div>`:''}
-    ${[0,1,2,4].includes(r)?stageOutput():''}
-    ${showFirst?'':output}
-    ${current?'':history}
-    ${r===0?bookBlock(ledgers().at(-1)):''}
-    ${items.some(e=>e!==last&&!pending.some(j=>j.start===e))?`<p class="meta">Earlier records</p>${items.filter(e=>e!==last&&!pending.some(j=>j.start===e)).reverse().map(traceRow).join('')}`:''}`;
-}
 actions.trace=()=>{
   const c=cycle(),rows=c.events.filter(e=>seat<0||e.r===seat);
   modal('Stage '+c.s+' / '+(seat<0?'All stations':roles[seat].name)+' / '+rows.length+' records',

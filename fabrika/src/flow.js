@@ -106,16 +106,9 @@ let bends={
 };
 function trackPoints(from,to){
   const [a,b]=[from,to].sort((x,y)=>x-y);
+  if(pairedPlan())return loopRoute(from,to);
   const pts=[origins[a],...bends[''+a+b],origins[b]];
-  if(pairedPlan()&&a===0&&b===1){
-    const left=from===0;
-    const road=left?[[558,127],[408,199],[408,216],[558,288]]:[[460,288],[610,216],[610,199],[460,127]];
-    return road;
-  }
-  if(pairedPlan()&&from===4&&to===0)return [origins[4],[54,288],[54,202],[348,61],[372,61],origins[0]];
-  if(pairedPlan()&&from===0&&to===4)return splitRail(pts,11);
-  const road=from===a?pts:pts.reverse();
-  return pairedPlan()&&!['12','24'].includes(''+a+b)?splitRail(road,a===0&&b===3?(from===0?-4:39):a===1?30:25):road;
+  return from===a?pts:pts.reverse();
 }
 const chain=pts=>'M'+pts.map(p=>p.join(',')).join('L');
 function beltNetwork(){
@@ -126,7 +119,7 @@ function beltNetwork(){
   }).join('');
 }
 function segment(pts,t){
-  const lengths=pts.slice(1).map(([x,y],i)=>Math.hypot(x-pts[i][0],y-pts[i][1]));
+  const lengths=pts.slice(1).map(([x,y],i)=>floorDistance(pts[i],[x,y]));
   let offset=lengths.reduce((a,b)=>a+b,0)*t;
   for(let i=0;i<lengths.length;i++){
     if(lengths[i]===0)continue;
@@ -137,6 +130,7 @@ function segment(pts,t){
     offset-=lengths[i];
   }
 }
+const workNumber=j=>two(cycles.flatMap(c=>c.jobs).indexOf(j)+1);
 function cargo(route,i){
   const {from,to,e,name}=route;
   const v=cycle().versions.findIndex(b=>b.e.h===e.h);
@@ -145,17 +139,17 @@ function cargo(route,i){
       ACCEPT:'ACCEPT',FAIL:'FAIL',FIX:'FIX',PASS:'PASS',BUILD:'BUILD '+(v+1),CLOSE:'CLOSE'}[e.k]||e.k);
   const ended=cycle().jobs.find(j=>j.end===e&&j.r===from);
   const serial=route.job||ended;
-  const emitted=pairedPlan()&&!route.job&&!!ended;
-  const ticket=pairedPlan()&&serial?two(cycles.flatMap(c=>c.jobs).indexOf(serial)+1):'';
-  const tag=emitted&&e.k==='CONTRACT'?'TERMS':payload;
+  const emitted=['CONTRACT','HANDOFF','ACCEPT','PASS','FAIL','CLOSE'].includes(e.k)&&!route.local;
+  const ticket=serial?workNumber(serial):'';
+  const tag=emitted&&e.k==='CONTRACT'?'TERMS':e.k==='FAIL'?'× FAIL':e.k==='PASS'?'✓ PASS':e.k==='ACCEPT'?'✓ SPEC':payload;
   const width=tag.length*8.2+13+(ticket?33:0);
   const color=emitted?'var(--ink)':'var(--accent)';
-  const at=(x,y,z)=>{x*=nearX();y*=nearY();return plane(x-y,x+y,z)};
+  const at=(x,y,z)=>{x*=1.17*nearX();y*=1.17*nearY();return plane(x-y,x+y,(emitted?.86:1.17)*z)};
   const poly=(...p)=>chain(p.map(v=>at(...v)))+'Z';
   const box=(z)=>[[-8,-8,z],[8,-8,z],[8,8,z],[-8,8,z]];
   const [a,b,c,d]=box(16),[,f,g,h]=box(0);
   return `<g class="cargo" data-work="${ticket}" data-output="${emitted}" data-cargo="${i}" data-pin="cargo-${e.i}-${to}" role="button" tabindex="0" aria-label="${name} to ${roles[to].name}" style="color:${color}">
-    <title>${roles[from].name} → ${roles[to].name} · ${name} ${e.h}</title>
+
     <ellipse cy="6" rx="20" ry="9" fill="var(--ink)" opacity=".16"/>
     <g stroke="var(--ink)" stroke-width="1.3">
       <path d="${poly(d,c,g,h)}" fill="currentColor"/>
@@ -190,7 +184,9 @@ function activeTraffic(e){
   }
   return paths.map((p,i)=>{
     const other=paths.findIndex(q=>q.from===p.from&&q.to===p.to);
-    return {...p,points:trackPoints(p.from,p.to),offset:i===other?0:33};
+    // A contract initiates local work. It is not a second message from Conductor.
+    const local=!!p.job&&p.e.k==='CONTRACT'&&p.e.r===p.to;
+    return {...p,local,points:trackPoints(p.from,p.to),offset:i===other?0:33};
   });
 }
 function showTraffic(e,reproject=false){
@@ -205,7 +201,7 @@ function showTraffic(e,reproject=false){
       <code data-remaining="${work[0].end.i}"></code></button>`:idx<log.length-1?`<button class="response" data-go="${idx+1}">Next record <code data-remaining="${idx+1}"></code></button>`:'<button class="link" data-go="0">Back to dispatch ↺</button>';
     if(lastRecord!==String(e.i)){settle($('sequence'));settle($('waiting'))}
   }
-  $('belts').innerHTML=transfers.map(p=>`<path d="${chain((pairedPlan()?railEnds(p):p.points).map(ground))}" stroke="${pairedPlan()&&!p.job?`var(--ink)`:`var(--accent)`}" stroke-width="5" stroke-dasharray="10 10" class="runningbelt"/>`).join('');
+  $('belts').innerHTML=transfers.map(p=>`<path ${roadPath(pairedPlan()?railEnds(p):p.points)} stroke="var(--accent)" class="runningbelt"/>`).join('');
   $('ports').innerHTML=editing?'':transfers.map(p=>port(p,false)+port(p,true)).join('');
   for(const node of all('#factory > .cargo'))node.remove();
   $('packages').innerHTML=transfers.map(cargo).join('');
@@ -219,7 +215,10 @@ function showTraffic(e,reproject=false){
     g.setAttribute('aria-pressed',String(i===seat));
     g.setAttribute('aria-label','Inspect '+roles[i].name+' · '+labels[i][0]);
   });
-  transfers.forEach((t,i)=>t.node=$('packages').children[i]);
+  transfers.forEach((t,i)=>{
+    t.node=$('packages').children[i];
+    t.belt=$('belts').children[i];
+  });
   reactToRecord(e);
   if($('cargoHint')&&$('cargoHint').dataset.event!==String(idx))$('cargoHint').hidden=true;
 }
@@ -268,34 +267,6 @@ function stageOutput(c=cycle()){
       <div class="row"><small>${s.checks} shipped checks passed</small><button class="link" data-go="${v.test.i}">Evaluator ↗</button></div>`:''}
     </section>`;
 }
-function journal(e){
-  const c=cycle(),v=currentBuild(c),b=ledgers().at(-1);
-  const before=v&&c.versions.filter(x=>x.e.i<v.e.i&&x.test.i>=idx);
-  const test=v&&known(v.test)&&v.test,failed=test?.k==='FAIL';
-  const final=test&&v===c.versions[1],s=stages[c.s-1];
-  const focus=e.k==='COMMIT'&&!e.book;
-  const pending=work.filter(j=>j.start.k!=='BUILD');
-  return `<div class="row dochead"><code>${e.bound?'by ':''}${e.t} UTC</code><span class="verdict ${tone(e.k)}">${e.k}</span></div>
-    <h2>${e.book?'Stage ledger':e.k==='END'?'Exposure delivered':e.k==='DISPATCH'?'The request':actor(e)}</h2>
-    <p class="storycopy" data-pin="description">${describe(e)}</p>
-    ${policyGate()&&idx<=c.handoff.i?gateNote():''}
-    ${e.book&&!final?bookBlock(e):''}
-    ${e.k==='HANDOFF'||e.k==='BUILD'||final?stageOutput(c):''}
-    ${focus?codeBlock(e):''}
-    ${pending.map(waitLine).join('')}
-    ${v?versionBlock(v):''}
-    ${before?before.map(versionBlock).join(''):''}
-    ${failed||final?measure(s,failed):''}
-    ${e.k==='HANDOFF'?codeBlock(previousCommit(e)):''}
-    ${e.s===4&&known(failureEvent)?'<button class="link" data-action="diff">Compare builds ↗</button>':''}
-    <button class="link" data-action="req">Stage requirements ↗</button>
-    ${e.book&&final?bookBlock(e):''}
-    ${policyGate()&&idx>c.handoff.i?gateNote():''}
-    ${!e.book?bookBlock(b):''}
-    <div class="row"><small>Stage trace · newest first</small><button class="link" data-action="trace">Inspect all ↗</button></div>
-    ${c.events.filter(known).reverse().slice(0,6).map(traceRow).join('')}
-    <p class="meta source">${esc(e.src)} · Git + ledger replay</p>`;
-}
 function setPlaying(on){
   document.body.classList.toggle('rolling',on);
   $('play').textContent=on?'Ⅱ':'▶';$('play').setAttribute('aria-label',on?'Pause replay':'Play replay');
@@ -339,50 +310,53 @@ function hooksForFloor(){
   document.addEventListener('visibilitychange',()=>{previous=0});
 }
 
-// Run 08. The stations occupy the same floor plane at every camera angle.
-// An opposing movement uses the other half of the connection. One-way
-// links (policy handoff, measured feedback) need only one rail.
-function pairedPlan(){return planName==='split'&&!editing}
-function splitRail(points,amount){
-  const axes=points.slice(1).map(([x,y],i)=>{
-    const dx=x-points[i][0],dy=(y-points[i][1])/.48;
-    const L=Math.hypot(dx,dy)||1;
-    return [-dy/L,dx/L];
-  });
-  return points.map(([x,y],i)=>{
-    const [a,b]=axes[Math.max(0,i-1)], [c,d]=axes[Math.min(i,axes.length-1)];
-    const shift=amount/Math.max(.3,1+a*c+b*d);
-    return [x+(a+c)*shift,y+.48*(b+d)*shift];
-  });
+// A shared belt with a short bypass at each station. Coordinates are in the
+// floor plane. All routes leave by the same outlet and enter by the other gate.
+function pairedPlan(){return planName==='split'||planName==='custom'&&customPlan?.loop}
+const circuit=[[385,199],[645,199],[762,199],[785,210],[785,318],[785,329],
+  [741,350],[546,350],[484,350],[289,350],[245,329],[245,318],[245,210],[268,199]];
+// Incoming and outgoing junctions in clockwise order, indexed by seat.
+const bays=[[0,1],[3,4],[11,12],[5,7],[8,10]];
+function lead(r,incoming){
+  const join=circuit[bays[r][incoming?0:1]];
+  if(r<3)return [join];
+  const sign=r===3?1:-1;
+  const outer=r===3?incoming:!incoming;
+  return [[515+sign*(outer?270:31),outer?388:381],join];
 }
-// Clip the offset line to the same diamond used by the station deck.
-// This happens before projection so docking is invariant under orbit.
+function loopRoute(from,to){
+  const start=bays[from][1],end=bays[to][0];
+  const trunk=[];
+  for(let i=(start+1)%circuit.length;i!==end;i=(i+1)%circuit.length)trunk.push(circuit[i]);
+  return [origins[from],...lead(from,false),...trunk,...lead(to,true).reverse(),origins[to]];
+}
+// Project the entire road, including its width and sleepers. A stroked
+// screen-space polyline would be a different width at every turn.
+function roadPath(points){
+  if(!pairedPlan())return `d="${chain(points.map(ground))}"`;
+  const [a,b]=plane(1,0),[c,d]=plane(0,1);
+  return `d="${chain(points.map(([x,y])=>[x-515,(y-281)/.48]))}" transform="matrix(${a} ${b} ${c} ${d} 515 281)"`;
+}
 function gatePoint(p,arrive){
   const [a,b]=arrive?p.points.slice(-2).reverse():p.points;
-  const c=origins[arrive?p.to:p.from];
-  const x=a[0]-c[0],y=(a[1]-c[1])/.48,u=b[0]-a[0],v=(b[1]-a[1])/.48;
-  let t=1;
-  for(const [pos,vel,h] of [[x+y,u+v,112],[y-x,v-u,102]]){
-    if(Math.abs(vel)>1e-7)t=Math.min(t,(Math.sign(vel)*h-pos)/vel);
-  }
-  return [a[0]+t*u,a[1]+.48*t*v];
+  const x=b[0]-a[0],y=(b[1]-a[1])/.48;
+  const t=1/Math.max(Math.abs(x+y)/112,Math.abs(y-x)/102,.001);
+  return [a[0]+t*x,a[1]+.48*t*y];
+}
+function loopSections(){
+  const branches=bays.flatMap((_,r)=>[true,false].map(incoming=>{
+    const points=[origins[r],...lead(r,incoming)];
+    points[0]=gatePoint({points},false);
+    return incoming?points.reverse():points;
+  }));
+  return [[...circuit,circuit[0]],...branches];
 }
 function pairedTracks(){
-  let html='';
-  for(const k of Object.keys(bends)){
-    const a=+k[0],b=+k[1];
-    const directions=k==='12'||k==='24'?[[b,a]]:[[a,b],[b,a]];
-    for(const [from,to] of directions){
-      const points=trackPoints(from,to);
-      const r={from,to,points};
-      const line=railEnds(r).map(ground);
-      const d=chain(line);
-      html+=`<g class="linePair" data-a="${from}" data-b="${to}">
-        <path d="${d}" stroke="var(--ink)" stroke-width="11"/>
-        <path d="${d}" stroke="var(--paper)" stroke-width="8.5"/>
-        <path d="${d}" stroke="var(--sub)" stroke-width="6.5" opacity=".7" stroke-dasharray="1 5.3"/>
-      </g>`;
-    }
-  }
-  return html;
+  const lines=loopSections();
+  const layer=(color,width,dash='')=>lines.map((p,i)=>`<path ${roadPath(p)} data-bay="${i?Math.floor((i-1)/2):'loop'}" stroke="var(--${color})" stroke-width="${width}" ${dash}/>`).join('');
+  // Draw all outlines before the shared bed so the forks have no seams.
+  return `<g class="loopBed" stroke-linejoin="round" stroke-linecap="butt">
+    ${layer('ink',35)}${layer('paper',31)}${layer('shade',25)}
+    ${layer('paper',23,'stroke-dasharray="6 2"')}
+    </g>`;
 }

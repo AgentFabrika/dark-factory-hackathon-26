@@ -1,7 +1,7 @@
 // Run 08's roles and directed work are fixed. These controls edit the drawing only.
 const originalPlan={origins,bends};
 const drawnPaths=plan=>Object.keys(plan.bends).filter(k=>k!=='23');
-const planNames={split:'Split lanes',original:'Run 08',lanes:'Clear lanes',short:'Short routes',open:'Open centre',custom:'My layout'};
+const planNames={split:'Shared belt',original:'Run 08',lanes:'Clear lanes',short:'Short routes',open:'Open centre',custom:'My layout'};
 let planName='original',editing=false,planRevision=0,customPlan=null;
 const copyPlan=p=>JSON.parse(JSON.stringify(p));
 let moving=null,undoPlan=null;
@@ -22,13 +22,10 @@ function planCost(p){
   }
   return total;
 }
-// The two interior links branch off the centreline. Route the long 04
-// transfer outside the verifier so it never cuts across its incoming belt.
-// There is no direct 23 or 34 handoff in the recording.
+// Split keeps the existing B URL. The plan now joins each station to the same loop.
 const suggestions={original:originalPlan,split:{
-  origins:[[510,127],[510,288],[510,449],[847,288],[173,288]],
-  bends:{'01':[], '02':[[667,52],[1009,216],[1009,353],[687,508],[576,508]],
-    '03':[], '04':[], '12':[], '13':[], '14':[], '24':[]}
+  origins:[[515,136.6],[915,264],[115,264],[664,446],[366,446]],
+  bends:{'01':[], '02':[], '03':[], '04':[], '12':[], '13':[], '14':[], '24':[]}
 },lanes:{
   origins:[[500,125],[500,281],[175,281],[825,281],[500,437]],
   bends:{
@@ -88,13 +85,13 @@ function planStatus(){
   $('editFloor').textContent=editing?'Done':'Edit layout';
   $('undoMove').disabled=!undoPlan;
   $('editFloor').setAttribute('aria-pressed',String(editing));
-  $('planHint').textContent=editing?'Drag a building or an orange joint. Changes stay in My layout on this device.':
-    planName==='split'?'Orange carries work in. A carbon case with the same number carries the reply out. The numbers pair jobs in this replay.':planName==='lanes'?'Eight connected pairs. The outer lane separates Evaluator traffic from Verifier traffic.':
+  $('planHint').textContent=editing?pairedPlan()?'Drag a station. Its two gates stay connected to the loop.':'Drag a building or an orange joint. Changes stay in My layout on this device.':
+    pairedPlan()?'Orange carries work in. A carbon case carries the reply. Follow the same number through both gates.':planName==='lanes'?'Eight connected pairs. The outer lane separates Evaluator traffic from Verifier traffic.':
     ['open','short'].includes(planName)?'Shortest weighted path across 120 assignments to these five sites. Based on Stage 1 handoffs.':
     'Positions and rail bends only. Recorded work stays unchanged.';
   const delta=Math.round(100*planCost({origins,bends})/planCost(originalPlan))-100;
   $('planCost').textContent=editing?(moving?.reason||'Move buildings or orange joints'):`Stage 1 travel · ${delta===0?'Run 08 baseline':(delta>0?'+':'')+delta+'% vs Run 08'}`;
-  if(planName==='split'&&!editing)$('planCost').textContent='8 connections · 14 directed lanes';
+  if(pairedPlan()&&!editing)$('planCost').textContent='One loop · one entrance and one exit per station';
   $('planCost').title='Drawn length × number of Stage 1 packets. This does not measure run time.';
   $('art').classList.toggle('editing',editing);
 }
@@ -110,7 +107,7 @@ function togglePlans(on){
   planStatus();
 }
 function editHandles(){
-  if(!editing)return '';
+  if(!editing||pairedPlan())return '';
   return `<g class="joints">${drawnPaths({bends}).map(k=>{
     const b=bends[k],pts=b.length?b:[segment(trackPoints(+k[0],+k[1]),.5)];
     return pts.map((p,i)=>{
@@ -151,7 +148,7 @@ function editMove(hit,dx,dy){
   }
   const p=[hit.start[0]+dx,hit.start[1]+dy];
   if(hit.k)bends[hit.k][hit.j]=p;else origins[hit.index]=p;
-  const outside=p[0]<0||p[0]>1030||p[1]<10||p[1]>552;
+  const outside=pairedPlan()&&[true,false].some(d=>floorDistance(p,lead(hit.index,d)[0])<122)||p[0]<0||p[0]>1030||p[1]<10||p[1]>552;
   const overlap=hit.k?[...hit.k].some(i=>floorDistance(origins[i],p)<80):
     origins.some((a,i)=>i!==hit.index&&floorDistance(a,p)<182);
   const reason=outside?'Outside floor':overlap?'Too close to station':'';
@@ -173,16 +170,19 @@ function paintMove(){
   }
   // Reuse the buildings and the running packages. Reproject only changed rails.
   const affected=k=>hit.k?k===hit.k:k.includes(String(hit.index));
-  const bed=$('tracks').children;
-  drawnPaths({bends}).forEach((k,i)=>{
-    if(!affected(k))return;
-    const d=chain(trackPoints(+k[0],+k[1]).map(ground));
-    for(let j=i*3;j<i*3+3;j++)bed[j].setAttribute('d',d);
-  });
+  if(pairedPlan())$('tracks').innerHTML=pairedTracks();
+  else{
+    const bed=$('tracks').children;
+    drawnPaths({bends}).forEach((k,i)=>{
+      if(!affected(k))return;
+      const d=chain(trackPoints(+k[0],+k[1]).map(ground));
+      for(let j=i*3;j<i*3+3;j++)bed[j].setAttribute('d',d);
+    });
+  }
   transfers.forEach((t,i)=>{
     if(!affected([t.from,t.to].sort().join('')))return;
     t.points=trackPoints(t.from,t.to);
-    $('belts').children[i].setAttribute('d',chain(t.points.map(ground)));
+    if(!pairedPlan())t.belt.setAttribute('d',chain(t.points.map(ground)));
   });
   const joints=$('factory').querySelector('.joints');
   if(joints)joints.outerHTML=editHandles();
@@ -197,7 +197,7 @@ function endMove(hit,commit){
   const point=hit.k?bends[hit.k][hit.j]:origins[hit.index];
   if(commit&&!hit.reason&&floorDistance(point,hit.start)>.01){
     undoPlan=hit.before;
-    customPlan={origins,bends};planName='custom';
+    customPlan={origins,bends,loop:!!pairedPlan()};planName='custom';
     savePlan();
   }else restorePlan(hit.before);
   $('planPanel')?.classList.remove('invalid');

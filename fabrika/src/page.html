@@ -10,13 +10,13 @@
 <header data-pin="header">
 <button id="brand" aria-label="Fabrika overview"><svg width="38" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><g fill="currentColor"><path d="M25 1H31V7H29V9H27V11H25V14H25V18H21V9H15V11H11V7H15V5H21V4H23V3H25Z"/><g transform="rotate(180 16 16)"><path d="M25 1H31V7H29V9H27V11H25V14H25V18H21V9H15V11H11V7H15V5H21V4H23V3H25Z"/></g></g><rect x="12" y="12" width="8" height="8" fill="#fe4c06"/></svg><b>Fabrika</b><span>MEMORY LEAK</span></button>
 <nav id="modes"></nav>
-<div class="tools"><div role="group" id="flowCompare" aria-label="Floor comparison"><button data-layout="original">A · Original</button><button data-layout="split">B · Split lanes</button></div><button id="sources">Sources</button><button id="progress" aria-expanded="false"></button></div>
+<div class="tools"><div role="group" id="flowCompare" aria-label="Floor comparison"><button data-layout="original">A · Original</button><button data-layout="split">B · Shared belt</button></div><button id="sources">Sources</button><button id="progress" aria-expanded="false"></button></div>
 </header>
 <div><section id="review" hidden>
  <button id="place">+ Place pin</button><span id="hint">Anyone with the review link can read and add notes.</span>
  <button id="notes">Notes (0)</button><button id="share">Copy review link</button><button id="leave">Leave</button>
 </section><section id="stagebar"></section></div>
-<div id="main"><section id="art" data-pin="plate"></section><aside id="detail" data-pin="inspector"></aside></div>
+<div id="main"><section id="art" data-pin="plate"></section><aside id="detail" data-pin="inspector"><section id="packagePreview" class="taskCard" data-pin="parcel" aria-label="Package preview" hidden></section><div id="stationSheet"></div></aside></div>
 <footer data-pin="timeline">
 <div class="rail-head"><div id="controls" data-pin="controls"><button id="prev" aria-label="Previous event">◀│</button><button id="play" aria-label="Play replay">▶</button><button id="next" aria-label="Next event">│▶</button><select id="speed" aria-label="Replay speed" title="Story holds each record for reading. Other rates follow recorded time."><option value="story">Story</option><option value="1">1×</option><option value="10">10×</option><option value="30">30×</option><option value="60">60×</option><option value="120">120×</option><option value="300">300×</option><option value="600">600×</option></select></div><div id="stamp"></div><div id="trail"></div><button id="events">Event log</button></div>
 <div id="track" data-pin="clock"><div id="laneNames"></div><div id="bars"></div><span id="peek" hidden></span><input aria-label="Replay position" type="range" id="time" min="0" value="0"></div>

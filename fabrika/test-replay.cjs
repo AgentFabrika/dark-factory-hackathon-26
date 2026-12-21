@@ -23,7 +23,7 @@ async function test() {
     assert.equal(await page.evaluate(()=>parcel.job.end.i),12);
     await page.click('#packagePreview .solid');
     assert.deepEqual(await page.evaluate(()=>[idx,!!run,parcel?.e.i,parcel?.to]),[12,true,12,0]);
-    await page.click('.machine[data-seat="3"] .caption');
+    await page.click('.machine[data-seat="3"] .unit');
     assert.deepEqual(await page.evaluate(()=>[seat,!!run]),[3,true]);
     await page.click('#play');
     await page.click('#cameraHome');
@@ -44,14 +44,46 @@ async function test() {
     assert.equal(await page.locator('#stageinfo, .plate-top > div > small').count(),0);
     await page.evaluate(()=>go(2,4));
     await page.click('#evidence > summary');
-    assert.match(await page.innerText('#detail .stationWork'),/independent reference/);
-    await page.click('#detail .archiveBody [data-job="3"]');
+    assert.match(await page.innerText('#evidence .pastEntry'),/From Conductor/);
+    await page.click('#evidence > summary');
+    await page.click('.paperBody .workName[data-job="3"]');
+    const rect=await page.locator('#packagePreview').boundingBox();
+    await page.click('#taskToggle');
+    assert.equal((await page.locator('#packagePreview').boundingBox()).y,rect.y);
+    await page.click('#taskInfo [data-action=taskRule]');
+    assert.match(await page.innerText('#modal'),/independent reference/);
+    await page.keyboard.press('Escape');
     assert.equal(await page.getAttribute('#packagePreview','data-pin'),'packet-2-4');
     assert.match(await page.innerText('#packagePreview'),/02:25:30/);
     assert.match(await page.innerText('#packagePreview'),/02:06:40/);
     assert.equal(await page.evaluate(()=>operation(parcel.job).observed),null);
     await page.evaluate(()=>seek(log[3].time));
-    assert.match(await page.innerText('#packagePreview'),/full message is absent/);
+    assert.match(await page.innerText('#packagePreview'),/Read reply/);
+    await page.click('#packagePreview [data-post="3"]');
+    assert.equal(await page.evaluate(()=>$('rawPost').querySelector('pre').textContent===taskPosts.get(log[3]).text),true);
+    await page.keyboard.press('Escape');
+    await page.click('#closeParcel');
+    await page.evaluate(()=>{go(2,0);seek(7565)});
+    assert.equal(await page.locator('#ledger .wip').count(),4);
+    assert.deepEqual(await page.evaluate(()=>[taskPosts.size,all('.loopBed').length,all('.gateHousing[data-gate=in]').length,all('.gateHousing[data-gate=out]').length]),[59,1,5,5]);
+    assert.equal(await page.evaluate(()=>transfers.every(p=>p.visible)&&new Set(transfers.map(p=>p.start)).size===4),true);
+    assert.equal(await page.getAttribute('#motionSound','aria-pressed'),'false');
+    await page.click('#ledger [data-job="5"]');
+    assert.match(await page.innerText('#activity'),/Builder activity/);
+    await page.click('#packagePreview [data-post="2"]');
+    assert.ok(await page.locator('.chapter').count()>5);
+    assert.match(await page.innerText('#taskMessage .letterSummary'),/Builder/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(()=>clock),7565);
+    await page.click('#closeParcel');
+    assert.match(await page.innerText('#activity'),/Conductor activity/);
+    assert.deepEqual(await page.evaluate(()=>[callTimes.flat().length,callTimes.flat().filter(c=>c[2]).length]),[1794,1793]);
+    await page.evaluate(()=>{go(2,1);seek(7551)});
+    assert.equal(await page.isVisible('#activity'),false);
+    await page.evaluate(()=>seek(7554));
+    assert.match(await page.innerText('#activity'),/02:05:52/);
+    await page.evaluate(()=>seek(7551));
+    assert.equal(await page.isVisible('#activity'),false);
     const checks=await page.evaluate(()=>{
       for(const c of cycles)for(const j of c.jobs){
         const a=operation(j);
@@ -66,7 +98,7 @@ async function test() {
         for(const [i,t] of transfers.entries()){
           cargoPanel(i);
           if(parcel.e!==t.e||$('packagePreview').hidden)throw Error('Missing package at '+e.i);
-          if(t.node.getAttribute('transform').includes('NaN'))throw Error('Bad geometry at '+e.i);
+          if(!t.local&&(!t.node.hasAttribute('transform')||t.node.getAttribute('transform').includes('NaN')))throw Error('Bad geometry at '+e.i);
           if(t.job&&t.e.k==='BUILD'&&t.e.h!==t.job.end.h)throw Error('Wrong verdict at '+e.i);
           previews++;
         }
@@ -81,7 +113,7 @@ async function test() {
     assert.match(await page.innerText('.gate'),/28m 33s/);
     await page.click('.gate [data-go="16"]');
     assert.equal(await page.locator('.gain').count(),0);
-    await page.evaluate(()=>go(21));
+    await page.evaluate(()=>{go(21);$('evidence').open=false});
     await page.click('#evidence > summary');
     assert.match(await page.innerText('.output'),/52.45%/);
     await page.evaluate(()=>go(42));
@@ -99,10 +131,12 @@ async function test() {
       assert.deepEqual(await page.evaluate(()=>[idx,seat,parcel?.e.i,parcel?.to]),[id,agent,id,to]);
       assert(await page.isVisible('#packagePreview'));
     }
+    for(const id of [102,100,98]){
+      await page.click('#packagePreview .taskNav .link');
+      assert.equal(await page.evaluate(()=>parcel.e.i),id);
+    }
     await page.click('#closeParcel');
     await page.evaluate(()=>go(2,0));
-    assert.equal(await page.locator('.paperBody .wip').count(),4);
-    assert.deepEqual(await page.evaluate(()=>[taskPosts.size, all('#tracks .linePair').length]),[59,14]);
     if(/^https?:/.test(base)){
       await page.waitForFunction(()=>desk?.against());
       await page.click('#versions');

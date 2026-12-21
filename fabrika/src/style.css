@@ -784,3 +784,135 @@ body.split{background:var(--fog)}
   #art .plate-top #scene{font-size:20px}
   #art #storyNotice .openNotice b{padding-inline:5px}
 }
+/* Shared belt and stable reading area */
+#factory .runningbelt{stroke-width:7;stroke-dasharray:11 15;animation-name:feed;opacity:.8}
+@keyframes feed{to{stroke-dashoffset:-52}}
+#factory .runningbelt.tracked{stroke-width:11;opacity:1}
+#factory .machine .caption rect:first-child{opacity:.87}
+#factory .machine .caption text:nth-child(4){font-size:24px}
+#factory .machine .caption text:nth-child(5){display:none}
+#factory .machine .caption{transition:none}
+#factory .machine.muted{--ink:color-mix(in srgb,#191919 55%,var(--paper));--accent:var(--ink)}
+#factory .machine .halo{stroke-dasharray:5 8;stroke-width:2}
+#factory .machine .motionRim{stroke:var(--accent);stroke-width:3}
+#factory .gateHousing .roller{stroke:var(--sub);stroke-width:2}
+#factory .gateHousing .roller[stroke="var(--accent)"]{stroke:var(--accent)}
+#factory .cargo.tracked circle{stroke-width:2.2}
+#factory .cargo:is(:hover,:focus-visible){filter:none}
+#factory .cargo:is(:hover,:focus-visible) circle{stroke:var(--ink);stroke-width:2}
+#art:not(.editing) .drawing{margin-top:5px}
+#app:not(.clean) #art .plate-top h1{font-size:clamp(27px,2.3vw,44px);text-wrap:balance}
+#art .floor-actions button{color:var(--sub);font-size:12px}
+#art .floor-actions button:hover{color:var(--ink);background:var(--fog)}
+#art #goal,#art #storyNotice:not([hidden]){margin:5px 0 0}
+#art #storyNotice:not([hidden]){height:24px}
+#art #goal{line-height:24px;font-size:14px;min-height:24px}
+#art #storyNotice button b{padding:6px 8px}
+#detail,#stationSheet,.sheet,.archiveBody,.traceStation{min-width:0;overflow-wrap:anywhere}
+#detail{overscroll-behavior:contain;scrollbar-width:thin}
+#detail .sheet .paperBody{padding-top:16px}
+#detail .sheet .paperBody h3,#detail #packagePreview h3{font:clamp(19px,1.42vw,26px)/1.17 Bold;letter-spacing:-.035em}
+#detail .sheet .paperBody>p{font-size:clamp(14px,1vw,16px);margin:4px 0 10px}
+#detail .sheet .paperBody .wip{padding-block:9px}
+#detail .sheet .workName span{font:12px var(--mono);padding:2px 4px;color:var(--ink);background:var(--accent);margin-right:5px}
+#detail :is(.sheet,.taskCard) button:hover{text-decoration:none;box-shadow:none;color:var(--ink);background:var(--fog)}
+#detail .sheet .sheetActions{margin:10px 0 16px;gap:13px;flex-wrap:wrap}
+#detail .sheet .sheetActions button{background:none;border:none;padding:2px 0;color:var(--sub);font:14px/1.4 Bold}
+#detail .sheet .sheetActions button:hover,#detail button[data-letter]:hover,#detail .ref:hover{color:var(--ink);background:transparent;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px;box-shadow:none}
+#detail .sheet .until{padding:2px 0}
+#ledger{padding-top:8px}
+#detail .ledgerRow,#detail .ledgerRow.wip{padding:9px 0 8px;min-height:42px}
+#detail .ledgerRow+.ledgerRow{border-top:0}
+#detail .sheet .ledgerLine{display:grid;grid-template-columns:14px minmax(58px,auto) 1fr auto;gap:7px;align-items:baseline}
+.ledgerLine button{padding:0;text-align:left;line-height:1.3}
+.ledgerLine i,.ruleCheck i{font:14px/1 Bold;width:13px;height:13px;border:1px solid var(--rim);align-self:center}
+.ledgerLine :is(.rowTask,.outcomeLink){font:13px/1.3 Sans;color:var(--sub)}
+.ledgerLine .outcomeLink{font-family:Bold;color:var(--ink)}
+#detail .ledgerRow .workmeter{height:2px;margin:6px 0 0 21px}
+.ledgerDone i{color:var(--ink);border-color:transparent}
+.ledgerDone:not(.issue) .rowTask,.ruleCheck.ledgerDone span{text-decoration:line-through;text-decoration-color:var(--rim)}
+.ledgerDone.issue :is(.outcomeLink,i){color:var(--ink);background:var(--accent)}
+.ledgerDone.justDone i{animation:checkMark .45s ease-out}
+.ledgerDone.justDone .rowTask{animation:inkRule .48s ease-out}
+@keyframes inkRule{from{text-decoration-color:transparent}to{text-decoration-color:var(--rim)}}
+@keyframes checkMark{0%{transform:scale(.55);opacity:.2}60%{transform:scale(1.12);color:var(--accent)}100%{transform:scale(1)}}
+#detail :is(#requirements,#evidence,.pastEntry)>summary,.chapter>summary,#rawPost summary{
+ display:flex;align-items:center;gap:10px;cursor:pointer;font:14px/1.4 Bold;list-style:none;min-height:40px;padding:10px 0}
+:is(#requirements,#evidence,.pastEntry,.chapter,#rawPost)>summary::-webkit-details-marker{display:none}
+#detail :is(#requirements,#evidence,.pastEntry)>summary::after,.chapter>summary::after,#rawPost summary::after{content:'+';font:15px var(--mono);color:var(--sub);margin-left:2px}
+#detail :is(#requirements,#evidence,.pastEntry)[open]>summary::after,.chapter[open]>summary::after,#rawPost[open] summary::after{content:'−'}
+#detail #requirements{margin-top:7px;border-top:1px solid var(--rim)}
+#detail :is(#requirements,#evidence,.pastEntry)>summary span:last-child{margin-left:auto;font:12px/1.3 var(--mono);color:var(--sub)}
+#detail #evidence{margin-top:8px}
+#detail .ruleCheck{padding:6px 0;display:flex;align-items:start;gap:8px;font-size:13px}
+#detail .ruleCheck i{border:none;align-self:start;flex:none;margin-top:3px}
+#detail .ledgerSource{font-size:13px}
+#detail .pastEntry{border-top:1px solid var(--rim)}
+#detail .pastEntry .ref{font:13px Sans;margin:4px 10px 9px 0}
+#detail .pastEntry>summary span:last-child{font:13px Sans;text-align:right}
+#detail .pastEntry time,.toolLine time,.voice time{font:11px/1.5 var(--mono);color:var(--sub);white-space:nowrap}
+#detail .references{padding:6px 0 20px;gap:10px}
+#detail .archiveBody{margin:0;padding:0}
+#detail #activity{padding:10px 0;border-top:1px solid var(--rim);margin:6px 0 0}
+#activity>div:first-child,.toolLine,.voice,.letterTop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#activity>div:first-child{font-size:14px;margin-bottom:5px}
+#activity button{padding:0}
+#activity [data-tool-log],.toolLine code{color:var(--sub);font:12px Sans}
+.toolLine,.voice{padding:4px 0;font:14px/1.4 Sans}
+.toolLine span,.voice span{flex:1;min-width:0;text-align:left}
+#activity .voice{width:100%;margin:6px 0 0}
+.voice span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:14px/1.45 Sans}
+.toolLog .toolLine{padding:9px 0;border-top:1px solid var(--rim)}
+/* A receipt replaces the station summary, in the same column. */
+#detail #packagePreview{position:static;max-height:none;overflow:visible;width:100%;font:14px/1.4 Sans;padding:0;margin:0;border:0;box-shadow:none;background:none}
+#detail #packagePreview:not([hidden])+#stationSheet .sheet>:is(.row,.paperBody,.sheetActions){display:none}
+#detail #packagePreview .taskRoute{padding:2px 0 14px;border-bottom:1px solid var(--ink);gap:10px}
+#detail #packagePreview .taskRoute button{color:var(--ink);font:16px Bold;text-align:left}
+#detail #packagePreview #closeParcel{font:23px/1 Sans;text-align:center;margin:0}
+#detail #packagePreview h3{margin:17px 0 12px}
+#detail #packagePreview .taskNav{flex-wrap:wrap;gap:5px 10px;padding:5px 0}
+#detail #packagePreview .taskNav .solid{margin-left:auto;font:14px Bold;padding:4px 0}
+#detail #packagePreview .taskNav .link{font:13px Sans}
+#detail #packagePreview .packetActions{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}
+#detail #packagePreview .packetActions button{font:14px Sans;color:var(--ink)}
+#detail #packagePreview .packetActions [data-post]{font-family:Bold}
+#detail #packagePreview #taskInfo{border:none;padding:0;font:14px/1.45 Sans;margin:0 0 18px}
+#detail #packagePreview #taskInfo .row{font-size:14px}
+#detail #packagePreview #taskInfo button{font:13px Bold;padding:5px 0;text-decoration:none}
+#modal:has(#taskMessage){width:min(730px,95vw);scrollbar-gutter:stable}
+#taskMessage{line-height:1.54;overflow-wrap:anywhere}
+#taskMessage .letterTop{margin-bottom:16px;flex-wrap:wrap}
+#taskMessage .letterTop code{color:var(--sub);font-size:12px}
+#taskMessage .letterSummary{padding:0 16px;border-left:3px solid var(--accent);margin:22px 0}
+#taskMessage p,#taskMessage blockquote{font:16px/1.55 Sans;color:var(--ink);margin:7px 0 16px}
+#taskMessage h4{font:18px Bold;margin:1.4em 0 .4em}
+#taskMessage .letterItem{display:flex;align-items:baseline;gap:12px}
+#taskMessage code{background:var(--fog);font:13px var(--mono);padding:1px 3px}
+#taskMessage .letterTable{overflow:auto}
+#taskMessage table{width:100%;border-collapse:collapse;margin:12px 0 20px}
+#taskMessage td,#taskMessage th{text-align:left;padding:8px;border-bottom:1px solid var(--rim);vertical-align:top}
+.chapter,#rawPost{border-top:1px solid var(--rim)}
+#taskMessage :is(.chapter,#rawPost)>summary{justify-content:space-between;font-size:16px;padding-block:14px}
+#taskMessage #rawPost summary{font:13px Sans;color:var(--sub)}
+#taskMessage pre{font-size:13px}
+@media(max-width:800px){
+  #app:not(.clean) #art .plate-top h1{font-size:clamp(21px,5.1vw,28px)}
+  #art #goal{font-size:12px;line-height:1.4}
+  #app:not(.clean) #art[data-mode=floor]{grid-template-rows:auto auto auto}
+  #detail{overscroll-behavior:auto}
+  #detail #packagePreview{scroll-margin-top:18px}
+  #detail .sheet .ledgerLine{gap:5px}
+  #detail .ledgerLine .rowTask{font-size:12px}
+  #taskMessage p,#taskMessage blockquote{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.ledgerDone.justDone :is(i,.rowTask){animation:none}}
+
+
+#detail #packagePreview:not([hidden])+#stationSheet #evidence{display:none}
+#factory .machine.muted .caption text[text-anchor]{fill:var(--paper)}
+.shipping{position:relative}
+.shipping:has(#cargoHint:not([hidden])) :is(#sequence,#waiting){visibility:hidden}
+.shipping #cargoHint{inset:0;width:100%;display:flex;align-items:center;border:0;box-shadow:none;gap:12px;padding:5px 0 0;pointer-events:none}
+.shipping #cargoHint small{font:13px Mono;text-transform:none;letter-spacing:0}
+.shipping #cargoHint b{font:15px Bold;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shipping #cargoHint .row{margin-left:auto;flex-shrink:0}

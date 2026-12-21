@@ -37,10 +37,10 @@ function keep(){
 }
 function restore(h){
   const q=new URLSearchParams(h.replace(/^#/,''));
-  if(!h)q.set('t','7552');
+  if(!h){q.set('t','7565');q.set('r','0')}
   idx=q.has('e')&&log[+q.get('e')]?+q.get('e'):q.get('play')==='repair'?intro.i:cycles[0].open.i;
   // The main view omits its default layout when mirroring or switching sources.
-  // Split lanes is the default here. Preserve explicit layout choices on reload.
+  // The shared belt is the default here. Preserve explicit layout choices on reload.
   usePlan(q.get('l')||'split',false);loadCamera(q.get('q'));readParcel(q.get('c'));
   const e=log[idx];clock=clamp(+q.get('t')||e.time,e.time,Math.max(e.time,(log[idx+1]?.time??last+1)-1));
   seat=q.has('r')&&roles[+q.get('r')]?+q.get('r'):-1;
@@ -82,8 +82,8 @@ function floor(){
     <div class="floor-actions"><button id="runTransfer" title="Replay the first assignment and its reply">↺ Dispatch</button><button data-replay="0">Start run</button>
     <button id="showFailure" title="Open the failed load test and follow the fix">Jump to FAIL</button><button id="spread" aria-pressed="false">⤢ Explode</button></div></div>
     <div class="drawing">${drawFloor()}${cameraTools()}</div>
-    ${planPanel()}<aside id="cargoHint" hidden></aside><section id="packagePreview" data-pin="parcel" aria-label="Package preview" hidden></section>
-    <div class="shipping" data-pin="handoff"><div id="sequence"></div><div id="waiting"></div></div>`;
+    ${planPanel()}
+    <div class="shipping" data-pin="handoff"><aside id="cargoHint" hidden></aside><div id="sequence"></div><div id="waiting"></div></div>`;
 }
 function overview(){
   return `<div id="diagram" data-pin="brief">
@@ -121,6 +121,7 @@ function render(){
   all('#laneNames button').forEach((b,i)=>b.classList.toggle('active',i===(seat<0?e.r:seat)));
   all('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
   $('inspect').classList.toggle('on',mode==='floor'&&seat>=0);
+  if(seat>=0)document.querySelector('[data-mode=floor]').classList.remove('on');
   all('#stagebar button').forEach((b,i)=>{
     const current=e.s===i+1;b.classList.toggle('on',current);
     b.querySelector('small').textContent=idx>=closeOf(i+1).i?'✓ Closed':current?'In progress':'';
@@ -128,7 +129,7 @@ function render(){
   if(mode==='floor'){
     if($('factory').dataset.angle!==cameraKey())$('factory').outerHTML=drawFloor();
     showTraffic(e);paintCamera();paintParcel();planStatus();hooks.follow?.();recordNotice(e);
-  }else parcel=null;
+  }else{parcel=null;$('packagePreview').hidden=true}
   const detail=$('detail'),same=detail.dataset.station===String(seat)&&detail.dataset.mode===mode;
   const scroll=same?detail.scrollTop:0;
   const html=mode==='overview'?summary():inspectWork(e,seat);
@@ -138,12 +139,20 @@ function render(){
     const top=detail.getBoundingClientRect().top;
     const anchor=scroll&&run&&all('#detail [data-pin]').find(n=>n.getBoundingClientRect().bottom>top+6);
     const before=anchor&&anchor.getBoundingClientRect().top;
-    detail.innerHTML=detail.source=html;
+    const open=all('#stationSheet details[open][id]').map(n=>n.id);
+    const last=detail.dataset.event;
+    $('traceReader')?.remove();detail.querySelector('.traceVersion')?.remove();
+    $('stationSheet').innerHTML=detail.source=html;
+    if(same&&detail.dataset.stage===String(e.s))for(const id of open){if($(id))$(id).open=true}
+    if(run&&last!=null&&e.i===Number(last)+1&&motionOK()){
+      for(const n of all('.ledgerDone[data-arrival="'+idx+'"]'))n.classList.add('justDone');
+    }
+    detail.dataset.event=idx;detail.dataset.stage=e.s;
     if(focus){
       const next=all('#detail button').find(b=>['action','seat','go'].some(k=>focus[k]!=null&&b.dataset[k]===focus[k]));
       if(next)next.focus({preventScroll:true});
     }
-    if(!scroll)settle(detail);
+    if(!scroll&&(!same||last!==String(idx)))settle(document.querySelector('#detail .paperBody'));
     detail.scrollTop=scroll;
     if(anchor){
       const after=all('#detail [data-pin]').find(n=>n.dataset.pin===anchor.dataset.pin);
@@ -187,7 +196,7 @@ function tick(now){
 }
 function togglePlay(){
   if(run)return pause();
-  if(clock>=last)go(0);
+  if(clock>=last)go(0,0);
   if(mode!=='floor'){mode='floor';render()}
   setPlaying(true);run=requestAnimationFrame(tick);hooks.render?.();
 }
@@ -256,7 +265,8 @@ function bind(){
       return;
     }
     if(!event.target.closest('#runTransfer'))return;
-    go(cycles[0].open.i,0);seek(7538);
+    const opening=cycles[0].open;
+    go(opening.i,0);seek(Math.floor(sec(taskPosts.get(opening).at)));keep();
     if(motionOK())togglePlay();
   });
   $('play').onclick=togglePlay;$('events').onclick=showLog;
@@ -266,8 +276,8 @@ function bind(){
   $('x').onclick=()=>$('modal').close();
   $('progress').onclick=()=>{$('todo').hidden=!$('todo').hidden;$('progress').setAttribute('aria-expanded',String(!$('todo').hidden))};
   $('sources').onclick=()=>modal('Sources / '+VER,`<h2>Exposure · BAND Run 08</h2><p class="lead">One human dispatch, five agents and four stages. A reconstruction of the run on 21 December 2026.</p>
-    <h3>What the clock shows</h3><p>${log.length} records from the four stage ledgers, the archive summary and 52 agent commits. Packet details include 59 redacted agent messages from the separate Exposure-10 export. The clock starts at the ledger opening, which precedes the first assignment by 7 seconds. Numbers on boxes identify paired work in the replay. Rails and processing movements are illustrative. Nudge times are precise to the minute. The FIX timestamp is an upper bound from Git. The final sender is unknown.</p>
-    <p>The five lanes run from Conductor to Evaluator in station number order. Story playback compresses long intervals and holds short events. The timer counts down to the recorded reply and includes waiting. SPEC and LOAD carry the build number. The Conductor’s ledger can lag behind the reply until its next commit. The belts show selected handoffs from the role contracts. Package positions show replay progress, not network timing. Pale ticks indicate commits and dark ticks indicate records. The accent marks activity, the failed check and the repair. Select a station for its trace or a package to inspect its destination. Ledger excerpts are selected from the recorded Git revisions.</p>
+    <h3>What the clock shows</h3><p>${log.length} records from the four stage ledgers, the archive summary and 52 agent commits. Activity shows 1,794 tool calls from the same room, with result times for 1,793 matches. The public view contains only tool categories, times and error flags. Packet details include 59 redacted agent messages from the separate Exposure-10 export. The clock starts at the ledger opening, which precedes the first assignment by 7 seconds. Numbers on boxes identify paired work in the replay. On the shared belt, orange boxes are requests and carbon boxes with orange tape are replies. The four assignment copies leave in sequence for readability. Movement and intake are illustrative. A recorded contract can start work inside a station without a new dispatch. Nudge times are precise to the minute. The FIX timestamp is an upper bound from Git. The final sender is unknown.</p>
+    <p>The five lanes run from Conductor to Evaluator in station number order. Story playback compresses long intervals and holds short events. The timer counts down to the recorded reply and includes waiting. SPEC and LOAD carry the build number. The Conductor’s ledger can lag behind the reply until its next commit. The belts show selected handoffs from the role contracts. Package movement illustrates routing. The recorded times come from the archive. Pale ticks indicate commits and dark ticks indicate records. The accent marks activity, the failed check and the repair. Select a station for its trace or a package to inspect its destination. Ledger excerpts are selected from the recorded Git revisions.</p>
     <h3>What can be verified</h3><p>All four closing trees match the archived stage folders. Policy files match their handoffs. Every performance number here comes from the team’s Evaluator. Official scores are unknown.</p>
     <p><code>factory5 · archive ${DATA.archive} · band-run8-2026-12-21<br>README.md · agent-history.bundle · ledger-1…4.md</code></p>
     ${hosted?`<a class="hollow" href="${esc(location.pathname+location.search)}" download="Fabrika.html">Download offline replay ↓</a>`:''}`,'sources');
@@ -288,7 +298,7 @@ function bind(){
       if(playing&&idx<log.length-1)togglePlay();
     }
     if(d.mode){pause();mode=d.mode;seat=-1;render()}
-    if(d.stage){const start=cycles[+d.stage-1].open.i;if(run)replayAt(start);else go(start)}
+    if(d.stage){const start=cycles[+d.stage-1].open.i;if(run)replayAt(start);else go(start,0)}
     if(d.seat!=null){dismissParcel();mode='floor';seat=+d.seat;$('detail').scrollTop=0;render()}
     if(d.action)actions[d.action]?.();
     if(el.id==='spread'){exploded=!exploded;render()}
@@ -306,13 +316,13 @@ function bind(){
 function start(){
   const replay=new URLSearchParams(location.hash.slice(1)).get('play');
   const auto=!!location.hash&&startPlaying(replay);
-  restore(location.hash||'#l=split&e=18&t=10897&r=1');bars();bind();
+  restore(location.hash);bars();bind();
   bindVersions();
   if(hosted&&!embedded){$('progress').textContent='Worklist';refresh();setInterval(refresh,4200)}
   else $('progress').hidden=true;
   const key=new URLSearchParams(location.hash.slice(1)).get('p');
   if(!embedded)hooks.start?.();render();openPanel(key);if(!embedded)hooks.ready?.();
-  if(auto&&!panel&&!$('write').open){if(replay==='run')go(0);togglePlay()}
+  if(auto&&!panel&&!$('write').open){if(replay==='run')go(0,0);togglePlay()}
 }
 window.addEventListener('DOMContentLoaded',start);
 window.addEventListener('hashchange',()=>{pauseBeforeHash()});

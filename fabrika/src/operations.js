@@ -77,82 +77,117 @@ function indexTaskPosts(messages,events){
   }
   return matches;
 }
+// This is a reader for the redacted room export. Treat the body as text;
+// only the archive's fixed blocks and inline emphasis can create markup.
+function letterInline(text){
+  return esc(text).replace(/\x60([^\x60\n]+)\x60/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+}
+function letterBlocks(lines){
+  let html='',i=0;
+  const block=/^\s*(?:#{1,4} |[-*] |\d+\. |[|>]|\x60{3}|[A-Z][\w /(),.-]{1,45}: )/;
+  while(i<lines.length){
+    const line=lines[i++].trim();
+    if(!line)continue;
+    if(line.startsWith('```')){
+      const rows=[];
+      while(i<lines.length&&!lines[i].trim().startsWith('```'))rows.push(lines[i++]);
+      i++;html+='<pre>'+esc(rows.join('\n'))+'</pre>';continue;
+    }
+    if(line.startsWith('|')){
+      const rows=[line];
+      while(i<lines.length&&lines[i].trim().startsWith('|'))rows.push(lines[i++].trim());
+      html+='<div class="letterTable"><table>'+rows.filter(row=>!/^[|:\s-]+$/.test(row)).map((row,j)=>{
+        const tag=j?'td':'th';
+        return '<tr>'+row.replace(/^\||\|$/g,'').split('|').map(l=>`<${tag}>${letterInline(l.trim())}</${tag}>`).join('')+'</tr>';
+      }).join('')+'</table></div>';continue;
+    }
+    if(/^#+ /.test(line)){html+='<h4>'+letterInline(line.replace(/^#+ /,''))+'</h4>';continue}
+    if(line.startsWith('>')){
+      const group=[line];
+      while(i<lines.length&&lines[i].trim().startsWith('>'))group.push(lines[i++].trim());
+      html+='<blockquote>'+letterInline(group.map(l=>l.slice(1)).join(' '))+'</blockquote>';continue;
+    }
+    const parts=[line];
+    while(i<lines.length&&lines[i].trim()&&!block.test(lines[i]))parts.push(lines[i++].trim());
+    const text=parts.join(' '),list=text.match(/^([-*]|\d+\.) (.*)/);
+    if(list){html+=`<p class="letterItem"><span>${list[1].length===1?'•':list[1]}</span><span>${letterInline(list[2])}</span></p>`;continue}
+    const key=text.match(/^([A-Z][\w /(),.-]{1,45}): (.*)/);
+    html+=key?`<p><b>${esc(key[1])}</b> &nbsp;${letterInline(key[2])}</p>`:'<p>'+letterInline(text)+'</p>';
+  }
+  return html;
+}
+function letterContent(post){
+  const lines=post.text.split('\n').slice(1);
+  if(lines[0]?.startsWith('@'))lines.shift();
+  const parts=lines.filter(l=>!/^part \d+\/\d+$|^Objective: yes$|^@Conductor$/i.test(l));
+  if(post.verb!=='ASSIGN')return letterBlocks(parts);
+  const sections=[{title:'Working agreement',lines:[]}];
+  for(const line of parts){
+    if(/^#{1,2} /.test(line))sections.push({title:line.replace(/^#+ /,''),lines:[]});
+    else sections.at(-1).lines.push(line);
+  }
+  return sections.filter(s=>s.lines.join('').trim()).map(s=>`<details class="chapter"><summary>${esc(s.title)}</summary>${letterBlocks(s.lines)}</details>`).join('');
+}
 function readTaskPost(e,context=parcel){
   const post=taskPosts.get(e);if(!post)return;
+  const role=context?.to||Math.max(seat,0);
+  const title={OPEN:'Assignment',HANDOFF:'Policy handoff',CONTRACT:'Contract',NUDGED:'Reminder',BUILD:'Build',FIX:'Repair request',FAIL:'Failed load test',ACCEPT:'Specification accepted',PASS:'Load test passed',CLOSE:'Stage closed'}[e.k]||post.verb;
+  const assignment=e.k==='OPEN',who=roles[role].name;
+  const job=assignment&&cycle().jobs.find(j=>j.start===e&&j.r===role);
+  const summary=assignment?(job?operation(job).rule:stages[e.s-1].desc):'';
   const later=clock<sec(post.at.slice(0,8));
-  const title=post.verb==='BLOCKED'?e.k:post.verb;
-  modal('BAND archive / Stage '+e.s,`<article id="taskMessage">
-    <small>${post.at} UTC${later?' · Later in replay':''}</small>
-    <div class="row">
-      <h2>${title} · ${esc(post.author)}</h2>
-      <div class="postSwitch" role="group" aria-label="Packet messages">${taskPostButtons(context.e,context.job,context)}</div>
-    </div>
-    <p>Private details redacted. Mentions use role names.</p>
-    <pre></pre>
+  modal('Stage '+e.s+'  /  '+title,`<article id="taskMessage" data-pin="message-${e.i}">
+    <div class="letterTop"><h2>${esc(post.author)}</h2><code>${post.at.slice(0,8)} UTC${later?' · later in replay':''}</code></div>
+    ${assignment?`<div class="letterSummary"><b>${job?who+'’s task':'Stage objective'}</b><p>${esc(summary)}</p></div>`:''}
+    <div class="letterText">${letterContent(post)}</div>
+    <details id="rawPost"><summary>Original BAND message · private details redacted</summary><pre></pre></details>
   </article>`);
-  const reader=$('taskMessage');
-  reader.querySelector('pre').textContent=post.text;
-  bindTaskPosts(reader,context);
-  const active=reader.querySelector('[data-post="'+e.i+'"]');if(!active)return;
-  active.setAttribute('aria-pressed','true');
-  active.focus({preventScroll:true});
+  $('rawPost').querySelector('pre').textContent=post.text;
 }
+
 function bindTaskPosts(container,context=parcel){
   for(const b of container.querySelectorAll('[data-post]')){
     b.onclick=()=>readTaskPost(log[+b.dataset.post],context);
   }
 }
-function taskPostButtons(e,job,context=parcel){
-  const link=(entry,label)=>{
-    const post=taskPosts.get(entry);if(!post)return '';
-    const title=actor(entry)+' · '+post.at.slice(0,8)+' UTC';
-    return `<button data-post="${entry.i}" title="${title}">${label||(entry.k==='OPEN'?'ASSIGN':entry.k)}</button>`;
-  };
-  let links='';
-  if(job){
-    links=link(e);
-    if(e.k==='BUILD'){
-      const update=cycle().events.find(x=>x.k==='BUILD'&&x.h===e.h&&x.i>e.i&&known(x));
-      if(update)links+=link(update,'Update');
-    }
-    // The floor coalesces a reminder with work already on the same route.
-    const nudge=cycle().events.find(n=>n.k==='NUDGED'&&known(n)&&n.i>e.i&&n.i<job.end.i&&
-      n.r===job.from&&routes(n).includes(job.r)&&taskPosts.get(n)?.text.includes('Awaited: '+job.end.k+' on stage '+e.s));
-    if(nudge)links+=link(nudge,'Nudge');
-    // Keep an unseen verdict out of the preview. Reading it is opt-in.
-    links+=link(job.end,!known(job.end)&&e.k==='BUILD'?'Reply':null);
-  }else if(e.k==='BUILD'){
-    const version=cycle().versions.find(v=>v.e.h===e.h);
-    links=link(e);
-    if(version)for(const reply of [version.check,version.test]){
-      if(!context||context.to===0||context.to===reply.r)links+=link(reply,actor(reply));
-    }
-  }else{
-    const source=cycle().jobs.find(j=>j.end===e)?.start;
-    links=link(source)+link(e);
-  }
-  return links;
-}
-function taskArchive(e,job){
-  const links=taskPostButtons(e,job);
-  if(!links)return '';
-  return `<div class="row archive"><span>BAND archive</span>${links}</div>`;
-}
 // Follow a job's recorded output, even when another revision arrived first.
 // Delivery to the Conductor shows both checks. A repair returns to the
 // reviewer whose verdict triggered it.
+function repairCause(c){
+  if(!c.fix)return;
+  const failed=c.versions.find(v=>v.e.h===c.fix.h)?.test;
+  if(failed?.k==='FAIL'&&failed.i<c.fix.i)return failed;
+}
 function replyTarget(job,c){
   const e=job.end;
   if(e.k==='HANDOFF')return 1;
-  if(e.k==='BUILD'&&job.start===c.fix){
-    const failed=c.versions.find(v=>v.e.h===c.fix.h)?.test;
-    if(failed?.k==='FAIL'&&failed.i<c.fix.i)return failed.r;
-  }
+  if(e.k==='BUILD'&&job.start===c.fix)return repairCause(c)?.r??0;
   return 0;
 }
 function packetLink(e,to,label,forward=true){
-  const route=roles[e.r].name+' → '+roles[to].name;
-  return `<button class="${forward?'solid':'link'}" data-go="${e.i}" data-packet="${e.i}.${to}" title="${route} · ${e.t} UTC">${label}${forward?' →':''}</button>`;
+  const route=e.r===to?roles[to].name:roles[e.r].name+' → '+roles[to].name;
+  const action=forward?'Jump to '+({HANDOFF:'policy handoff',CONTRACT:'contract',FIX:'repair',BUILD:'build',CLOSE:'close',Verdict:'verdict'}[label.split(' · ')[0]]||label.split(' · ')[0])+label.slice(label.split(' · ')[0].length):label;
+  return `<button class="${forward?'solid':'link'}" data-go="${e.i}" data-packet="${e.i}.${to}" title="${route} · ${e.t} UTC">${action}${forward?' →':''}</button>`;
+}
+function nudgedJob(c,e,to){
+  return c.jobs.find(j=>j.r===to&&j.start.i<e.i&&j.end.i>e.i&&
+    (j.start.k!=='BUILD'||j.start.h===e.h));
+}
+// The source belongs to the packet. It must also work on a fresh deep link.
+function packetPrevious(e,to){
+  const c=cycle();
+  const back=(entry,r)=>packetLink(entry,r,'← '+(entry.k==='OPEN'?'ASSIGN':entry.k),false);
+  const input=e.k==='NUDGED'?nudgedJob(c,e,to):c.jobs.find(j=>j.end===e);
+  if(input)return back(input.start,input.r);
+  if(e===c.fix){
+    const failed=repairCause(c);
+    if(failed)return back(failed,0);
+  }
+  const version=c.versions.find(v=>v.e.h===e.h);
+  if(e.k==='BUILD'&&version?.e.i<e.i)return back(version.e,to);
+  if(e.k==='CLOSE'&&version?.test.k==='PASS'&&version.test.i<e.i&&version.check.i<e.i)
+    return back(version.test,0);
+  return '';
 }
 function packetNext(e,to,job){
   const c=cycle(),version=c.versions.find(v=>v.e.h===e.h);
@@ -163,7 +198,7 @@ function packetNext(e,to,job){
     const time=known(end)?end.t:`<span data-remaining="${end.i}"></span>`;
     return packetLink(end,replyTarget(job,c),label+' · '+time);
   }
-  if(e.k==='FAIL'&&c.fix&&c.fix.h===e.h&&c.fix.i>e.i)return packetLink(c.fix,1,'FIX');
+  if(e.k==='FAIL'&&e===repairCause(c))return packetLink(c.fix,1,'FIX');
   if(e.k==='BUILD'&&version){
     // A repeated post may have only one review left. Never send it back
     // to a check that was already finished when the update went out.
@@ -173,8 +208,7 @@ function packetNext(e,to,job){
   if(e.k==='ACCEPT'&&version?.test.i>e.i)return packetLink(version.test,0,'Evaluator');
   if(e.k==='PASS'&&c.close.h===e.h&&version?.check.i<e.i&&c.close.i>e.i)
     return packetLink(c.close,e.r,'CLOSE');
-  const follow=c.jobs.find(j=>j.start===e||
-    (e.k==='NUDGED'&&j.r===to&&j.start.i<e.i&&j.end.i>e.i&&(j.start.k!=='BUILD'||j.start.h===e.h)));
+  const follow=e.k==='NUDGED'?nudgedJob(c,e,to):c.jobs.find(j=>j.start===e);
   if(follow)return packetLink(follow.end,replyTarget(follow,c),follow.start.k==='BUILD'?verdict(follow.end):follow.end.k);
   if(e.k==='HANDOFF'&&e.h){
     // Stage 4 starts the integration from FIX. The Builder names the
@@ -188,38 +222,6 @@ function packetNext(e,to,job){
     if(first)return packetLink(first.start,first.r,'First BUILD');
   }
   return '';
-}
-// Use the stage's own records. Seeing a post never establishes delivery.
-function taskInputs(j,a){
-  const c=cycle();
-  const link=(e,label)=>packetLink(e,e.k==='FIX'?j.r:0,label,false);
-  // Pending links open an existing packet. Only recorded links move the clock.
-  const related=job=>{
-    if(!job)return '';
-    const e=job.end,role=actor(e);
-    return known(e)?link(e,role+(e.k==='CONTRACT'?' ✓':' · '+e.k)):
-      `<button class="link" data-job="${e.i}">${role} pending</button>`;
-  };
-  if(a.kind==='define'){
-    const entry=ledgers().find(b=>b.book.entry.includes('ASSIGN parts'));
-    const count=entry?.book.entry.match(/ASSIGN parts 1\/(\d+)\.\.\1\/\1\b/)?.[1];
-    return `<div class="row"><button class="link" data-action="req" aria-label="Read stage requirements extracted from the ledger">Requirements</button>
-      ${count?`<button class="link" data-action="ledger">${count} parts sent</button>`:''}</div>
-      <div>All parts required. Receipt unknown.</div>`;
-  }
-  if(a.kind==='search'){
-    const contract=r=>c.jobs.find(k=>k.start===c.open&&k.r===r);
-    const builder=contract(1),evaluator=contract(4);
-    return `<div class="row">${related(builder)}${related(evaluator)}</div>
-      <div>${!known(builder?.end)?'Builder’s interface needed first.':!known(evaluator?.end)?'Local evaluator only until scoring is defined.':'Both contracts are on record.'}</div>`;
-  }
-  if(a.input==='BUILD'){
-    const other=c.jobs.find(k=>k.start===j.start&&k.r!==j.r);
-    return `<div class="row"><code>${a.revision}</code>${related(other)}</div>
-      <div>Check this revision once.</div>`;
-  }
-  const cause=a.kind==='repair'?c.events.find(e=>e.k==='FAIL'&&e.h===a.revision):null;
-  return `<div class="row">${link(j.start,a.input+' '+a.basis)}${cause?link(cause,'FAIL'):''}</div>`;
 }
 function taskWindow(j,a){
   if(!a.due)return '';
@@ -249,7 +251,7 @@ actions.taskRule=()=>{
     </div>`);
 };
 function receiptText(e){
-  if(e.k==='CONTRACT'&&taskPosts.get(e))return 'BAND has the redacted reply. The full message is absent from the ledger.';
+  if(e.k==='CONTRACT'&&taskPosts.get(e))return esc(actor(e))+' sent the terms for this stage to Conductor.';
   if(e.k==='CONTRACT')return 'The ledger records the contract.';
   return explanation(e);
 }
@@ -273,34 +275,15 @@ function stationSummary(r){
 }
 function stationHint(r){
   const a=stationSummary(r);
-  return `<small>${roles[r].name}</small><b>${a.title}</b><span>${a.brief}</span>
+  return `<small>${roles[r].name}</small><b>${a.title}</b>
     ${a.j?`<div class="row"><code>→ ${a.output}</code><code data-remaining="${a.j.end.i}">${elapsed(remaining(a.j))}</code></div>`:
-      a.last?`<code>${a.last.t} · ${phaseLabel(a.last)}</code>`:''}
-    <div class="hintLinks"><button data-seat="${r}">Inspect ↗</button>${a.j?`<button data-go="${a.j.end.i}">Jump to reply →</button>`:''}</div>`;
-}
-function stationWork(j){
-  const a=operation(j);
-  return `<section class="stationWork" data-pin="reply-${j.end.i}">
-    <div class="row"><button class="link" data-go="${j.start.i}">${a.input} · ${a.basis} ↗</button><code>${j.start.bound?'≤ ':''}${j.start.t}</code></div>
-    <h3>${a.title}</h3>
-    <small>Start condition</small><p>${a.guard}</p>
-    <small>Mandate</small><p>${a.rule}</p>
-    <div class="row"><small>Send ${a.expected} to</small></div>
-    <p>${a.recipients}</p>
-    ${a.input==='ASSIGN'?'<button class="link" data-action="req">Read stage requirements ↗</button>':''}
-    ${a.due?`<div class="row"><small>Window ends</small><code>${stamp(a.due)} UTC</code></div>`:''}
-    <div class="workmeter"><i data-bar="${j.end.i}"></i></div>
-    <div class="row"><button class="link" data-job="${j.end.i}" data-action="inspectPacket">Inspect packet</button>
-      <button class="skip" data-go="${j.end.i}" title="Jump to reply">Reply in <span data-remaining="${j.end.i}"></span> →</button></div>
-  </section>`;
+      a.last?`<code>${a.last.t} · ${phaseLabel(a.last)}</code>`:''}`;
 }
 // Intersect the inbound rail with each station's deck in the plan plane.
 // The little chevrons indicate direction. No network timestamp is inferred.
 function port(p,arrive){
-  const [origin,adjacent]=arrive?p.points.slice(-2).reverse():p.points;
-  const dx=adjacent[0]-origin[0],dy=(adjacent[1]-origin[1])/.48;
-  const d=Math.max(Math.abs(dx+dy)/112,Math.abs(dy-dx)/102,.001);
-  const pos=ground(pairedPlan()?gatePoint(p,arrive):[origin[0]+dx/d,origin[1]+.48*dy/d]);
+  const origin=arrive?p.points.at(-1):p.points[0];
+  const pos=ground(gatePoint(p,arrive));
   const center=ground(origin),theta=Math.atan2(pos[1]-center[1],pos[0]-center[0])*180/Math.PI+(arrive?180:0);
   return `<g class="port" transform="translate(${pos}) rotate(${theta})">
     <rect x="-8" y="-7" width="16" height="14" fill="var(--paper)" stroke="var(--ink)"/>
