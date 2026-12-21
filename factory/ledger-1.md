@@ -28,11 +28,13 @@
 - BUILD 3978722ca3963cac13e593f54e5d4c7001074b10 posted by Builder 02:17:48Z; running Verifier and Evaluator verdicts. — `next` = WAIT_VERDICTS.
 - Verifier ACCEPT on 3978722c (02:21:27Z, `Not run: none`); Evaluator PASS on 3978722c (02:30:30Z). `next` = WAIT_BUILD waiting for the Optimizer's HANDOFF before closing. Builder moved HEAD to f8c30c4 (interface for Optimizer) ahead of handoff. Optimization box ends 03:23:41Z, grace to 03:33:41Z. — ACCEPT and PASS recorded on latest BUILD; objective stage does not close while optimization pending.
 
+- Optimizer HANDOFF at 02:59:03Z (module stage-1/policy.py, 818d8ef); Builder BUILD cf1e5c01613bdb2399be9b9a2b8d39b5675eac5c at 03:00:47Z takes the module unchanged and switches to the optimized policy; Verifier ACCEPT on cf1e5c0 at 03:02:24Z (`Not run: none`). — waiting for Evaluator verdict on cf1e5c0.
+
 ## Current sha
-3978722ca3963cac13e593f54e5d4c7001074b10
+cf1e5c01613bdb2399be9b9a2b8d39b5675eac5c
 
 ## Expected next record
-BLOCKED HANDOFF from Optimizer, then BUILD from Builder
+PASS or FAIL from Evaluator (or CLOSE:cf1e5c0 if wait grace ends)
 
 ## Fix rounds used
 0
