@@ -1639,8 +1639,14 @@ class Service:
         self._order_cache = {}
         self._rows_cache = {}
         self._scan_via_cache = {}
+        self._scan_adv_cache = {}
+        self._scan_candidates_cache = {}
+        self._scan_order_cache = {}
         self._reverse_req_cache = {}
-        self._episode_cache = {}
+        self._current_replay = {}
+        self._cutoff_states = {}
+        self._dep_moments = {}
+        self.key_advisory_events = {}
         self.key_deployments = {}
         self.as_of_min = 0
         self.as_of_base = {}
@@ -1809,6 +1815,18 @@ class Service:
             self.ranges_parsed[aid] = parse_ranges(meta["ranges"], ecosystem)
             key = (ecosystem, meta["package"])
             self.advisories_by_pkg.setdefault(key, []).append(aid)
+            for rev in revisions:
+                self.key_advisory_events.setdefault(key, []).append({
+                    "seq": rev["seq"], "day": rev["day"], "kind": "set",
+                    "advisory_id": aid, "parsed": rev["parsed"],
+                    "severity": rev["severity"]})
+            if withdrawal is not None:
+                self.key_advisory_events.setdefault(key, []).append({
+                    "seq": withdrawal["seq"], "day": withdrawal["day"],
+                    "kind": "withdraw", "advisory_id": aid,
+                    "parsed": None, "severity": None})
+        for events in self.key_advisory_events.values():
+            events.sort(key=lambda e: e["seq"])
         self.scans = []
         for row in sd["scans"]:
             record = {"deployment_id": row["deployment_id"], "day": row["day"],
@@ -1861,52 +1879,230 @@ class Service:
             }
         self._rows_cache = {}
 
+    def _replay_step(self, state, day, kind, payload_a, payload_b):
+        dep_id = state["dep_id"]
+        running = state["running"]
+        if kind == 0:
+            running = payload_a
+            state["running"] = running
+            cache_key = payload_b
+            via_map = self._scan_via_cache.get(cache_key)
+            if via_map is None:
+                via_map = self._compute_via(running)
+                self._scan_via_cache[cache_key] = via_map
+            state["via_map"] = via_map
+            candidates = self._scan_candidates_cache.get(cache_key)
+            if candidates is None:
+                found = []
+                seen = set()
+                for key in running:
+                    for aid in self.advisories_by_pkg.get(key, ()):
+                        if aid not in seen:
+                            seen.add(aid)
+                            found.append((aid, key))
+                candidates = tuple(found)
+                self._scan_candidates_cache[cache_key] = candidates
+            orders = self._scan_order_cache.get(cache_key)
+            if orders is None:
+                orders = {key: self._order(key[0], ver)
+                          for key, ver in running.items()}
+                self._scan_order_cache[cache_key] = orders
+            held = state["held"]
+            extra_held = []
+            if held:
+                for aid in held:
+                    advisory = self.advisories[aid]
+                    key = (advisory["ecosystem"], advisory["package"])
+                    if key not in running:
+                        extra_held.append((aid, key))
+            if extra_held:
+                changed = list(candidates)
+                changed.extend(extra_held)
+            else:
+                changed = candidates
+        else:
+            aid = payload_a
+            event = payload_b
+            if event[2] == "withdraw":
+                state["adv_state"][aid] = None
+            else:
+                state["adv_state"][aid] = (event[3], event[4])
+            if running is None:
+                return
+            changed = ((aid, None),)
+            orders = None
+        via_map = state["via_map"]
+        held = state["held"]
+        adv_state = state["adv_state"]
+        made = state["made"]
+        for aid, key in changed:
+            st = adv_state.get(aid)
+            record = held.get(aid)
+            if st is None:
+                if record is not None:
+                    record["closed"] = day
+                    del held[aid]
+                continue
+            if key is None:
+                advisory = self.advisories[aid]
+                key = (advisory["ecosystem"], advisory["package"])
+            version_text = running.get(key) if running is not None else None
+            if version_text is None:
+                if record is not None:
+                    record["closed"] = day
+                    del held[aid]
+                continue
+            if orders is not None and key in orders:
+                order_value = orders[key]
+            else:
+                order_value = self._order(key[0], version_text)
+            if order_value is None or \
+                    not in_ranges(order_value, st[0]):
+                if record is not None:
+                    record["closed"] = day
+                    del held[aid]
+                continue
+            if record is None:
+                record = {"advisory_id": aid, "ecosystem": key[0],
+                          "package": key[1], "deployment_id": dep_id,
+                          "opened_day": day, "closed": None, "changes": []}
+                held[aid] = record
+                made.append(record)
+            via_list = via_map.get(key, ())
+            changes = record["changes"]
+            if changes and changes[-1]["day"] == day:
+                changes.pop()
+            if not changes or changes[-1]["version"] != version_text \
+                    or changes[-1]["via"] != via_list:
+                changes.append({"day": day, "version": version_text,
+                                "via": list(via_list)})
+
+    def _build_current_replay(self, dep_id):
+        state = {"dep_id": dep_id, "running": None, "via_map": {},
+                 "held": {}, "made": [], "adv_state": {}, "run_keys": set(),
+                 "last_seq": 0, "last_day": -1}
+        scans = [s for s in self.scans_by_dep.get(dep_id, ())]
+        scans_sorted = sorted(scans, key=lambda s: (s["day"], s["seq"]))
+        moments = []
+        for scan in scans_sorted:
+            packages = {}
+            for item in scan["packages"]:
+                key = (item["ecosystem"], item["package"])
+                packages[key] = item["version"]
+                state["run_keys"].add(key)
+            moments.append((scan["day"], scan["seq"], 0, packages,
+                            (dep_id, scan["seq"])))
+        for key in state["run_keys"]:
+            for ev in self.key_advisory_events.get(key, ()):
+                moments.append((ev["day"], ev["seq"], 1, ev["advisory_id"],
+                                (ev["day"], ev["seq"], ev["kind"],
+                                 ev["parsed"], ev["severity"])))
+        moments.sort(key=lambda m: (m[0], m[1]))
+        for day, seq, kind, payload_a, payload_b in moments:
+            self._replay_step(state, day, kind, payload_a, payload_b)
+            if seq > state["last_seq"]:
+                state["last_seq"] = seq
+            if day > state["last_day"]:
+                state["last_day"] = day
+        return state
+
+    def _current_episodes(self, dep_id):
+        state = self._current_replay.get(dep_id)
+        if state is None:
+            state = self._build_current_replay(dep_id)
+            self._current_replay[dep_id] = state
+            return state["made"]
+        last_seq = state["last_seq"]
+        new_scans = []
+        for scan in reversed(self.scans_by_dep.get(dep_id, ())):
+            if scan["seq"] <= last_seq:
+                break
+            new_scans.append(scan)
+        new_scans.reverse()
+        rebuild = False
+        for scan in new_scans:
+            if scan["day"] < state["last_day"]:
+                rebuild = True
+                break
+            for item in scan["packages"]:
+                key = (item["ecosystem"], item["package"])
+                if key not in state["run_keys"]:
+                    rebuild = True
+                    break
+            if rebuild:
+                break
+        new_adv = []
+        if not rebuild:
+            for key in state["run_keys"]:
+                events = self.key_advisory_events.get(key, ())
+                for ev in reversed(events):
+                    if ev["seq"] <= last_seq:
+                        break
+                    if ev["day"] < state["last_day"]:
+                        rebuild = True
+                        break
+                    new_adv.append(ev)
+                if rebuild:
+                    break
+        if rebuild:
+            state = self._build_current_replay(dep_id)
+            self._current_replay[dep_id] = state
+            return state["made"]
+        if not new_scans and not new_adv:
+            return state["made"]
+        moments = []
+        for scan in new_scans:
+            packages = {}
+            for item in scan["packages"]:
+                key = (item["ecosystem"], item["package"])
+                packages[key] = item["version"]
+            moments.append((scan["day"], scan["seq"], 0, packages,
+                            (dep_id, scan["seq"])))
+        for ev in new_adv:
+            moments.append((ev["day"], ev["seq"], 1, ev["advisory_id"],
+                            (ev["day"], ev["seq"], ev["kind"], ev["parsed"],
+                             ev["severity"])))
+        moments.sort(key=lambda m: (m[0], m[1]))
+        for day, seq, kind, payload_a, payload_b in moments:
+            self._replay_step(state, day, kind, payload_a, payload_b)
+            if seq > state["last_seq"]:
+                state["last_seq"] = seq
+            if day > state["last_day"]:
+                state["last_day"] = day
+        return state["made"]
+
     def _cached_episodes(self):
-        context = None
         episodes = []
         for dep_id in sorted(self.deployments):
-            dep_cache = self._episode_cache.setdefault(dep_id, {})
-            found = dep_cache.get(None)
-            if found is None:
-                if context is None:
-                    context = self._build_replay_context(self.accepted_day, None)
-                found = self._replay_deployment(dep_id, self.accepted_day,
-                                                None, context)
-                dep_cache[None] = found
-            episodes.extend(found)
+            episodes.extend(self._current_episodes(dep_id))
         return episodes
 
     def _replay_episodes_for_export(self):
         as_of = self.accepted_day
-        context = self._build_replay_context(as_of, None)
+        context = self._build_row_context(as_of, None)
         rows = []
-        for dep_id in sorted(self.deployments):
-            episodes = self._episode_cache.setdefault(dep_id, {}).get(None)
-            if episodes is None:
-                episodes = self._replay_deployment(dep_id, as_of, None, context)
-                self._episode_cache.setdefault(dep_id, {})[None] = episodes
-            for rec in episodes:
-                changes = rec["changes"]
-                if not changes:
-                    continue
-                last = changes[-1]
-                advisory = self.advisories[rec["advisory_id"]]
-                severity = context["severity"].get(rec["advisory_id"],
-                                                   advisory["severity"])
-                opened = rec["opened_day"]
-                rows.append({
-                    "deployment_id": rec["deployment_id"],
-                    "advisory_id": rec["advisory_id"],
-                    "ecosystem": rec["ecosystem"],
-                    "package": rec["package"],
-                    "version": last["version"],
-                    "via": list(last["via"]),
-                    "opened_day": opened,
-                    "fix_by": opened + self._delta(severity),
-                    "closed_day": rec["closed"],
-                    "history": [{"day": c["day"], "version": c["version"],
-                                 "via": list(c["via"])} for c in changes],
-                })
+        for rec in self._cached_episodes():
+            changes = rec["changes"]
+            if not changes:
+                continue
+            last = changes[-1]
+            advisory = self.advisories[rec["advisory_id"]]
+            severity = context["severity"].get(rec["advisory_id"],
+                                               advisory["severity"])
+            opened = rec["opened_day"]
+            rows.append({
+                "deployment_id": rec["deployment_id"],
+                "advisory_id": rec["advisory_id"],
+                "ecosystem": rec["ecosystem"],
+                "package": rec["package"],
+                "version": last["version"],
+                "via": list(last["via"]),
+                "opened_day": opened,
+                "fix_by": opened + self._delta(severity),
+                "closed_day": rec["closed"],
+                "history": [{"day": c["day"], "version": c["version"],
+                             "via": list(c["via"])} for c in changes],
+            })
         rows.sort(key=lambda e: (e["deployment_id"], e["advisory_id"],
                                  e["opened_day"],
                                  -1 if e["closed_day"] is None else e["closed_day"]))
@@ -2131,6 +2327,13 @@ class Service:
         self.ranges_parsed[aid] = parse_ranges(ranges, ecosystem)
         key = (ecosystem, meta["package"])
         self.advisories_by_pkg.setdefault(key, []).append(aid)
+        self._scan_adv_cache.clear()
+        self._scan_candidates_cache.clear()
+        self.key_advisory_events.setdefault(key, []).append({
+            "seq": seq, "day": advisory["published_day"], "kind": "set",
+            "advisory_id": aid,
+            "parsed": self.advisory_revisions[aid][0]["parsed"],
+            "severity": advisory["severity"]})
         self._invalidate_key_episodes(ecosystem, meta["package"])
         self._rows_cache.clear()
 
@@ -2148,6 +2351,9 @@ class Service:
                        for r in ranges],
             "severity": severity, "parsed": parsed,
         })
+        self.key_advisory_events.setdefault((meta["ecosystem"], meta["package"]), []).append({
+            "seq": seq, "day": day, "kind": "set", "advisory_id": aid,
+            "parsed": parsed, "severity": severity})
         self._invalidate_key_episodes(meta["ecosystem"], meta["package"])
         self._rows_cache.clear()
 
@@ -2155,6 +2361,9 @@ class Service:
         meta = self.advisories[aid]
         meta["withdrawn_day"] = day
         self.withdrawals[aid] = {"seq": seq, "day": day}
+        self.key_advisory_events.setdefault((meta["ecosystem"], meta["package"]), []).append({
+            "seq": seq, "day": day, "kind": "withdraw", "advisory_id": aid,
+            "parsed": None, "severity": None})
         self._invalidate_key_episodes(meta["ecosystem"], meta["package"])
         self._rows_cache.clear()
 
@@ -2244,11 +2453,12 @@ class Service:
         return frozen
 
     def _invalidate_dep_episodes(self, dep_id):
-        self._episode_cache.pop(dep_id, None)
+        self._cutoff_states.clear()
+        self._dep_moments.pop(dep_id, None)
 
     def _invalidate_key_episodes(self, ecosystem, package):
-        for dep_id in self.key_deployments.get((ecosystem, package), ()):
-            self._episode_cache.pop(dep_id, None)
+        self._cutoff_states.clear()
+        self._dep_moments.clear()
 
     # -- exposure replay and history reads --
 
@@ -2294,15 +2504,13 @@ class Service:
                     context["accepted_until"][key] = acc["until"]
         return context
 
-    def _replay_deployment(self, dep_id, as_of, cutoff, context):
-        scans = [s for s in self.scans_by_dep.get(dep_id, ())
-                 if s["day"] <= as_of and (cutoff is None or s["seq"] < cutoff)]
-        if not scans:
-            return []
-        scans_sorted = sorted(scans, key=lambda s: (s["day"], s["seq"]))
+    def _dep_all_moments(self, dep_id):
+        cached = self._dep_moments.get(dep_id)
+        if cached is not None:
+            return cached
         moments = []
         run_keys = set()
-        for scan in scans_sorted:
+        for scan in self.scans_by_dep.get(dep_id, ()):
             packages = {}
             for item in scan["packages"]:
                 key = (item["ecosystem"], item["package"])
@@ -2310,71 +2518,130 @@ class Service:
                 run_keys.add(key)
             moments.append((scan["day"], scan["seq"], 0, packages,
                             (dep_id, scan["seq"])))
-        adv_by_key = context["adv_by_key"]
         for key in run_keys:
-            for aid in adv_by_key.get(key, ()):
-                for event in context["adv_events"].get(aid, ()):
-                    moments.append((event[0], event[1], 1, aid, event))
+            for ev in self.key_advisory_events.get(key, ()):
+                moments.append((ev["day"], ev["seq"], 1, ev["advisory_id"],
+                                (ev["day"], ev["seq"], ev["kind"],
+                                 ev["parsed"], ev["severity"])))
         moments.sort(key=lambda m: (m[0], m[1]))
-        adv_key = context["adv_key"]
-        running = None
-        via_map = {}
-        held = {}
-        made = []
-        adv_state = {}
-        for day, _seq, kind, payload_a, payload_b in moments:
-            if kind == 0:
-                running = payload_a
-                cache_key = payload_b
-                via_map = self._scan_via_cache.get(cache_key)
-                if via_map is None:
-                    via_map = self._compute_via(running)
-                    self._scan_via_cache[cache_key] = via_map
-                changed = set()
-                for key in running:
-                    changed.update(adv_by_key.get(key, ()))
-                changed.update(held.keys())
-            else:
-                aid = payload_a
-                event = payload_b
-                if event[2] == "withdraw":
-                    adv_state[aid] = None
-                else:
-                    adv_state[aid] = (event[3], event[4])
-                if running is None:
+        self._dep_moments[dep_id] = moments
+        return moments
+
+    def _new_replay_state(self, dep_id):
+        return {"dep_id": dep_id, "running": None, "via_map": {},
+                "held": {}, "made": [], "adv_state": {}, "run_keys": set(),
+                "last_seq": 0, "last_day": -1, "cutoff": None}
+
+    def _build_cutoff_state(self, dep_id, cutoff):
+        state = self._new_replay_state(dep_id)
+        state["cutoff"] = cutoff
+        scans = [s for s in self.scans_by_dep.get(dep_id, ())
+                 if cutoff is None or s["seq"] < cutoff]
+        scans_sorted = sorted(scans, key=lambda s: (s["day"], s["seq"]))
+        moments = []
+        for scan in scans_sorted:
+            packages = {}
+            for item in scan["packages"]:
+                key = (item["ecosystem"], item["package"])
+                packages[key] = item["version"]
+                state["run_keys"].add(key)
+            moments.append((scan["day"], scan["seq"], 0, packages,
+                            (dep_id, scan["seq"])))
+        for key in state["run_keys"]:
+            for ev in self.key_advisory_events.get(key, ()):
+                if cutoff is not None and ev["seq"] >= cutoff:
                     continue
-                changed = (aid,)
-            for aid in changed:
-                state = adv_state.get(aid)
-                record = held.get(aid)
-                if state is None:
-                    if record is not None:
-                        record["closed"] = day
-                        del held[aid]
-                    continue
-                key = adv_key[aid]
-                version_text = running.get(key) if running is not None else None
-                if version_text is None or \
-                        not in_ranges(self._order(key[0], version_text), state[0]):
-                    if record is not None:
-                        record["closed"] = day
-                        del held[aid]
-                    continue
-                if record is None:
-                    record = {"advisory_id": aid, "ecosystem": key[0],
-                              "package": key[1], "deployment_id": dep_id,
-                              "opened_day": day, "closed": None, "changes": []}
-                    held[aid] = record
-                    made.append(record)
-                via_list = via_map.get(key, ())
-                changes = record["changes"]
-                if changes and changes[-1]["day"] == day:
-                    changes.pop()
-                if not changes or changes[-1]["version"] != version_text \
-                        or changes[-1]["via"] != via_list:
-                    changes.append({"day": day, "version": version_text,
-                                    "via": list(via_list)})
-        return made
+                moments.append((ev["day"], ev["seq"], 1, ev["advisory_id"],
+                                (ev["day"], ev["seq"], ev["kind"],
+                                 ev["parsed"], ev["severity"])))
+        moments.sort(key=lambda m: (m[0], m[1]))
+        for day, seq, kind, payload_a, payload_b in moments:
+            self._replay_step(state, day, kind, payload_a, payload_b)
+            if seq > state["last_seq"]:
+                state["last_seq"] = seq
+            if day > state["last_day"]:
+                state["last_day"] = day
+        return state
+
+    def _cutoff_episodes_for(self, dep_id, cutoff):
+        state = self._cutoff_states.get(dep_id)
+        if state is not None and state["cutoff"] == cutoff:
+            return state["made"]
+        if state is None or state["cutoff"] > cutoff:
+            state = self._build_cutoff_state(dep_id, cutoff)
+            self._cutoff_states[dep_id] = state
+            return state["made"]
+        last_seq = state["last_seq"]
+        new_scans = []
+        for scan in reversed(self.scans_by_dep.get(dep_id, ())):
+            if scan["seq"] <= last_seq:
+                break
+            if cutoff is not None and scan["seq"] >= cutoff:
+                continue
+            new_scans.append(scan)
+        new_scans.reverse()
+        rebuild = False
+        for scan in new_scans:
+            if scan["day"] < state["last_day"]:
+                rebuild = True
+                break
+            for item in scan["packages"]:
+                key = (item["ecosystem"], item["package"])
+                if key not in state["run_keys"]:
+                    rebuild = True
+                    break
+            if rebuild:
+                break
+        new_adv = []
+        if not rebuild:
+            for key in state["run_keys"]:
+                for ev in reversed(self.key_advisory_events.get(key, ())):
+                    if ev["seq"] <= last_seq:
+                        break
+                    if cutoff is not None and ev["seq"] >= cutoff:
+                        continue
+                    if ev["day"] < state["last_day"]:
+                        rebuild = True
+                        break
+                    new_adv.append(ev)
+                if rebuild:
+                    break
+        if rebuild:
+            state = self._build_cutoff_state(dep_id, cutoff)
+            self._cutoff_states[dep_id] = state
+            return state["made"]
+        if not new_scans and not new_adv:
+            state["cutoff"] = cutoff
+            return state["made"]
+        moments = []
+        for scan in new_scans:
+            packages = {}
+            for item in scan["packages"]:
+                key = (item["ecosystem"], item["package"])
+                packages[key] = item["version"]
+            moments.append((scan["day"], scan["seq"], 0, packages,
+                            (dep_id, scan["seq"])))
+        for ev in new_adv:
+            moments.append((ev["day"], ev["seq"], 1, ev["advisory_id"],
+                            (ev["day"], ev["seq"], ev["kind"], ev["parsed"],
+                             ev["severity"])))
+        moments.sort(key=lambda m: (m[0], m[1]))
+        for day, seq, kind, payload_a, payload_b in moments:
+            self._replay_step(state, day, kind, payload_a, payload_b)
+            if seq > state["last_seq"]:
+                state["last_seq"] = seq
+            if day > state["last_day"]:
+                state["last_day"] = day
+        state["cutoff"] = cutoff
+        return state["made"]
+
+    def _replay_deployment(self, dep_id, as_of, cutoff, context=None):
+        state = self._new_replay_state(dep_id)
+        for day, seq, kind, payload_a, payload_b in self._dep_all_moments(dep_id):
+            if day > as_of or (cutoff is not None and seq >= cutoff):
+                continue
+            self._replay_step(state, day, kind, payload_a, payload_b)
+        return state["made"]
 
     def _build_row_context(self, as_of, cutoff):
         context = {"severity": {}, "exploited_day": {}, "accepted_until": {}}
@@ -2410,19 +2677,13 @@ class Service:
             return cached
         if len(self._rows_cache) >= 4:
             self._rows_cache.clear()
-        episode_context = None
         row_context = self._build_row_context(as_of, cutoff)
         rows = []
         for dep_id in sorted(self.deployments):
-            dep_cache = self._episode_cache.setdefault(dep_id, {})
-            episodes = dep_cache.get(cutoff)
-            if episodes is None:
-                if episode_context is None:
-                    episode_context = self._build_replay_context(
-                        self.accepted_day, cutoff)
-                episodes = self._replay_deployment(
-                    dep_id, self.accepted_day, cutoff, episode_context)
-                dep_cache[cutoff] = episodes
+            if cutoff is None:
+                episodes = self._current_episodes(dep_id)
+            else:
+                episodes = self._cutoff_episodes_for(dep_id, cutoff)
             for record in episodes:
                 if record["opened_day"] > as_of:
                     continue
