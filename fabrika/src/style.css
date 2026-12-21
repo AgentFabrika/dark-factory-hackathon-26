@@ -219,3 +219,143 @@ body.embedded #factory{max-height:100%}
  .pairGrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.pairGrid .row{margin:0;padding:0}.pairGrid section{padding:0 6px}
  #pair .cap{padding:6px;gap:4px}#pairStamp{font-size:11px}body.embedded #stageinfo{display:none}body.embedded .shipping{padding:1px}}
 @media(max-width:410px){header #brand{gap:4px}#brand b{font-size:23px}#brand svg{width:22px}header .tools{gap:2px}#progress,#versions{padding:5px 4px}#progress:before{display:none}#sources{font-size:11px}}
+
+/* Swiss. A four-column index, baseline-aligned captions and a single blue signal. */
+:root{
+  --accent:#1B50C2;
+  --sw-signal:color-mix(in srgb,var(--accent) 70%,var(--ink));
+  --sw-type:Arial,"Helvetica Neue",sans-serif;
+  --sw-rule:color-mix(in srgb,var(--ink) 26%,var(--paper));
+  --sw-tint:color-mix(in srgb,var(--accent) 7%,var(--paper));
+  --sw-space:clamp(14px,1.5vw,32px);
+}
+#app{font-family:var(--sw-type)}
+#modes>button,.tools>button,#detail .agent,#detail .version,#events{font-family:var(--sw-type)}
+#brand{gap:9px}
+#brand b{font:bold 34px/.96 var(--sw-type);letter-spacing:-.067em}
+#brand span{font:600 10px/1.2 var(--sw-type);letter-spacing:.07em}
+header{border-bottom:1px solid var(--ink);gap:10px}
+#modes{align-self:stretch;align-items:stretch;gap:8px}
+#modes>button{border-bottom:4px solid transparent;font-weight:bold;letter-spacing:-.02em;padding:7px}
+#modes>button.on{color:var(--sw-signal);border-color:var(--sw-signal)}
+#progress,#events{border:1px solid var(--sw-rule);font-weight:bold}
+#progress:before{border-radius:0}
+#stagebar{border-bottom:1px solid var(--ink)}
+#stagebar button{gap:10px;padding:11px 13px;letter-spacing:-.025em;line-height:1.15;color:var(--ink);font-weight:600}
+#stagebar button:first-child{padding-left:0}
+#stagebar button:last-child{padding-right:2px}
+#stagebar button+button{border-left:1px solid var(--sw-rule)}
+#stagebar code{font:700 11px/1.1 var(--sw-type);letter-spacing:-.015em;color:var(--sub)}
+#stagebar small{font:10px/1.1 var(--mono);letter-spacing:.015em}
+#stagebar button.on,#stagebar button.on small,#stagebar button.on code{color:var(--sw-signal)}
+#stagebar button.on:after{bottom:-1px;height:4px;background:var(--accent)}
+#stagebar button:hover,.trace-row:hover,.jump:hover,.ev:hover,.ev.here{background:var(--sw-tint)}
+#app :is(h1,h2,h3),dialog :is(h2,h3),#todo h3{
+  font-family:var(--sw-type);font-weight:700;letter-spacing:-.057em;line-height:1.01}
+#stageinfo{font:600 11px/1.25 var(--sw-type);letter-spacing:.025em;color:var(--sw-signal);margin-bottom:7px}
+#scene{font-size:clamp(32px,2.77vw,56px);text-wrap:balance}
+#art[data-mode=floor]{padding-right:var(--sw-space)}
+.plate-top{align-items:flex-start;gap:12px}
+.floor-actions{gap:12px}
+.floor-actions button{padding:4px 0 5px;font-size:12px;font-weight:700;letter-spacing:-.02em;border:0;border-bottom:1px solid var(--sw-rule)}
+.floor-actions button:hover{border-color:currentColor}
+#spread[aria-pressed=true]{color:var(--sw-signal);background:transparent;border-color:currentColor}
+#factory .caption text{font-family:var(--sw-type);font-size:15px;font-weight:700;letter-spacing:-.03em}
+#factory .caption text:nth-child(4){font-size:23px;letter-spacing:-.045em}
+#factory .caption text:nth-child(5){font:14.5px var(--mono);letter-spacing:-.02em}
+#factory .caption rect:first-child{fill:var(--paper);stroke:none;opacity:1}
+#factory .machine.working .caption rect:nth-child(2){fill:var(--sw-signal)}
+#factory .caption text:nth-child(3){fill:var(--paper)}
+#factory .machine.selected .caption rect:first-child{fill:var(--sw-signal)}
+#factory .machine.selected .caption text{fill:var(--paper)}
+#factory .machine.selected .caption rect:nth-child(2){fill:var(--paper)}
+#factory .machine.selected .caption text:nth-child(3){fill:var(--sw-signal)}
+#factory .machine.selected .caption rect:last-child{fill:var(--paper)}
+#factory .machine.selected .caption .waitbase{opacity:.35;fill:var(--paper)}
+#factory .machine:hover .caption rect:first-child,#factory .machine:focus-visible .caption rect:first-child{stroke:currentColor;stroke-width:1.8px}
+#factory .machine.selected .halo{stroke-dasharray:none}
+#factory .machine .wire{stroke-width:1.6px}
+#factory .parcel-label text{font-size:13px;letter-spacing:-.04em}
+#factory .cargo:hover,#factory .cargo:focus-visible{filter:drop-shadow(0 1px 2px var(--accent))}
+.shipping{border-top:1px solid var(--sw-rule);padding-top:9px}
+.shipping .packet span:last-child,.shipping .response span{font-weight:bold;letter-spacing:-.02em}
+.shipping .tag,.response code{color:var(--sw-signal);font-size:12px}
+.response code{background:var(--sw-tint)}
+#detail{border-left:1px solid var(--ink);padding-left:var(--sw-space)}
+#detail h2{font-size:clamp(32px,2.7vw,55px);margin:12px 0}
+#detail .storycopy,#detail .lead,#diagram .lead,dialog .lead{font:normal clamp(16px,1.25vw,22px)/1.38 var(--sw-type);letter-spacing:-.018em}
+#detail .dochead{padding-bottom:11px;border-bottom:1px solid var(--sw-rule)}
+#detail .dochead small{font-weight:normal;color:var(--ink)}
+#detail .verdict{font:700 12px/1.15 var(--sw-type);letter-spacing:.01em;background:var(--sw-signal);color:var(--paper);padding:5px 8px;border:0}
+#detail .version{font-weight:700;border-block:1px solid var(--ink);background:var(--ink);color:var(--paper);padding:10px}
+#detail .version:hover,#controls #play:hover{background:var(--sw-signal);border-color:var(--sw-signal)}
+#detail .agent,#detail .link,#detail .complete b{font-weight:bold;letter-spacing:-.015em}
+#detail .skip{font-family:var(--mono)}
+.workmeter{height:4px;background:var(--sw-rule)}
+.workmeter i{background:var(--accent)}
+#detail .paperdoc,.entry{background:transparent;border-left:3px solid var(--accent);padding:3px 0 3px 14px;line-height:1.48}
+#detail .book{border-top:1px solid var(--ink);padding-top:6px;margin-top:18px}
+#detail .book .row:first-child{margin-bottom:12px}
+.reading .big,.big em{font-family:var(--sw-type);font-weight:bold;letter-spacing:-.065em}
+.reading .big{font-size:clamp(37px,3.5vw,64px)}
+footer{border-top:1px solid var(--ink)}
+#controls #play{background:var(--ink);color:var(--paper)}
+#controls #speed{font-weight:bold}
+#stamp{font:700 17px/1.1 var(--sw-type);letter-spacing:-.035em}
+#laneNames button{font:10px/12px var(--sw-type)}
+#laneNames .active{font-weight:bold;color:var(--sw-signal)}
+#bars>span{background:transparent;border-color:var(--sw-rule)}
+#bars>span:nth-of-type(even){background:var(--fog)}
+#bars .cursor{width:3px}
+@media(min-width:1200px) and (min-height:820px){
+  #app{grid-template-rows:68px auto minmax(0,1fr) auto}
+  #stagebar button{padding-block:13px}
+  #stagebar code{font-size:12px}
+  #art[data-mode=floor],#detail{padding-top:22px}
+  #detail .reply{padding-block:10px}
+}
+@media(max-width:1270px){
+  #brand span,#stagebar small{display:none}
+  header,#modes{gap:3px}
+  #scene{font-size:clamp(26px,2.75vw,34px)}
+  .floor-actions{gap:8px}
+  #detail .storycopy,#detail .lead{font-size:16px}
+}
+@media(max-width:1100px){
+  #stagebar button{padding:10px 7px;gap:5px}
+  #stagebar code{font-size:10px}
+  .floor-actions{gap:1px}
+  .floor-actions button{padding:2px 0}
+  #brand b{font-size:28px}
+  #modes>button{padding-inline:4px}
+}
+@media(max-width:800px){
+  header{gap:7px}
+  #modes>button{border-bottom-width:3px}
+  #stagebar button{padding:10px 5px;display:flex;flex-direction:column;align-items:start;gap:0}
+  #stagebar button.on:after{height:3px}
+  #stagebar code{font-size:10px}
+  #detail{border-left:0;padding-left:0;border-top-color:var(--ink)}
+  #art[data-mode=floor]{padding-right:0}
+  #stageinfo{font-size:10px}
+  .floor-actions{gap:8px}
+  #stamp{font-size:13px}
+  .shipping .tag,.response code{font-size:11px}
+  #laneNames button{font-size:9px}
+}
+@media(max-width:580px){
+  #brand b{font-size:25px}
+  #brand{gap:6px}
+  #scene{font-size:24px}
+  #stageinfo{font-size:9px;text-wrap:balance}
+  .floor-actions{gap:2px}
+  .floor-actions button{font-size:11px}
+}
+@media(max-width:580px),(min-width:801px) and (max-width:1100px){
+  #factory .caption text:nth-child(4){font-size:30px}
+  #factory .caption text:nth-child(5){font:21px Sans,Arial,sans-serif;letter-spacing:-.025em}
+}
+@media(prefers-reduced-motion:no-preference){
+  #factory .caption :is(rect,text){transition:fill .2s ease,stroke .2s ease}
+  #modes>button,#stagebar button{transition:color .16s ease,border-color .22s ease,background .22s ease}
+}
