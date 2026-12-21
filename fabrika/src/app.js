@@ -27,7 +27,7 @@ function modal(title,html,key=''){
   if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0;
 }
 function state(){
-  return new URLSearchParams({e:idx,t:Math.floor(clock),v:mode,...(exploded&&mode==='floor'?{x:1}:{}),...(seat>=0?{r:seat}:{})}).toString();
+  return new URLSearchParams({e:idx,t:Math.floor(clock),v:mode,...cameraState(),...previewState(),...(exploded&&mode==='floor'?{x:1}:{}),...(seat>=0?{r:seat}:{})}).toString();
 }
 function keep(){
   const hash='#'+state()+(panel?'&p='+panel:'')+(board?'&review='+board:'');
@@ -35,7 +35,8 @@ function keep(){
 }
 function restore(h){
   const q=new URLSearchParams(h.replace(/^#/,''));
-  idx=q.has('e')&&log[+q.get('e')]?+q.get('e'):intro.i;
+  idx=q.has('e')&&log[+q.get('e')]?+q.get('e'):q.get('play')==='repair'?intro.i:cycles[0].open.i;
+  loadCamera(q.get('q'));readParcel(q.get('c'));
   const e=log[idx];clock=clamp(+q.get('t')||e.time,e.time,Math.max(e.time,(log[idx+1]?.time??last+1)-1));
   seat=q.has('r')&&roles[+q.get('r')]?+q.get('r'):-1;
   progress=clamp((clock-e.time)/Math.max(1,(log[idx+1]?.time??clock)-e.time),0,1);
@@ -72,10 +73,11 @@ function bars(){
     `<small style="right:0">${log.at(-1).t.slice(0,5)}</small><div class="cursor" id="cursor"></div>`;
 }
 function floor(){
-  return `<div class="plate-top"><div><small id="stageinfo"></small><h1 id="scene"></h1></div>
+  return `<div class="plate-top"><div><small id="stageinfo"></small><h1 id="scene"></h1><div id="goal"></div></div>
     <div class="floor-actions"><button data-replay="0">↺ Start run</button>
     <button data-replay="${intro.i}">Watch repair</button><button id="spread" aria-pressed="false">⤢ Explode</button></div></div>
-    <div class="drawing">${drawFloor()}</div>
+    <div class="drawing">${drawFloor()}${cameraTools()}</div>
+    <section id="packagePreview" data-pin="parcel" aria-label="Package preview" hidden></section>
     <div class="shipping" data-pin="handoff"><div id="sequence"></div><div id="waiting"></div></div>`;
 }
 function overview(){
@@ -117,12 +119,32 @@ function render(){
     const current=e.s===i+1;b.classList.toggle('on',current);
     b.querySelector('small').textContent=idx>=closeOf(i+1).i?'✓ Closed':current?'In progress':'';
   });
-  if(mode==='floor')showTraffic(e);
-  const detail=$('detail'),persist=detail.dataset.station===String(seat)&&seat>=0;
-  const scroll=persist?detail.scrollTop:0;
-  detail.dataset.station=seat;
-  detail.innerHTML=mode==='overview'?summary():seat>=0?stationTrace(seat):journal(e);
-  detail.scrollTop=scroll;
+  if(mode==='floor'){
+    if($('factory').dataset.angle!==cameraKey())$('factory').outerHTML=drawFloor();
+    showTraffic(e);paintCamera();paintParcel();
+  }else parcel=null;
+  const detail=$('detail'),same=detail.dataset.station===String(seat)&&detail.dataset.mode===mode;
+  const scroll=same?detail.scrollTop:0;
+  const html=mode==='overview'?summary():seat>=0?stationTrace(seat):journal(e);
+  if(detail.source!==html){
+    const focus=detail.contains(document.activeElement)?document.activeElement.dataset:null;
+    // Keep the line being read in place when an earlier section grows.
+    const top=detail.getBoundingClientRect().top;
+    const anchor=scroll&&run&&all('#detail [data-pin]').find(n=>n.getBoundingClientRect().bottom>top+6);
+    const before=anchor&&anchor.getBoundingClientRect().top;
+    detail.innerHTML=detail.source=html;
+    if(focus){
+      const next=all('#detail button').find(b=>['action','seat','go'].some(k=>focus[k]!=null&&b.dataset[k]===focus[k]));
+      if(next)next.focus({preventScroll:true});
+    }
+    if(!scroll)settle(detail);
+    detail.scrollTop=scroll;
+    if(anchor){
+      const after=all('#detail [data-pin]').find(n=>n.dataset.pin===anchor.dataset.pin);
+      if(after)detail.scrollTop+=after.getBoundingClientRect().top-before;
+    }
+  }
+  detail.dataset.station=seat;detail.dataset.mode=mode;
   $('trail').textContent=`${idx+1} / ${log.length}   ·   ${actor(e)}  /  ${e.k}  ${e.h}`;
   $('prev').disabled=!idx;$('next').disabled=idx===log.length-1;
   drawTime();keep();hooks.render?.();
@@ -139,6 +161,7 @@ function openPanel(key){
 }
 function go(i,r=-1,v='floor'){
   pause();if($('modal').open)$('modal').close();panel='';
+  parcel=null;$('detail').scrollTop=0;
   idx=clamp(i,0,log.length-1);clock=log[idx].time;progress=0;seat=r;mode=v;render();
 }
 function seek(t){
@@ -191,7 +214,7 @@ function showLog(){
   $('modal').scrollTop=Math.max(0,document.querySelector('.here').offsetTop-$('modal').clientHeight/2);
 }
 const actions={
-  follow(){pause();seat=-1;render()},
+  follow(){dismissParcel();seat=-1;render()},
   mandate(){
     const r=roles[seat];
     modal(r.name+' / mandate excerpts',`<p class="lead">${esc(r.intro)}</p>`+
@@ -215,11 +238,11 @@ const actions={
 };
 function bind(){
   $('modes').innerHTML='<button data-mode="overview">Overview</button><button data-mode="floor">Factory</button><button id="inspect">Inspect</button>';
-  $('inspect').onclick=()=>{pause();mode='floor';seat=seat<0?Math.max(log[idx].r,0):-1;render()};
+  $('inspect').onclick=()=>{dismissParcel();mode='floor';seat=seat<0?Math.max(log[idx].r,0):-1;render()};
   $('brand').onclick=()=>{pause();mode='overview';seat=-1;render()};
   $('prev').onclick=()=>go(idx-1,seat);$('next').onclick=()=>go(idx+1,seat);
-  $('time').oninput=()=>{pause();seek(+$('time').value);keep()};
-  hooksForFloor();
+  $('time').oninput=()=>{pause();dismissParcel();seek(+$('time').value);keep()};
+  hooksForFloor();bindCamera();
   $('play').onclick=togglePlay;$('events').onclick=showLog;
   $('modal').addEventListener('close',()=>{
     if(!$('modal').open){panel='';keep();hooks.render?.()}
@@ -228,10 +251,10 @@ function bind(){
   $('progress').onclick=()=>{$('todo').hidden=!$('todo').hidden;$('progress').setAttribute('aria-expanded',String(!$('todo').hidden))};
   $('sources').onclick=()=>modal('Sources / '+VER,`<h2>Exposure · BAND Run 08</h2><p class="lead">One human dispatch, five agents and four stages. A reconstruction of the run on 21 December 2026.</p>
     <h3>What the clock shows</h3><p>${log.length} records from the four stage ledgers, the archive summary and 52 agent commits. The full BAND room is absent from the source revision. Nudge times are precise to the minute. The FIX timestamp is an upper bound from Git. The final sender is unknown.</p>
-    <p>The five lanes run from Conductor to Evaluator in station number order. Story playback compresses long intervals and holds short events. The timer counts down to the recorded reply and includes waiting. SPEC and LOAD carry the build number. The Conductor’s ledger can lag behind the reply until its next commit. The belts show selected handoffs from the role contracts. Package positions show replay progress, not network timing. Pale ticks indicate commits and dark ticks indicate records. Red marks the failed check and repair. Select a station for its trace or a package to inspect its destination. Ledger excerpts are selected from the recorded Git revisions.</p>
+    <p>The five lanes run from Conductor to Evaluator in station number order. Story playback compresses long intervals and holds short events. The timer counts down to the recorded reply and includes waiting. SPEC and LOAD carry the build number. The Conductor’s ledger can lag behind the reply until its next commit. The belts show selected handoffs from the role contracts. Package positions show replay progress, not network timing. Pale ticks indicate commits and dark ticks indicate records. The accent marks activity, the failed check and the repair. Select a station for its trace or a package to inspect its destination. Ledger excerpts are selected from the recorded Git revisions.</p>
     <h3>What can be verified</h3><p>All four closing trees match the archived stage folders. Policy files match their handoffs. Every performance number here comes from the team’s Evaluator. Official scores are unknown.</p>
     <p><code>factory5 · archive ${DATA.archive} · band-run8-2026-12-21<br>README.md · agent-history.bundle · ledger-1…4.md</code></p>
-    ${hosted?'<a class="hollow" href="${location.pathname+location.search}" download="Fabrika.html">Download offline replay ↓</a>':''}`,'sources');
+    ${hosted?`<a class="hollow" href="${esc(location.pathname+location.search)}" download="Fabrika.html">Download offline replay ↓</a>`:''}`,'sources');
   document.addEventListener('click',ev=>{
     const el=ev.target.closest('button,[data-seat]');
     if(el?.matches('[data-go],[data-seat],[data-stage],[data-mode],[data-replay]')&&!el.matches('#play')){
@@ -240,10 +263,14 @@ function bind(){
     if(!ev.target.closest('#progress,#todo')&&!$('todo').hidden)$('progress').click();
     if(!el)return;
     const d=el.dataset;
-    if(d.go!=null)go(+d.go);
+    if(d.go!=null){
+      const playing=!!run;
+      go(+d.go);
+      if(playing&&idx<log.length-1)togglePlay();
+    }
     if(d.mode){pause();mode=d.mode;seat=-1;render()}
     if(d.stage){const start=cycles[+d.stage-1].open.i;if(run)replayAt(start);else go(start)}
-    if(d.seat!=null){pause();mode='floor';seat=+d.seat;render()}
+    if(d.seat!=null){dismissParcel();mode='floor';seat=+d.seat;$('detail').scrollTop=0;render()}
     if(d.action)actions[d.action]?.();
     if(el.id==='spread'){exploded=!exploded;render()}
   });
@@ -252,7 +279,7 @@ function bind(){
     if(ev.target.matches('.machine')&&['Enter',' '].includes(ev.key)){
       ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;
     }
-    if(ev.key==='Escape'){if(!$('todo').hidden)$('progress').click();else if(seat>=0)actions.follow()}
+    if(ev.key==='Escape'){if(parcel)dismissParcel();else if(!$('todo').hidden)$('progress').click();else if(seat>=0)actions.follow()}
     if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){ev.preventDefault();go(idx+(ev.key==='ArrowLeft'?-1:1),seat)}
     if(ev.key===' '&&!ev.target.closest('button,a')){ev.preventDefault();togglePlay()}
   });
@@ -275,4 +302,5 @@ function pauseBeforeHash(){
   const h=location.hash;pause();if($('modal').open)$('modal').close();panel='';restore(h);hooks.hash?.(h);render();openPanel(new URLSearchParams(h.slice(1)).get('p'));
   const replay=new URLSearchParams(h.slice(1)).get('play');
   if(replay==='repair'||replay==='run')replayAt(replay==='repair'?intro.i:0);
+  else if(replay==='resume'&&!panel&&!run)togglePlay();
 }
