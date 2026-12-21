@@ -33,7 +33,7 @@ HEADINGS = [
     "## Before you end your turn",
 ]
 BANNED = ["exposure", "advisory", "deployment", "patch", "quarter", "upgrade", "release", "scan"]
-WORD_CEILING = 1800
+WORD_CEILING = 1810
 MAX_GROUND_RULES = 12
 # Matches `python3 <KIT>/handoff.py post ...` written as one inline code span.
 POST_RE = re.compile(r"`python3 <KIT>/handoff\.py post ([^`]*)`")

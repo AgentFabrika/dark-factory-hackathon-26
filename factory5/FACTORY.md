@@ -189,7 +189,7 @@ TBD. Take one real handoff from the submitted run's `room.json`, preferably one 
 
 ## 9. What we cut and why
 
-The kit was over-engineered before it ever ran. Each review round added a rule against a failure a reviewer imagined; the mandate word ceiling went 700 → 1,500 → 1,800 so that no reviewed rule had to go. A read-only simplicity audit ([`../docs/review/2026-12-17-simplicity-audit.md`](../docs/review/2026-12-17-simplicity-audit.md)) found about 35–45% of the kit removable without touching a design decision. We removed:
+The kit was over-engineered before it ever ran. Each review round added a rule against a failure a reviewer imagined; the mandate word ceiling went 700 → 1,500 → 1,800 → 1,810 so that no reviewed rule had to go. A read-only simplicity audit ([`../docs/review/2026-12-17-simplicity-audit.md`](../docs/review/2026-12-17-simplicity-audit.md)) found about 35–45% of the kit removable without touching a design decision. We removed:
 
 - the `ASSIGN` digest check (a mismatch changed nothing; `part i/k` stays);
 - the `REPOST` procedure (exit 3 now means "sent, do not resend"; a lost record is caught by the nudge);
