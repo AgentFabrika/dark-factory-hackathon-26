@@ -171,7 +171,7 @@ for s in $SEATS; do
   # agent in the same per-cwd scope
   if ! out=$(band agent create --transport opencode \
         --runtime-model "$(field "$s" model)" --runtime-effort "$(field "$s" effort)" \
-        --name "$s" --cwd "$RESULT" --session "factory5-$lower" "$@" --json); then
+        --name "$s" --cwd "$RESULT" --session "factory5-$(basename "$WS")-$lower" "$@" --json); then
     echo "band agent create failed for $s" >&2
     report_created
     exit 1

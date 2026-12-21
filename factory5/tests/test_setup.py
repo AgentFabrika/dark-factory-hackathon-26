@@ -251,7 +251,7 @@ class SetupTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         creates = [c for c in self.calls() if c.startswith("CALL|agent|create")]
         sessions = [c.split("|--session|")[1].split("|")[0] for c in creates]
-        self.assertEqual(sessions, [f"factory5-{seat}" for seat in LOWER])
+        self.assertEqual(sessions, [f"factory5-ws-{seat}" for seat in LOWER])  # the workspace name keeps runs apart
         self.assertEqual(len(set(sessions)), 5)
 
     def test_docker_off_by_default_opt_in(self):
