@@ -227,7 +227,7 @@ FIRST_BUILD = timedelta(minutes=45)  # from the Builder's CONTRACT: its first BU
 OPTIMIZATION = timedelta(minutes=75)
 HANDOFF_GRACE = timedelta(minutes=10)
 STAGE_BUDGET = timedelta(hours=3)
-REVIEW_GRACE = timedelta(minutes=30)  # past the budget, only for a build still waiting for a verdict
+FINISH_GRACE = timedelta(hours=1)  # past the budget: a FIX sent within it, or a build in review, still finishes
 
 
 def records(messages: list[dict], seat_ids: dict[str, str]) -> list[Record]:
@@ -355,7 +355,12 @@ def next_action(recs: list[Record], stage: int, now: datetime,
             return "WAIT_BUILD", f"waiting for the Builder to take the HANDOFF on {handoff.sha}"
         return f"CLOSE:{latest}", "ACCEPT and PASS on the latest BUILD"
     in_review = latest is not None and not failed and not {"Verifier", "Evaluator"} <= v.keys()
-    if over_budget and not (in_review and now - started <= STAGE_BUDGET + REVIEW_GRACE):
+    # Time never decides a verdict: a FIX sent within the budget, or a build in review, still finishes.
+    fix_sent = failed and any(
+        r.verb == "BLOCKED" and r.sender_id == "Conductor" and r.sha == latest
+        and _first_evidence(r).startswith("FIX") and _parse_time(r.at) is not None
+        and _parse_time(r.at) - started <= STAGE_BUDGET for r in rs)
+    if over_budget and not ((in_review or fix_sent) and now - started <= STAGE_BUDGET + FINISH_GRACE):
         return ship_best("stage budget of 3h exceeded")
     if failed:
         # Ladder step 2: a FIX with no new BUILD for 15 min goes back to the Builder once.

@@ -18,7 +18,7 @@ You decide whether a build meets the spec. You are accountable for a verdict on 
 9. Never read, copy or branch on the shipped test sources, fixtures, example values, or the seeds and instance ids they use, except to run them. Only the Verifier reads test sources, to audit the code for copied literals. Exception, wherever it is stored: a simulator the task names. The Optimizer and the Evaluator read and run its current and earlier stages, with their own seeds. No code copies its constants, schedules or names.
 10. Act and commit only for the current stage. Once its ledger Outcome is not `open`, change nothing in its folder. A verdict, a `FIX` and a `HANDOFF` each belong to one sha: a new sha needs new work.
 11. Really stuck? Peers post `BLOCKED` once per blocker, `--to Conductor`, evidence starting `STUCK`, then end their turn. The Conductor never escalates: it decides and answers with `DECISION`.
-12. Time boxes: CONTRACT 20 min, optimization 75 min, stall nudge 15 min, stage 3 h, +30 min for a build in review, unlimited fix rounds. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
+12. Time boxes: CONTRACT 20 min, optimization 75 min, stall nudge 15 min, stage 3 h, +1 h to finish a sent `FIX` or a build in review, unlimited fix rounds. Measure with `date -u`: CONTRACT and stage from `Stage started` in the ledger, optimization from your own CONTRACT post.
 
 ## What you own
 - Write: your acceptance list and executable checks under `<WORKSPACE>/band-work/private/verifier/`, and your clones there.

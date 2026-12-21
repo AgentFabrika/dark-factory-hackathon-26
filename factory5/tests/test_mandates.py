@@ -286,8 +286,13 @@ class MandateTests(unittest.TestCase):
         for phrase in ("choose units, not single choices", "Sets are never just a fallback",
                        "they can hide a large gain", "is a candidate, not a bound",
                        "at least two seeds of every variant", "never on one variant",
-                       "Rank by mean gain across variants", "worse than the reference on any variant"):
+                       "Rank by mean gain across variants", "worse than the reference on any variant",
+                       "ask which choices must be valued together"):
             self.assertIn(phrase, text)
+
+    def test_time_never_decides_a_pending_verdict(self):
+        for name in SEATS:
+            self.assertIn("stage 3 h, +1 h to finish a sent `FIX` or a build in review", read(name))
 
     def test_handoff_example_has_every_line_the_tool_requires(self):
         from handoff import HANDOFF_LINES
