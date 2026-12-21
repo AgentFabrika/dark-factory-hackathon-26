@@ -1,7 +1,8 @@
 // Isometric drawing. Positions describe the five roles, never a physical measurement.
 function drawFloor() {
   const paper='var(--paper)',ink='var(--ink)',edge='var(--sub)',light='var(--fog)',shadow='var(--shade)';
-  const pt=(x,y,z=0)=>[x-y,(x+y)*.48-z];
+  const pt=(x,y,z=0)=>plane(x-y,x+y,z);
+  centers=origins.map(ground);
   const path=(points,fill='none',width=1,color=ink,close=false)=>
     `<path d="M${points.map(p=>p.join(',')).join('L')}${close?'Z':''}" stroke="${color}" stroke-width="${width}" fill="${fill}"/>`;
   const face=(points,fill,w=1,c)=>path(points.map(p=>pt(...p)),fill,w,c,true);
@@ -14,11 +15,11 @@ function drawFloor() {
       +face([[x,y,k],[a,y,k],[a,b,k],[x,b,k]],top,w);
   }
   function tube(x,y,z,r,h,f=light){
-    const [a,b]=pt(x,y,z),t=b-h;
+    h*=vertical();const [a,b]=pt(x,y,z),t=b-h;
     return `<g transform="translate(${a},${t})" stroke="${ink}" stroke-width="1.2">
-      <path d="M-${r} 0v${h}a${r} ${r*.47} 0 0 0 ${2*r} 0V0" fill="${f}"/>
+      <path d="M-${r} 0v${h}a${r} ${r*camera.tilt} 0 0 0 ${2*r} 0V0" fill="${f}"/>
       <path d="M${r*.45} 0v${h}" stroke="${edge}" stroke-width="${r*.55}" opacity=".25"/>
-      <ellipse rx="${r}" ry="${r*.47}" fill="${paper}"/></g>`;
+      <ellipse rx="${r}" ry="${r*camera.tilt}" fill="${paper}"/></g>`;
   }
   const neon='currentColor';
   const vent=(x,y,z,n,h)=>many(n,i=>line([x+4*i,y,z],[x+4*i,y,z+h],2.1,ink));
@@ -34,7 +35,7 @@ function drawFloor() {
       +box(-35,-34,54,70,68,6)+glass(-30,-29,60,60,58,20)
       +box(-34,-32,80,68,64,5)+box(-24,-22,85,48,44,3,light)
       +tube(0,0,88,11,5)+tube(0,0,93,4,12)+line([0,0,105],[0,0,123],2)
-      +`<circle cy="-123" r="4" fill="currentColor"/>`+box(25,32,55,7,2,4,neon,neon);
+      +`<circle cy="-${123*vertical()}" r="4" fill="currentColor"/>`+box(25,32,55,7,2,4,neon,neon);
   }
   function mill(){
     let s=tube(-37,-27,0,8,83)+tube(-37,-27,79,9,6,neon)+tube(-37,-27,85,9,4)
@@ -80,19 +81,34 @@ function drawFloor() {
       +box(-33,18,10,50,13,8,paper,edge)+many(6,i=>tube(-27+i*7,25,18,2,1.5,i>3?neon:paper));
   }
   // seat order: conductor, builder, optimizer, verifier, evaluator
-  const labels=[[212,37],[642,123],[14,346],[812,346],[698,447]];
-  const wires=['M415 57H431L486 79','M632 145H605L551 205','M107 345V319L136 304','M909 345V319L878 304','M689 464H646L591 451'];
+  const [towerAt,millAt,searchAt,checkAt,benchAt]=centers;
+  const labels=[
+    [towerAt[0]-303,towerAt[1]-89],
+    [Math.max(millAt[0]+127,towerAt[0]+118),Math.min(millAt[1]-158,checkAt[1]-152)],
+    [Math.max(14,searchAt[0]-184),searchAt[1]+71],
+    [Math.min(812,checkAt[0]-20),checkAt[1]+71],
+    [Math.min(812,benchAt[0]+183),benchAt[1]+1]
+  ];
+  const gap=labels[3][1]+72-labels[4][1];
+  if(gap>0&&labels[4][0]+208>labels[3][0])labels[4][0]=labels[3][0]-210;
+  const wires=labels.map(([x,y],i)=>{
+    const [a,b]=centers[i];
+    if(i===0)return `M${x+202} ${y+20}h16L${a-29} ${b-47}`;
+    if(i===1)return `M${x-9} ${y+22}h-27L${a+36} ${b-76}`;
+    if(i===4)return `M${x-8} ${y+17}h-43L${a+76} ${b+5}`;
+    return `M${x+90} ${y-1}v-23L${a+(i===2?-62:46)} ${b+29}`;
+  });
   const machines=[tower,mill,search,check,bench];
   const device=[
-    '<circle class="signal" cy="-123" r="10" stroke="currentColor" fill="none" stroke-width="2"/>',
-    '<g class="press" fill="currentColor"><path d="M-13 -86l8 4v7l-8 -4zM5 -64l8 4v7l-8 -4z"/></g>',
-    '<path class="scan" d="M-30 -63l57 27" stroke="currentColor" stroke-width="5"/>',
-    '<path class="scan" d="M-38 -63l36 17 33 -16" fill="none" stroke="currentColor" stroke-width="4"/>',
-    '<path class="scan" d="M-45 -45l38 18" stroke="var(--accent)" stroke-width="3"/>'
+    `<g transform="translate(0,${-123*vertical()})"><circle class="signal" r="10" stroke="currentColor" fill="none" stroke-width="2"/></g>`,
+    `<g class="press">${[-37,-17].map((x,i)=>line([x,-27,i?76:94],[x,-27,i?82:100],5,neon)).join('')}</g>`,
+    `<g class="scan">${line([-31,12,55],[31,12,55],4,neon)}</g>`,
+    `<g class="scan">${line([-17,33,46],[13,33,46],3,neon)}</g>`,
+    `<g class="scan">${line([-35,16,44],[10,16,44],2,neon)}</g>`
   ];
   const plant=centers.map(([x,y],i)=>`<g class="machine" data-seat="${i}" data-pin="machine-${i}" role="button" tabindex="0" aria-label="Inspect ${DATA.roles[i].name}">
-    <g transform="translate(${x},${y})"><path d="M-110 12L0 -42L110 12L0 67Z" fill="var(--shade)" opacity=".45"/>
-    <path class="halo" d="M-120 4L0 -53L120 4L0 62Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="6 4"/>
+    <g transform="translate(${x},${y})"><path d="${chain([[-55,-55],[55,-55],[55,55],[-55,55]].map(([a,b])=>pt(a,b,-12)))}Z" fill="var(--shade)" opacity=".45"/>
+    <path class="halo" d="${chain([[-60,-60],[60,-60],[60,60],[-60,60]].map(([a,b])=>pt(a,b,-4)))}Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="6 4"/>
     <g transform="scale(.92)">${deck()}<g class="unit">${machines[i]()}${device[i]}</g></g></g>
     <path class="wire" d="${wires[i]}" fill="none" stroke="currentColor" stroke-width="1.3"/>
     <g class="caption" transform="translate(${labels[i].join(',')})">
@@ -102,11 +118,11 @@ function drawFloor() {
       <text x="1" y="44" font-size="15" font-family="Mono" fill="currentColor" id="state${i}"></text>
       <rect class="waitbase" x="1" y="52" height="3" width="181" fill="var(--shade)"/><rect id="fill${i}" x="1" y="52" height="3" width="0" fill="currentColor"/>
     </g></g>`).join('');
-  return `<svg id="factory" viewBox="0 0 1030 522" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round">
+  return `<svg id="factory" viewBox="${cameraBox()}" data-angle="${cameraKey()}" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round">
     <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0" stroke="var(--rim)" stroke-width=".8"/></pattern>
     <pattern id="iso" patternUnits="userSpaceOnUse" width="64" height="30.72"><path d="M0 0L64 30.72M64 0L0 30.72" stroke="var(--rim)" stroke-width=".65" opacity=".42"/></pattern></defs>
-    <path d="M2 267L515 21L1028 267L515 513Z" fill="url(#iso)"/>
-    <path d="M30 270L515 38L1000 270L515 502Z" fill="none" stroke="var(--sub)" stroke-dasharray="4 6" opacity=".6"/>
+    <g transform="${cameraMatrix()}"><path d="M2 267L515 21L1028 267L515 513Z" fill="url(#iso)"/>
+    <path d="M30 270L515 38L1000 270L515 502Z" fill="none" stroke="var(--sub)" stroke-dasharray="4 6" opacity=".6"/></g>
     <g fill="none">${beltNetwork()}</g>
     <g id="belts" fill="none" pointer-events="none"></g>
     ${plant}
