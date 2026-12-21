@@ -1,0 +1,47 @@
+{
+  "stage": 4,
+  "key_sha256": "f83be2fe93bf417e235740377da4121002ce6b829aa38bd1426923ff4e4dab13",
+  "estimated_stage_score": 60.1,
+  "per_profile": {
+    "standard": 37.5,
+    "shared": 69.1,
+    "staggered": 70.7,
+    "interrupted": 63.3
+  },
+  "broken_quarters": 0,
+  "slowest_seconds": 0.554,
+  "quarters": [
+    {
+      "profile": "standard",
+      "start_loss": 191315214,
+      "loss": 119543755,
+      "calls": 12170,
+      "slowest_seconds": 0.433,
+      "score": 37.5
+    },
+    {
+      "profile": "shared",
+      "start_loss": 443671195,
+      "loss": 136970454,
+      "calls": 11431,
+      "slowest_seconds": 0.407,
+      "score": 69.1
+    },
+    {
+      "profile": "staggered",
+      "start_loss": 261125255,
+      "loss": 76629755,
+      "calls": 11092,
+      "slowest_seconds": 0.4,
+      "score": 70.7
+    },
+    {
+      "profile": "interrupted",
+      "start_loss": 385782852,
+      "loss": 141510727,
+      "calls": 11146,
+      "slowest_seconds": 0.554,
+      "score": 63.3
+    }
+  ]
+}

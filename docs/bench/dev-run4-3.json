@@ -1,0 +1,41 @@
+{
+  "stage": 3,
+  "key_sha256": "8e927a9b68925a78b63915affba7b4b3d964b0ed4a2485d2d0cdefe32d5107f7",
+  "estimated_stage_score": 0.0,
+  "per_profile": {
+    "standard": 0.0,
+    "shared": 0.0,
+    "staggered": 0.0
+  },
+  "broken_quarters": 3,
+  "slowest_seconds": 0.997,
+  "quarters": [
+    {
+      "profile": "standard",
+      "start_loss": 186639638,
+      "loss": null,
+      "broke": "WorldError: POST /plans: no response within 1 s",
+      "calls": 3709,
+      "slowest_seconds": 0.985,
+      "score": 0.0
+    },
+    {
+      "profile": "shared",
+      "start_loss": 364782179,
+      "loss": null,
+      "broke": "WorldError: POST /plans: no response within 1 s",
+      "calls": 2458,
+      "slowest_seconds": 0.767,
+      "score": 0.0
+    },
+    {
+      "profile": "staggered",
+      "start_loss": 266613193,
+      "loss": null,
+      "broke": "WorldError: POST /plans: no response within 1 s",
+      "calls": 5109,
+      "slowest_seconds": 0.997,
+      "score": 0.0
+    }
+  ]
+}

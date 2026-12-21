@@ -1,0 +1,36 @@
+{
+  "stage": 1,
+  "key_sha256": "881c72452f779ea09f497d1ab1428cbb5bf36562ca75aad08c003373ae581145",
+  "estimated_stage_score": 47.0,
+  "per_profile": {
+    "all": 47.0
+  },
+  "broken_quarters": 0,
+  "slowest_seconds": 0.018,
+  "quarters": [
+    {
+      "profile": null,
+      "start_loss": 76157858,
+      "loss": 42825832,
+      "calls": 4896,
+      "slowest_seconds": 0.018,
+      "score": 43.8
+    },
+    {
+      "profile": null,
+      "start_loss": 62358130,
+      "loss": 28267819,
+      "calls": 4873,
+      "slowest_seconds": 0.013,
+      "score": 54.7
+    },
+    {
+      "profile": null,
+      "start_loss": 65435443,
+      "loss": 37560905,
+      "calls": 4869,
+      "slowest_seconds": 0.014,
+      "score": 42.6
+    }
+  ]
+}
