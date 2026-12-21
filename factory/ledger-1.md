@@ -26,12 +26,13 @@
 - Opened stage 1; posted ASSIGN parts 1/4..4/4 (rendered TASK.md + stage-1 spec) to Builder, Optimizer, Verifier, Evaluator with `Objective: yes` — dispatch arrived, no ledger existed.
 - Received CONTRACTs: Evaluator 02:06:40Z, Builder 02:06:56Z, Optimizer 02:08:41Z, Verifier 02:16:01Z (all UTC). Optimization box opens from Optimizer's CONTRACT: 75 min ends 03:23:41Z, +10 min handoff grace 03:33:41Z. — verdicts awaited on the first BUILD.
 - BUILD 3978722ca3963cac13e593f54e5d4c7001074b10 posted by Builder 02:17:48Z; running Verifier and Evaluator verdicts. — `next` = WAIT_VERDICTS.
+- Verifier ACCEPT on 3978722c (02:21:27Z, `Not run: none`); Evaluator PASS on 3978722c (02:30:30Z). `next` = WAIT_BUILD waiting for the Optimizer's HANDOFF before closing. Builder moved HEAD to f8c30c4 (interface for Optimizer) ahead of handoff. Optimization box ends 03:23:41Z, grace to 03:33:41Z. — ACCEPT and PASS recorded on latest BUILD; objective stage does not close while optimization pending.
 
 ## Current sha
 3978722ca3963cac13e593f54e5d4c7001074b10
 
 ## Expected next record
-ACCEPT or REJECT from Verifier; PASS or FAIL from Evaluator
+BLOCKED HANDOFF from Optimizer, then BUILD from Builder
 
 ## Fix rounds used
 0
