@@ -70,21 +70,6 @@ function gateNote(){
     ${waiting?`<div class="row"><code><span data-since="${start.i}"></span> elapsed</code><code><span data-remaining="${end.i}"></span> left</code></div>`:''}
   </section>`;
 }
-function headline(e){
-  if(policyGate()&&!known(cycle().handoff))return 'Waiting for the optimized policy';
-  const current=currentBuild();
-  return {
-    DISPATCH:'One request, five agents',OPEN:'Conductor assigns the work',
-    CONTRACT:actor(e)+' sets its terms',HANDOFF:'Optimizer delivers the policy',
-    BUILD:e.i===current?.e.i?'One build, two checks':'Builder adds the repair note',
-    ACCEPT:'Spec passed. Load test pending.',
-    FAIL:'Load test exceeds 1 second',FIX:'Conductor sends it back',
-    PASS:e.h===stages[e.s-1].sha?'Both checks passed':current?.e.h!==e.h?'Earlier build passed':'Waiting for the new policy',
-    CLOSE:'Stage '+e.s+' sealed',END:'Four stages delivered',
-    NUDGED:'Conductor requests an update',
-    COMMIT:e.book?'Conductor updates the ledger':e.r===0?'The next stage inherits the code':e.h==='3c8e37e8'?'Builder commits the repair':actor(e)+' commits changes'
-  }[e.k];
-}
 function roleState(r,c,jobs){
   const active=jobs.filter(j=>j.r===r),a=lastSeat(r),v=currentBuild(c);
   if(idx>=c.close.i)return ['Closed',false];
@@ -113,8 +98,8 @@ function lit(e){
 // Timed positions encode the interval between records. They do not claim
 // the station was computing, or the network was in use, for this duration.
 let centers;
-const origins=[[515,126],[515,281],[198,275],[832,275],[515,446]];
-const bends={
+let origins=[[515,126],[515,281],[198,275],[832,275],[515,446]];
+let bends={
  '01':[[351,204]],'02':[],'03':[],'04':[[665,199],[720,226],[720,347]],
  '12':[[350,350]],'13':[[680,350]],'14':[[345,364]],
  '23':[[350,350],[515,281],[680,350]],'24':[],'34':[]
@@ -135,6 +120,7 @@ function segment(pts,t){
   const lengths=pts.slice(1).map(([x,y],i)=>Math.hypot(x-pts[i][0],y-pts[i][1]));
   let offset=lengths.reduce((a,b)=>a+b,0)*t;
   for(let i=0;i<lengths.length;i++){
+    if(lengths[i]===0)continue;
     if(offset<=lengths[i]||i===lengths.length-1){
       const r=offset/lengths[i];
       return pts[i].map((x,j)=>x+(pts[i+1][j]-x)*r);
@@ -150,7 +136,7 @@ function cargo(route,i){
       ACCEPT:'ACCEPT',FAIL:'FAIL',FIX:'FIX',PASS:'PASS',BUILD:'BUILD '+(v+1),CLOSE:'CLOSE'}[e.k]||e.k);
   const width=payload.length*8.2+12;
   const color='var(--accent)';
-  const at=(x,y,z)=>plane(x-y,x+y,z);
+  const at=(x,y,z)=>{x*=nearX();y*=nearY();return plane(x-y,x+y,z)};
   const poly=(...p)=>chain(p.map(v=>at(...v)))+'Z';
   const box=(z)=>[[-8,-8,z],[8,-8,z],[8,8,z],[-8,8,z]];
   const [a,b,c,d]=box(16),[,f,g,h]=box(0);
@@ -193,12 +179,7 @@ function activeTraffic(e){
 function showTraffic(e,reproject=false){
   work=nowJobs();transfers=activeTraffic(e);
   if(!reproject){
-    setCopy($('scene'),headline(e));
-    setCopy($('stageinfo'),'Exposure   /   Run 08 replay   /   Stage '+e.s+' of 4');
-    setCopy($('goal'),['Pick the upgrades that reduce risk within today’s maintenance slots.',
-      'Group shared upgrades and show fleet status in a browser.',
-      'Resolve dependencies and reconstruct earlier exposure.',
-      'Reconcile late reports, corrections and missed upgrades.'][e.s-1]);
+    storyTitle(e);
     const lastRecord=$('sequence').dataset.event;
     $('sequence').dataset.event=e.i;
     $('sequence').innerHTML=`<button class="packet" data-action="trace"><span class="tag ${tone(e.k)}">${phaseLabel(e)}</span>
@@ -208,9 +189,11 @@ function showTraffic(e,reproject=false){
     if(lastRecord!==String(e.i)){settle($('sequence'));settle($('waiting'))}
   }
   $('belts').innerHTML=transfers.map(p=>`<path d="${chain(p.points.map(ground))}" stroke="var(--accent)" stroke-width="5" stroke-dasharray="10 10" class="runningbelt"/>`).join('');
+  $('ports').innerHTML=editing?'':transfers.map(p=>port(p,false)+port(p,true)).join('');
   $('packages').innerHTML=transfers.map(cargo).join('');
   labels=roles.map((r,i)=>roleState(i,cycle(),work));
-  all('.machine').forEach((g,i)=>{
+  all('.machine').forEach(g=>{
+    const i=Number(g.dataset.seat);
     const active=labels[i][1];
     g.classList.toggle('working',!!active||i===e.r);
     g.classList.toggle('alarm',lit(e)&&(i===4||i===0||i===1&&known(cycle().fix)));
@@ -219,48 +202,8 @@ function showTraffic(e,reproject=false){
     g.setAttribute('aria-label','Inspect '+roles[i].name+' · '+labels[i][0]);
   });
   transfers.forEach((t,i)=>t.node=$('packages').children[i]);
-}
-const travel={
-  '01':[.635,.8],'02':[.59,.78],'03':[.52,.75],'04':[.55,.79],
-  '10':[.21,.48],'20':[.21,.48],'30':[.24,.56],'40':[.21,.61],
-  '42':[.61,.78],'13':[.25,.775],'14':[.25,.775]
-};
-function moveTraffic(){
-  if(mode!=='floor'||!$('factory'))return;
-  const narrow=innerWidth<590;
-  labels.forEach(([name,j],i)=>{
-    const label=name+(j&&(!narrow||camera.zoom>=1.45)?' '+elapsed(remaining(j)):'');
-    const text=$('state'+i);
-    if(text.textContent!==label){
-      text.textContent=label;
-      if(text.dataset.status!==name){text.dataset.status=name;settle(text)}
-    }
-    $('fill'+i).setAttribute('width',j?181*completed(j):0);
-  });
-  for(const p of transfers){
-    // Persistent work moves once across the belt. Immediate notices use the
-    // display time until the next record, without inventing a delivery timestamp.
-    const at=p.job?completed(p.job):progress;
-    // The four branches out of the tower share their first section.
-    // Stagger the visible windows past the forks, so packages never teleport.
-    const [start,end]=travel[''+p.from+p.to]||[.235,.765];
-    const [x,y]=ground(segment(p.points,start+(end-start)*at));
-    const top=y-p.offset;
-    p.node.setAttribute('transform',`translate(${x.toFixed(2)},${top.toFixed(2)})`);
-  }
-  for(const el of all('[data-remaining]')){
-    const d=log[+el.dataset.remaining].time-clock;
-    const text=d<=0?'now':elapsed(d);
-    if(el.textContent!==text)el.textContent=text;
-  }
-  for(const el of all('[data-since]')){
-    const text=elapsed(Math.floor(clock-log[+el.dataset.since].time));
-    if(el.textContent!==text)el.textContent=text;
-  }
-  for(const el of all('[data-bar]')){
-    const job=cycle().jobs.find(j=>j.end.i===+el.dataset.bar);
-    if(job)el.style.transform='scaleX('+completed(job)+')';
-  }
+  reactToRecord(e);
+  if($('cargoHint')&&$('cargoHint').dataset.event!==String(idx))$('cargoHint').hidden=true;
 }
 function waitLine(j){
   const incoming=j.start.k==='BUILD'?j.start.h:j.start.k==='CONTRACT'?'contract':outcome(j.start);
@@ -277,46 +220,6 @@ function versionBlock(v){
   return `<section class="receipt" data-pin="build-${v.e.h}">
     <button class="version" data-go="${v.e.i}"><span>Build ${cycle().versions.indexOf(v)+1} &nbsp; / &nbsp; ${v.name}</span><code>${v.e.h} ↗</code></button>
     ${row(3,v.check)}${row(4,v.test)}</section>`;
-}
-function bookBlock(b){
-  if(!b)return '<p class="meta">The first ledger commit is pending.</p>';
-  return `<section class="book" data-pin="book-${b.h}"><div class="row"><b>ledger-${b.s}.md</b><code>${b.t} · ${b.h}</code></div>
-  <div class="paperdoc"><small>Conductor wrote</small><p>${excerpt(b.book.entry)}</p>
-    <small>Expected next record</small><p>${esc(b.book.wait)}</p>
-    <div class="row"><code>${b.book.checks.length} / ${stages[b.s-1].req.length} checked</code>
-    <button class="link" data-action="ledger">Read revisions ↗</button></div></div></section>`;
-}
-function excerpt(text){
-  return esc(text).replace(/\x60([^\x60]+)\x60/g,'<code>$1</code>').replaceAll('\n','<br>');
-}
-function codeBlock(e){
-  if(!e)return '';
-  return `<div class="change" data-pin="git-${e.h}"><small>${actor(e)} · Git ${e.h} · ${e.t}</small>
-  <p class="subject">${esc(e.d)}</p>${fileList(e.files)}
-  ${e.samples?`<p class="meta">Changed definitions · excerpts</p>`+e.samples.map(([path,lines])=>
-   `<code>${esc(path)}</code><pre>${lines.map(l=>`<span class="${l.startsWith('+')?'ok':'red'}">${esc(l)}</span>`).join('\n')}</pre>`).join(''):''}</div>`;
-}
-function traceRow(e){
-  return `<button class="trace-row" data-go="${e.i}" data-pin="trace-${e.i}">
-    <span><code>${e.bound?'≤':''}${e.t}</code><b>${actor(e)}</b><span class="tag ${tone(e.k)}">${e.k}</span></span>
-    <span>${e.k==='COMMIT'?esc(e.d):phaseLabel(e)+(routes(e).length?' → '+routes(e).map(n=>roles[n].name).join(', '):'')}</span>
-  </button>`;
-}
-function stationTrace(r){
-  const c=cycle(),items=c.events.filter(e=>known(e)&&(e.r===r||routes(e).includes(r)));
-  const pending=work.filter(j=>j.r===r),last=lastSeat(r);
-  const commit=c.events.filter(e=>e.r===r&&e.files&&known(e)).at(-1);
-  return `<div class="row"><small>Station ${two(r+1)} · stage ${c.s}</small><button class="link" data-action="follow">← Follow flow</button></div>
-    <h2>${roles[r].name}</h2><p>${roles[r].desc}</p>
-    <div class="row"><button class="link" data-action="mandate">Read mandate ↗</button><button class="link" data-action="trace">Full stage trace ↗</button></div>
-    ${r<=2&&policyGate()&&!known(c.handoff)?gateNote():''}
-    ${pending.map(waitLine).join('')}
-    ${!pending.length?`<div class="row line"><small>At this point</small><b>${labels[r][0]}</b></div>`:''}
-    ${[0,1,2,4].includes(r)?stageOutput():''}
-    ${last?`<p class="meta">Last output</p>${traceRow(last)}`:'<p>No output from this station yet.</p>'}
-    ${r===0?bookBlock(ledgers().at(-1)):r===1||r===2?codeBlock(commit):last?`<p>${explanation(last)}</p>`:''}
-    <p class="meta">Inbound and outbound · through this time</p>${items.reverse().map(traceRow).join('')}
-    <p class="meta">${roles[r].calls} tool calls in the full run · totals only</p>`;
 }
 function describe(e){
   const c=cycle(),v=currentBuild(c);
@@ -375,41 +278,9 @@ function journal(e){
     ${c.events.filter(known).reverse().slice(0,6).map(traceRow).join('')}
     <p class="meta source">${esc(e.src)} · Git + ledger replay</p>`;
 }
-actions.trace=()=>{
-  const c=cycle(),rows=c.events.filter(e=>seat<0||e.r===seat||routes(e).includes(seat));
-  modal('Stage '+c.s+' / '+(seat<0?'All stations':roles[seat].name)+' / '+rows.length+' records',
-    `<p>Recorded commits and ledger events. Routes follow the role contracts. Select a record to visit its moment in the run.</p>`+
-    rows.map(e=>(e===rows.find(x=>x.i>idx)?'<p class="meta">Later in the recording</p>':'')+traceRow(e)).join(''),'trace');
-};
-actions.ledger=()=>{
-  const entries=ledgers().reverse(),c=cycle(),latest=entries[0];
-  modal('Conductor / ledger-'+c.s+'.md',`<h2>${entries.length} recorded revisions</h2>
-    <p>Selected lines from each commit through ${stamp(clock)} UTC. Long commit IDs are shortened.</p>`+
-    (latest?stages[c.s-1].req.map((a,i)=>`<div class="checkline"><code>${latest.book.checks.includes(i)?'✓':'□'}</code><span>${excerpt(a)}</span></div>`).join(''):'')+
-    entries.map(b=>`<section class="entry" data-pin="entry-${b.h}"><button class="jump" data-go="${b.i}"><b>${b.t} · ${b.h}</b><span>Go to revision ↗</span></button>
-    <p>${excerpt(b.book.entry)}</p><small>Expected next record</small><p>${esc(b.book.wait)}</p>
-    <code>${esc(b.book.outcome)} · ${b.book.fixes} repairs · ${b.book.checks.length} checked</code></section>`).join(''),'ledger');
-};
 function setPlaying(on){
   document.body.classList.toggle('rolling',on);
   $('play').textContent=on?'Ⅱ':'▶';$('play').setAttribute('aria-label',on?'Pause replay':'Play replay');
-}
-function storyTime(e){
-  const next=log[e.i+1];if(!next)return 0;
-  const dt=next.time-e.time;
-  if(!dt)return e.book?3.8:2.4;
-  return clamp(dt/54,['ACCEPT','FAIL','PASS','FIX','BUILD','OPEN','HANDOFF'].includes(e.k)?8:5,22);
-}
-function storyStep(dt){
-  const e=log[idx],next=log[idx+1];
-  if(!next)return;
-  progress+=dt/storyTime(e);
-  if(progress>=1){
-    progress=0;idx++;clock=next.time;render();
-  }else{clock=e.time+progress*(next.time-e.time);drawTime()}
-}
-function replayAt(i){
-  go(i);togglePlay();
 }
 function hooksForFloor(){
   $('speed').onchange=()=>{

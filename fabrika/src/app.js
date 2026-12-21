@@ -27,16 +27,18 @@ function modal(title,html,key=''){
   if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0;
 }
 function state(){
-  return new URLSearchParams({e:idx,t:Math.floor(clock),v:mode,...cameraState(),...previewState(),...(exploded&&mode==='floor'?{x:1}:{}),...(seat>=0?{r:seat}:{})}).toString();
+  return new URLSearchParams({e:idx,t:Math.floor(clock),v:mode,...cameraState(),...(planName==='original'?{}:{l:planName}),...previewState(),...(exploded&&mode==='floor'?{x:1}:{}),...(seat>=0?{r:seat}:{})}).toString();
 }
 function keep(){
+  if(!onScreen)return;
   const hash='#'+state()+(panel?'&p='+panel:'')+(board?'&review='+board:'');
   if(location.hash!==hash)try{history.replaceState(null,'',hash)}catch{}
+  if(inDesk)desk.syncAddress(window,hash);
 }
 function restore(h){
   const q=new URLSearchParams(h.replace(/^#/,''));
   idx=q.has('e')&&log[+q.get('e')]?+q.get('e'):q.get('play')==='repair'?intro.i:cycles[0].open.i;
-  loadCamera(q.get('q'));readParcel(q.get('c'));
+  usePlan(q.get('l'),false);loadCamera(q.get('q'));readParcel(q.get('c'));
   const e=log[idx];clock=clamp(+q.get('t')||e.time,e.time,Math.max(e.time,(log[idx+1]?.time??last+1)-1));
   seat=q.has('r')&&roles[+q.get('r')]?+q.get('r'):-1;
   progress=clamp((clock-e.time)/Math.max(1,(log[idx+1]?.time??clock)-e.time),0,1);
@@ -77,7 +79,7 @@ function floor(){
     <div class="floor-actions"><button data-replay="0">↺ Start run</button>
     <button data-replay="${intro.i}">Watch repair</button><button id="spread" aria-pressed="false">⤢ Explode</button></div></div>
     <div class="drawing">${drawFloor()}${cameraTools()}</div>
-    <section id="packagePreview" data-pin="parcel" aria-label="Package preview" hidden></section>
+    ${planPanel()}<aside id="cargoHint" hidden></aside><section id="packagePreview" data-pin="parcel" aria-label="Package preview" hidden></section>
     <div class="shipping" data-pin="handoff"><div id="sequence"></div><div id="waiting"></div></div>`;
 }
 function overview(){
@@ -100,13 +102,14 @@ function measure(s,failed=false){
     <div class="row"><code>p99 &nbsp;${data.p99} ms</code><code>2 CPUs · 3 GB</code></div></div>`;
 }
 function drawTime(){
-  moveTraffic();syncPair();
+  moveTraffic();
   $('time').value=Math.floor(clock);$('stamp').textContent=stamp(clock)+' UTC';
   $('cursor').style.left=100*(clock-first)/(last-first)+'%';
 }
 function render(){
   const e=log[idx],art=$('art');
   if(art.dataset.mode!==mode){
+    editing=false;
     art.classList.remove('explode');
     art.dataset.mode=mode;art.innerHTML=mode==='floor'?floor():overview();
   }
@@ -121,7 +124,7 @@ function render(){
   });
   if(mode==='floor'){
     if($('factory').dataset.angle!==cameraKey())$('factory').outerHTML=drawFloor();
-    showTraffic(e);paintCamera();paintParcel();
+    showTraffic(e);paintCamera();paintParcel();planStatus();hooks.follow?.();
   }else parcel=null;
   const detail=$('detail'),same=detail.dataset.station===String(seat)&&detail.dataset.mode===mode;
   const scroll=same?detail.scrollTop:0;
@@ -194,10 +197,10 @@ function worklist(data){
     data[k].length?`<h3>${title}</h3>`+data[k].map(a=>`<div class="line"><i class="${k==='done'?'ok':'red'}">${mark}</i>${esc(a)}</div>`).join(''):'').join('');
 }
 async function refresh(){
-  if(!hosted||embedded||document.hidden)return;
+  if(!hosted||!onScreen||embedded||document.hidden)return;
   try{
     const response=await fetch('/revision',{cache:'no-store'});
-    if(!response.ok)return;
+    if(!response.ok||!onScreen)return;
     const v=await response.json();
     if(v.views&&Object.keys(v.views).length)versionsLoaded(v.views);
     else if(v.build!==VER&&/^[a-f0-9]{10}$/.test(v.build)){
@@ -242,7 +245,7 @@ function bind(){
   $('brand').onclick=()=>{pause();mode='overview';seat=-1;render()};
   $('prev').onclick=()=>go(idx-1,seat);$('next').onclick=()=>go(idx+1,seat);
   $('time').oninput=()=>{pause();dismissParcel();seek(+$('time').value);keep()};
-  hooksForFloor();bindCamera();
+  hooksForFloor();bindCamera();bindLayout();bindHover();
   $('play').onclick=togglePlay;$('events').onclick=showLog;
   $('modal').addEventListener('close',()=>{
     if(!$('modal').open){panel='';keep();hooks.render?.()}
@@ -286,10 +289,10 @@ function bind(){
 }
 function start(){
   const replay=new URLSearchParams(location.hash.slice(1)).get('play');
-  const auto=(!location.hash||replay==='repair'||replay==='run'||replay==='resume')&&!embedded&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const auto=startPlaying(replay);
   restore(location.hash);bars();bind();
   bindVersions();
-  if(hosted&&!embedded){$('progress').textContent='Worklist';refresh();setInterval(refresh,5500)}
+  if(hosted&&!embedded){$('progress').textContent='Worklist';refresh();setInterval(refresh,4200)}
   else $('progress').hidden=true;
   const key=new URLSearchParams(location.hash.slice(1)).get('p');
   if(!embedded)hooks.start?.();render();openPanel(key);if(!embedded)hooks.ready?.();
@@ -299,6 +302,7 @@ window.addEventListener('DOMContentLoaded',start);
 window.addEventListener('hashchange',()=>{pauseBeforeHash()});
 matchMedia('(max-width:589px)').addEventListener('change',render);
 function pauseBeforeHash(){
+  if(!onScreen)return;
   const h=location.hash;pause();if($('modal').open)$('modal').close();panel='';restore(h);hooks.hash?.(h);render();openPanel(new URLSearchParams(h.slice(1)).get('p'));
   const replay=new URLSearchParams(h.slice(1)).get('play');
   if(replay==='repair'||replay==='run')replayAt(replay==='repair'?intro.i:0);

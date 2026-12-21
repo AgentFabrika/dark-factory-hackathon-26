@@ -4,14 +4,20 @@
 
 Bu sürüm, factory5’in Exposure koşusunu Git geçmişi ve aşama defterlerinden oynatır. BAND konuşma arşivi bu kaynakta bulunmuyor. Kaynak commit’i `05848bb`. 113 kayıt içinde 52 ajan commit’i var. 28 defter değişikliği bu commit’lerin alt kümesi.
 
+## Paralel çalışma
+
+[Çalışma alanları](https://fabrika.colak.sh/?agents=1#e=2&t=7530) · [Ajanlara görev dağılımı ve birleştirme](AGENTS.md) · [Fabrika modeli](FACTORY-MODEL.md) · [Ata ile Japan × Time yan yana](https://fabrika.colak.sh/?compare=lab-japan-time#e=9&t=8300)
+
 ## Deneme
 
 `python3 build.py` ile tek dosyalık `out/index.html` üret. Gerekli yazı tipleri repoda. İnternet gerekmiyor. Paylaşılan notlar ve sürüm karşılaştırması için yayındaki adresi kullan.
 
-- Sürükle ve kaydırarak yakınlaş. Shift ile sürükleyerek veya sağ tuşla kamerayı çevir ve eğ. İki parmakla yakınlaştır. Yüzde düğmesi başlangıç konumuna döner. Bina adları okunur kalsın diye yatay dönüş iki yönde 20° ile sınırlı.
+- Soldaki araçlardan `P` kaydırma, `O` yörünge, `C` çeyrek tur, `T` tepeden bakış, `F` odak, `V` takip ve `R` başlangıç açısı. Sürükle veya WASD kullan. Shift ve sürükleme veya sağ tuş iki modu geçici olarak değiştirir. Q ve E döndürür. Tekerlek varsayılan modda eğimi ayarlar. Alt ve tekerlek imlece doğru yakınlaştırır. İki parmakla sıkıştırma ve ± düğmeleri de kullanılabilir.
+- `L` ile yerleşimi aç. `Short routes` ile `Open centre` beş sabit noktada 120 atamayı sınar. Ölçüt birinci aşamadaki paket sayısıyla ağırlıklandırılmış çizgi uzunluğu. `Edit layout` ile binayı veya turuncu köşeyi sürükle. `My layout` bu tarayıcıda saklanır. Linki alan başka bir cihaz özel koordinatları almaz.
 - Bina kendi son çıktısını ve mesaj geçmişini açar. Kutuda giriş, hedef ve varsa yanıt görünür. Jump to reply kayıt zamanını ve bütün istasyonları birlikte değiştirir. Story kısa olayları okunur tutar, uzun beklemeleri sıkıştırır. 1× kayıt saatini izler.
 - Annotate, Place pin ile anı sabitler. Not adresi erişim anahtarı içerir. Sadece birlikte inceleyeceğiniz kişilerle paylaşın. İnceleme bağlantısını commit açıklamasına eklemeyin.
-- Üst çubukta görünüm adını, sonra diğer görünümü ve Compare'ı seç. İki görünüm tek saati izler. Dal sürümleri üst menüde listelenir. Yeni yayın sayfayı zorla yenilemez. Son 12 yayın seçilebilir.
+- Üst çubuktaki sürüm adından tek tıkla geç. `Compare` tam görünümleri aynı anda gösterir. `B` tuşunu veya `Hold B` düğmesini basılı tutunca ikinci görünüm gelir, bırakınca geri dönersin. `Use B` o görünümü devralır. Güncel oynatıcı aynı belgeyi korur. Eski açık bir sekmenin yeni oynatıcıyı bir kez yüklemesi gerekir.
+- `Live reload` güncel dalı kendiliğinden değiştirir. Bir not yazarken, harita düzenlerken, karşılaştırırken ya da sabitlenmiş bir sürümdeyken otomatik geçiş yapmaz. Son 12 yayının başlığı ve değişiklikleri sürüm menüsünde. `Sources` verinin kaynağını, `Agent workspaces` ise bağımsız deneyleri gösterir.
 
 ## Bir paketin kanıt zinciri
 
