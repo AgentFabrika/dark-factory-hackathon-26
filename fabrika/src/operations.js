@@ -136,13 +136,63 @@ function taskPostButtons(e,job){
 function taskArchive(e,job){
   const links=taskPostButtons(e,job);
   if(!links)return '';
-  const row=`<div class="row archive"><span>BAND archive</span>${links}</div>`;
-  return job?row:`<details class="postDetails"><summary>Details</summary>${row}</details>`;
+  return `<div class="row archive"><span>BAND archive</span>${links}</div>`;
+}
+// Follow a job's recorded output, even when another revision arrived first.
+// Delivery to the Conductor shows both checks. A repair returns to the
+// reviewer whose verdict triggered it.
+function replyTarget(job,c){
+  const e=job.end;
+  if(e.k==='HANDOFF')return 1;
+  if(e.k==='BUILD'&&job.start===c.fix){
+    const failed=c.versions.find(v=>v.e.h===c.fix.h)?.test;
+    if(failed?.k==='FAIL'&&failed.i<c.fix.i)return failed.r;
+  }
+  return 0;
+}
+function packetLink(e,to,label,forward=true){
+  const route=roles[e.r].name+' → '+roles[to].name;
+  return `<button class="${forward?'solid':'link'}" data-go="${e.i}" data-packet="${e.i}.${to}" title="${route} · ${e.t} UTC">${label}${forward?' →':''}</button>`;
+}
+function packetNext(e,to,job){
+  const c=cycle(),version=c.versions.find(v=>v.e.h===e.h);
+  const verdict=entry=>known(entry)?entry.k:'Verdict';
+  if(job){
+    const end=job.end;
+    const label=job.start.k==='BUILD'?verdict(end):end.k;
+    const time=known(end)?end.t:`<span data-remaining="${end.i}"></span>`;
+    return packetLink(end,replyTarget(job,c),label+' · '+time);
+  }
+  if(e.k==='FAIL'&&c.fix&&c.fix.h===e.h&&c.fix.i>e.i)return packetLink(c.fix,1,'FIX');
+  if(e.k==='BUILD'&&version){
+    // A repeated post may have only one review left. Never send it back
+    // to a check that was already finished when the update went out.
+    return [version.check,version.test].filter(r=>r.i>e.i&&(to===0||to===r.r))
+      .map(r=>packetLink(r,0,to===0?actor(r):verdict(r))).join('');
+  }
+  if(e.k==='ACCEPT'&&version?.test.i>e.i)return packetLink(version.test,0,'Evaluator');
+  if(e.k==='PASS'&&c.close.h===e.h&&version?.check.i<e.i&&c.close.i>e.i)
+    return packetLink(c.close,e.r,'CLOSE');
+  const follow=c.jobs.find(j=>j.start===e||
+    (e.k==='NUDGED'&&j.r===to&&j.start.i<e.i&&j.end.i>e.i&&(j.start.k!=='BUILD'||j.start.h===e.h)));
+  if(follow)return packetLink(follow.end,replyTarget(follow,c),follow.start.k==='BUILD'?verdict(follow.end):follow.end.k);
+  if(e.k==='HANDOFF'&&e.h){
+    // Stage 4 starts the integration from FIX. The Builder names the
+    // Optimizer's module in the BUILD itself, not in the job interval.
+    const builds=c.versions.filter(v=>v.e.i>e.i&&
+      taskPosts.get(v.e)?.text.match(/^Module: ([a-f0-9]+)\b/m)?.[1]===e.h);
+    if(builds.length===1)return packetLink(builds[0].e,0,'BUILD');
+  }
+  if(e.k==='CONTRACT'){
+    const first=c.jobs.find(j=>j.start.k==='BUILD'&&j.r===e.r&&j.start.i>e.i);
+    if(first)return packetLink(first.start,first.r,'First BUILD');
+  }
+  return '';
 }
 // Use the stage's own records. Seeing a post never establishes delivery.
 function taskInputs(j,a){
   const c=cycle();
-  const link=(e,label)=>`<button class="link" data-go="${e.i}">${label}</button>`;
+  const link=(e,label)=>packetLink(e,e.k==='FIX'?j.r:0,label,false);
   // Pending links open an existing packet. Only recorded links move the clock.
   const related=job=>{
     if(!job)return '';

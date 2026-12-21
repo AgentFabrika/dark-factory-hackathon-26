@@ -28,24 +28,38 @@ function cargoPanel(i){
   parcel={e:p.e,from:p.from,to:p.to,name:p.name,job:p.job};
   paintParcel();moveTraffic();keep();
 }
+function taskNav(e,to,job){
+  // A pinned request can still be open when its answer arrives.
+  const next=job?.end.i===idx&&packetNext(job.end,replyTarget(job,cycle()));
+  return `<div class="taskNav">
+    <button id="taskToggle" aria-controls="taskInfo" aria-expanded="false">Details</button>
+    ${next||packetNext(e,to,job)}
+  </div>`;
+}
+function receiptPreview(e,to){
+  const input=cycle().jobs.find(j=>j.end===e);
+  return `<h3>${e.k} · ${e.h||'Stage '+e.s}</h3>
+    ${taskNav(e,to)}
+    <div id="taskInfo" hidden>
+      <p>${receiptText(e)}</p>
+      ${taskArchive(e)}
+      <div class="row"><button data-go="${e.i}">${e.k} · ${e.t} UTC</button>
+        ${input?packetLink(input.start,input.r,'← Input · '+input.start.k,false):''}</div>
+    </div>`;
+}
 function taskPreview(j,a){
   const e=j.start,reply=j.end,gap=reply.time-e.time;
   const interval=(e.bound?'≥ ':'')+(gap<120?gap+' s':duration(gap));
-  const label=a.observed?outcome(a.observed)+' · '+a.observed.t:
-    `Reply in <span data-remaining="${reply.i}"></span>`;
-  return `<h3>${a.title}</h3>
+  return `<h3>${a.title}${a.observed?' · '+reply.k:''}</h3>
     <div class="workmeter" aria-hidden="true"><i data-bar="${reply.i}"></i></div>
-    <div class="taskNav">
-      <button id="taskToggle" aria-controls="taskInfo" aria-expanded="false">Details</button>
-      <button class="solid" title="Jump to the recorded reply in the replay" data-go="${reply.i}" aria-label="Jump to reply at ${reply.t} UTC">${label} →</button>
-    </div>
+    ${taskNav(e,j.r,j)}
     <div id="taskInfo" hidden>
       <p>${a.brief}</p>
       ${taskArchive(e,j)}
       ${taskInputs(j,a)}
       <div class="row"><button data-action="taskRule">Reply rule</button><code>${a.expected}</code></div>
       ${taskWindow(j,a)}
-      <div class="row"><button data-go="${e.i}">${e.k==='BUILD'?'Sent':e.k} · ${e.bound?'≤ ':''}${e.t}</button><code>${interval} gap</code></div>
+      <div class="row">${packetLink(e,j.r,(e.k==='BUILD'?'Sent':e.k)+' · '+(e.bound?'≤ ':'')+e.t,false)}<code>${interval} gap</code></div>
       <div class="row">Reply time<code>${reply.t} UTC</code></div>
       ${a.observed?`<p>${receiptText(a.observed)}</p>`:''}
     </div>`;
@@ -54,7 +68,7 @@ function taskPreview(j,a){
 // The rail owns the motion. Read the projected box only while a task is open.
 function placeTask(){
   const box=$('packagePreview');
-  if(!box||!parcel?.job){taskMove.disconnect();taskSize.disconnect();return}
+  if(!box||!parcel){taskMove.disconnect();taskSize.disconnect();return}
   if(innerWidth<=800)return;
   const art=$('art').getBoundingClientRect();
   const target=document.querySelector('.cargo.tracked')||document.querySelector(`.machine[data-seat="${parcel.to}"] .caption`);
@@ -95,37 +109,24 @@ function paintParcel(){
   box.hidden=!parcel;
   if(!parcel){box.source='';return}
   const {e,to,from,job}=parcel;
-  const own=job&&e.r===to,source=cycle().jobs.find(j=>j.end===e)?.start;
-  const heading=own?roles[to].name:roles[from].name+' → '+roles[to].name;
-  const label=job?`<button data-seat="${to}" aria-label="Inspect ${roles[to].name}">${heading}</button>`:`<small>${heading}</small>`;
-  const html=`<div class="${job?'taskRoute':'row'}">${label}
+  const heading=job&&e.r===to?roles[to].name:roles[from].name+' → '+roles[to].name;
+  const html=`<div class="taskRoute">
+    <button data-seat="${to}" aria-label="Inspect ${roles[to].name}">${heading}</button>
     <button id="closeParcel" aria-label="Close preview">×</button></div>`+
-    (job?taskPreview(job,operation(job)):`<h3>${outcome(e)}</h3><p>${receiptText(e)}</p>
-      ${taskArchive(e)}
-      <div class="row"><button class="link" data-go="${e.i}">${e.k} · ${e.h||'Stage '+e.s} ↗</button>
-        <button class="link" data-seat="${to}">Inspect ${roles[to].name} ↗</button></div>
-      ${source?`<button class="link" data-go="${source.i}">← Input · ${source.k} ${source.h||source.t}</button>`:''}`);
+    (job?taskPreview(job,operation(job)):receiptPreview(e,to));
   const pin='packet-'+e.i+'-'+to,changed=box.dataset.pin!==pin||!box.source;
   box.dataset.pin=pin;
-  box.classList.toggle('taskCard',!!job);
+  box.classList.add('taskCard');
   if(box.source!==html){
     const focused=box.contains(document.activeElement)?document.activeElement.id:'';
     box.innerHTML=box.source=html;
     $('closeParcel').onclick=dismissParcel;
     bindTaskPosts(box);
-    if(job){
-      $('taskToggle').onclick=()=>expandTask(!parcel.expanded);
-    }
+    $('taskToggle').onclick=()=>expandTask(!parcel.expanded);
     if(changed){box.scrollTop=0;settle(box)}
     else if(focused)$(focused)?.focus({preventScroll:true});
   }
   const selected=document.querySelector('.cargo.tracked');
-  if(!job){
-    if(selected&&!selected.hasAttribute('transform'))moveTraffic();
-    const r=selected?.getBoundingClientRect(),art=$('art').getBoundingClientRect();
-    box.dataset.side=parcel.side??=(r?r.x+r.width/2>art.x+art.width/2:ground(origins[to])[0]>camera.x)?'left':'right';
-    return;
-  }
   if($('taskInfo').hidden===!!parcel.expanded)expandTask(!!parcel.expanded);
   if(selected)taskMove.observe(selected,{attributes:true,attributeFilter:['transform']});
   taskMove.observe($('factory'),{attributes:true,attributeFilter:['viewBox']});
@@ -182,4 +183,12 @@ function bindHover(){
     if(e.target.closest('#packagePreview.taskCard')&&e.detail)cardClick={x:e.clientX,y:e.clientY};
   });
   window.addEventListener('keydown',clear);
+  // The document's data-go handler moves the clock and saves history first.
+  window.addEventListener('click',ev=>{
+    const key=ev.target.closest('[data-packet]')?.dataset.packet;
+    if(!key)return;
+    readParcel(key);
+    paintParcel();moveTraffic();keep();
+    if(!ev.detail)($('packagePreview').querySelector('.taskNav [data-packet]')||$('taskToggle'))?.focus();
+  });
 }

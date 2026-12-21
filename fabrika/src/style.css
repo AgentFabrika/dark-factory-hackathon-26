@@ -436,9 +436,6 @@ body.split{background:var(--fog)}
 #taskMessage pre{border-top:1px solid var(--rim);margin:0;padding:16px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 var(--mono)}
 #packagePreview .archive span{margin-right:auto}
 #packagePreview .archive{gap:12px}
-#packagePreview .postDetails{margin:8px 0;font-size:13px}
-#packagePreview .postDetails summary{cursor:pointer}
-#packagePreview .postDetails button{padding:5px 0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rim)}
 /* The packet stays on the floor. Times here describe the replay. */
 #art #packagePreview.taskCard{
   width:min(268px,100%);padding:13px 16px 10px;border:1px solid var(--rim);border-radius:7px;
