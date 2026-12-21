@@ -27,13 +27,14 @@
 - Received CONTRACTs: Builder 03:19:22Z, Evaluator 03:20:07Z, Optimizer 03:20:13Z, Verifier 03:25:15Z (all UTC). Optimization box from Optimizer's CONTRACT: 75 min ends 04:35:13Z, +10 min handoff grace 04:45:13Z. — verdicts awaited on the first BUILD.
 - BUILD 93e98d4bdedf1bee4c4467637d6e3ecdc0469c5c posted by Builder 03:31:30Z (reference policy); Builder moved HEAD to d5d67f7 for Optimizer CONTRACT snapshot fields. — `next` = WAIT_VERDICTS.
 
-- Verifier ACCEPT on 93e98d4b at 03:39:50Z (`Not run: none`). — waiting for Evaluator verdict and Optimizer HANDOFF.
+- Verifier ACCEPT on 93e98d4b at 03:39:50Z (`Not run: none`). Evaluator PASS on 93e98d4b at 03:54:01Z. — reference build measured.
+- Optimizer HANDOFF at 03:50:58Z (module stage-2/policy.py, ccbe139); Builder BUILD 6f5f50bbf7e5124b8db1254fd5597e33456d8df4 at 03:52:40Z takes the module unchanged, POLICY_SWITCH=optimized (claimed +65.474% default); Verifier ACCEPT on 6f5f50bb at 03:55:34Z (`Not run: none`). — waiting for Evaluator verdict on 6f5f50bb.
 
 ## Current sha
-93e98d4bdedf1bee4c4467637d6e3ecdc0469c5c
+6f5f50bbf7e5124b8db1254fd5597e33456d8df4
 
 ## Expected next record
-PASS or FAIL from Evaluator; then HANDOFF from Optimizer
+PASS or FAIL from Evaluator on 6f5f50bb
 
 ## Fix rounds used
 0
