@@ -123,6 +123,17 @@ for st in stages:
     assert {e['k'] for e in events if e['h']==st['sha']} >= {'ACCEPT','PASS','CLOSE','COMMIT','BUILD'}
 assert len([e for e in events if e['k']=='BUILD'])==9
 info=dict(roles=roles,stages=stages,events=events,delta=delta,archive='05848bb',date='21 DEC 2026',room=False)
+# Publish only selected mandate sections. Keep working instructions and raw decisions out.
+for role in roles:
+    role['mandate']=[p for p in role['mandate'] if p[0] in (
+        'What you own','What makes you reject or escalate','How you report evidence')]
+    assert len(role['mandate'])==3
+for stage in stages:
+    stage.pop('decisions')
+    stage['req']=[r.split(' — ')[0] for r in stage['req']]
+fail_line=next(l for l in ledger.splitlines() if l.startswith('- Evaluator FAIL'))
+info['failure']=dict(zip(['p99','peak','limit'],re.search(
+    r'p99 ([\d.]+) ms, max ([\d.]+) ms, budget (\d+) ms',fail_line).groups()))
 if Path('room_extract.py').exists():
     from room_extract import apply
     apply(info,D)

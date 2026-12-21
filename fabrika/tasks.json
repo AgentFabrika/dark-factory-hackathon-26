@@ -1,5 +1,17 @@
 {
-  "done": ["Prospectus mark and type", "Verify all four closing Git trees", "Set up DNS"],
-  "doing": ["Build the interactive replay and publish v0"],
-  "next": ["Check for the full BAND export", "Connect the seat inspector and review pins", "Verify shared updates and offline HTML", "Test the guided tour and mobile view"]
+  "done": [
+    "Verify all four closing Git trees",
+    "Connect DNS and embed the original type and mark",
+    "Index 52 commits and 61 ledger or archive records",
+    "Replay the timeline and inspect five stations",
+    "Check all 113 records in Chromium"
+  ],
+  "doing": [
+    "Publish the replay at fabrika.colak.sh"
+  ],
+  "next": [
+    "Connect shared annotations and test revision updates",
+    "Check phone and desktop layouts",
+    "Match the BAND export when available"
+  ]
 }

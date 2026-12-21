@@ -1,0 +1,14 @@
+[Unit]
+Description=Fabrika replay and review notes
+After=network.target
+
+[Service]
+WorkingDirectory=/srv/apps/fabrika
+ExecStart=/usr/bin/python3 -I /srv/apps/fabrika/server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target
