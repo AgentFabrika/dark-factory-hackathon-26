@@ -29,6 +29,7 @@
 
 - Verifier ACCEPT on 93e98d4b at 03:39:50Z (`Not run: none`). Evaluator PASS on 93e98d4b at 03:54:01Z. — reference build measured.
 - Optimizer HANDOFF at 03:50:58Z (module stage-2/policy.py, ccbe139); Builder BUILD 6f5f50bbf7e5124b8db1254fd5597e33456d8df4 at 03:52:40Z takes the module unchanged, POLICY_SWITCH=optimized (claimed +65.474% default); Verifier ACCEPT on 6f5f50bb at 03:55:34Z (`Not run: none`). — waiting for Evaluator verdict on 6f5f50bb.
+- NUDGED Evaluator at 04:12Z: `Awaited: PASS or FAIL on 6f5f50bbf7e5124b8db1254fd5597e33456d8df4` — `next` = NUDGE:Evaluator, no record from Evaluator for over 15 min.
 
 ## Current sha
 6f5f50bbf7e5124b8db1254fd5597e33456d8df4
