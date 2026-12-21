@@ -68,7 +68,7 @@ function bars(){
     const left=i?pos(log.find(e=>e.s===i+1).time):0;
     const right=i===stages.length-1?100:pos(log.find(e=>e.s===i+2).time);
     return `<span style="left:${left}%;width:${right-left}%"></span><small style="left:${left}%">${i?s.start.slice(0,5):log[0].t.slice(0,5)}</small>`;
-  }).join('')+log.map(e=>`<i style="left:${pos(e.time)}%;top:${e.r<0?0:3+e.r*12}px;background:${e.k==='FAIL'||e.k==='FIX'?'var(--coral)':e.k==='COMMIT'?'#71908a':'var(--ink)'};${e.r<0?'height:58px':e.k==='FAIL'?'width:6px':''}"></i>`).join('')+
+  }).join('')+log.map(e=>`<i style="left:${pos(e.time)}%;top:${e.r<0?0:3+e.r*12}px;background:${e.k==='FAIL'||e.k==='FIX'?'var(--coral)':e.k==='COMMIT'?'var(--sub)':'var(--ink)'};${e.r<0?'height:58px':e.k==='FAIL'?'width:6px':''}"></i>`).join('')+
     `<small style="right:0">${log.at(-1).t.slice(0,5)}</small><div class="cursor" id="cursor"></div>`;
 }
 function floor(){
@@ -98,7 +98,7 @@ function measure(s,failed=false){
     <div class="row"><code>p99 &nbsp;${data.p99} ms</code><code>2 CPUs · 3 GB</code></div></div>`;
 }
 function drawTime(){
-  moveTraffic();
+  moveTraffic();syncPair();
   $('time').value=Math.floor(clock);$('stamp').textContent=stamp(clock)+' UTC';
   $('cursor').style.left=100*(clock-first)/(last-first)+'%';
 }
@@ -171,12 +171,13 @@ function worklist(data){
     data[k].length?`<h3>${title}</h3>`+data[k].map(a=>`<div class="line"><i class="${k==='done'?'ok':'red'}">${mark}</i>${esc(a)}</div>`).join(''):'').join('');
 }
 async function refresh(){
-  if(!hosted||document.hidden)return;
+  if(!hosted||embedded||document.hidden)return;
   try{
     const response=await fetch('/revision',{cache:'no-store'});
     if(!response.ok)return;
     const v=await response.json();
-    if(v.build!==VER&&/^[a-f0-9]{10}$/.test(v.build)){
+    if(v.views&&Object.keys(v.views).length)versionsLoaded(v.views);
+    else if(v.build!==VER&&/^[a-f0-9]{10}$/.test(v.build)){
       keep();if(hooks.save&&!hooks.save())return;
       location.reload();return;
     }
@@ -230,7 +231,7 @@ function bind(){
     <p>The five lanes run from Conductor to Evaluator in station number order. Story playback compresses long intervals and holds short events. The timer counts down to the recorded reply and includes waiting. SPEC and LOAD carry the build number. The Conductor’s ledger can lag behind the reply until its next commit. The belts show selected handoffs from the role contracts. Package positions show replay progress, not network timing. Pale ticks indicate commits and dark ticks indicate records. Red marks the failed check and repair. Select a station for its trace or a package to inspect its destination. Ledger excerpts are selected from the recorded Git revisions.</p>
     <h3>What can be verified</h3><p>All four closing trees match the archived stage folders. Policy files match their handoffs. Every performance number here comes from the team’s Evaluator. Official scores are unknown.</p>
     <p><code>factory5 · archive ${DATA.archive} · band-run8-2026-12-21<br>README.md · agent-history.bundle · ledger-1…4.md</code></p>
-    ${hosted?'<a class="hollow" href="/Fabrika.html" download="Fabrika.html">Download offline replay ↓</a>':''}`,'sources');
+    ${hosted?'<a class="hollow" href="${location.pathname+location.search}" download="Fabrika.html">Download offline replay ↓</a>':''}`,'sources');
   document.addEventListener('click',ev=>{
     const el=ev.target.closest('button,[data-seat]');
     if(el?.matches('[data-go],[data-seat],[data-stage],[data-mode],[data-replay]')&&!el.matches('#play')){
@@ -247,7 +248,7 @@ function bind(){
     if(el.id==='spread'){exploded=!exploded;render()}
   });
   document.addEventListener('keydown',ev=>{
-    if($('modal').open||$('write').open||ev.target.closest('input,textarea,select,[contenteditable]')||ev.altKey||ev.metaKey||ev.ctrlKey)return;
+    if($('pair')?.open||$('modal').open||$('write').open||ev.target.closest('input,textarea,select,[contenteditable]')||ev.altKey||ev.metaKey||ev.ctrlKey)return;
     if(ev.target.matches('.machine')&&['Enter',' '].includes(ev.key)){
       ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;
     }
@@ -258,12 +259,13 @@ function bind(){
 }
 function start(){
   const replay=new URLSearchParams(location.hash.slice(1)).get('play');
-  const auto=(!location.hash||replay==='repair'||replay==='run')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const auto=(!location.hash||replay==='repair'||replay==='run'||replay==='resume')&&!embedded&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   restore(location.hash);bars();bind();
-  if(hosted){$('progress').textContent='Worklist';refresh();setInterval(refresh,9000)}
+  bindVersions();
+  if(hosted&&!embedded){$('progress').textContent='Worklist';refresh();setInterval(refresh,5500)}
   else $('progress').hidden=true;
   const key=new URLSearchParams(location.hash.slice(1)).get('p');
-  hooks.start?.();render();openPanel(key);hooks.ready?.();
+  if(!embedded)hooks.start?.();render();openPanel(key);if(!embedded)hooks.ready?.();
   if(auto&&!panel&&!$('write').open){if(replay==='run')go(0);togglePlay()}
 }
 window.addEventListener('DOMContentLoaded',start);

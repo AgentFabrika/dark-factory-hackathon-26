@@ -107,7 +107,7 @@ const chain=pts=>'M'+pts.map(p=>p.join(',')).join('L');
 function beltNetwork(){
   return Object.keys(bends).filter(k=>k!=='23').map(k=>{
     const d=chain(trackPoints(+k[0],+k[1]));
-    return `<path d="${d}" stroke="#37534f" stroke-width="16"/><path d="${d}" stroke="#fbf8ed" stroke-width="13"/><path d="${d}" stroke="#77938b" stroke-width="9" stroke-dasharray="1.6 4"/>`;
+    return `<path d="${d}" stroke="var(--ink)" stroke-width="16"/><path d="${d}" stroke="var(--paper)" stroke-width="13"/><path d="${d}" stroke="var(--sub)" stroke-width="9" stroke-dasharray="1.6 4"/>`;
   }).join('');
 }
 function segment(pts,t){
@@ -128,19 +128,19 @@ function cargo(route,i){
     ({OPEN:'TASK',CONTRACT:route.job?(to===2?'POLICY':'BUILD'):'TERMS',HANDOFF:'POLICY',NUDGED:'NUDGE',
       ACCEPT:'ACCEPT',FAIL:'FAIL',FIX:'FIX',PASS:'PASS',BUILD:'BUILD '+(v+1),CLOSE:'CLOSE'}[e.k]||e.k);
   const width=payload.length*8.2+12;
-  const color=['FAIL','FIX'].includes(e.k)?'#c13a1d':e.k==='PASS'||e.k==='ACCEPT'?'#006859':'#a95216';
+  const color='var(--accent)';
   return `<g class="cargo" data-cargo="${i}" data-pin="cargo-${e.i}-${to}" role="button" tabindex="0" aria-label="${name} to ${roles[to].name}" style="color:${color}">
     <title>${roles[from].name} → ${roles[to].name} · ${name} ${e.h}</title>
-    <ellipse cy="6" rx="20" ry="9" fill="#132f35" opacity=".16"/>
-    <path d="M-16 -16L0 -24L16 -16V0L0 8L-16 0Z" fill="currentColor" stroke="#102d35" stroke-width="1.5"/>
-    <path d="M-16 -16L0 -24L16 -16L0 -8Z" fill="#fff6dd" stroke="#102d35"/>
-    <path d="M0 -8L16 -16V0L0 8Z" fill="#102d35" opacity=".36"/>
+    <ellipse cy="6" rx="20" ry="9" fill="var(--ink)" opacity=".16"/>
+    <path d="M-16 -16L0 -24L16 -16V0L0 8L-16 0Z" fill="currentColor" stroke="var(--ink)" stroke-width="1.5"/>
+    <path d="M-16 -16L0 -24L16 -16L0 -8Z" fill="var(--paper)" stroke="var(--ink)"/>
+    <path d="M0 -8L16 -16V0L0 8Z" fill="var(--ink)" opacity=".36"/>
     <path d="M-8 -20L8 -12V-5" stroke="currentColor" stroke-width="5" fill="none"/>
-    <path d="M-11 -8L-4 -5M-11 -4L-6 -2" stroke="white" stroke-width="2"/>
+    <path d="M-11 -8L-4 -5M-11 -4L-6 -2" stroke="var(--paper)" stroke-width="2"/>
     <circle r="22" cy="-7" fill="transparent"/>
     <g class="parcel-label">
-      <rect y="11" x="${-width/2}" width="${width}" height="19" rx="2" fill="#fcfaf3" stroke="currentColor" stroke-width="1.25"/>
-      <text y="25" text-anchor="middle" font-family="Mono" font-size="13" fill="currentColor">${payload}</text>
+      <rect y="11" x="${-width/2}" width="${width}" height="19" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="1.25"/>
+      <text y="25" text-anchor="middle" font-family="Mono" font-size="13" fill="var(--ink)">${payload}</text>
     </g>
   </g>`;
 }
@@ -171,7 +171,7 @@ function showTraffic(e){
     <span>${actor(e)}${routes(e).length?' → '+routes(e).map(r=>roles[r].name).join(' + '):e.k==='COMMIT'?' → Git':''}</span></button>`;
   $('waiting').innerHTML=work.length?`<button class="response" data-seat="${work[0].r}"><span>Next reply · ${roles[work[0].r].name}</span>
     <code data-remaining="${work[0].end.i}"></code></button>`:idx<log.length-1?`<button class="response" data-go="${idx+1}">Next record <code data-remaining="${idx+1}"></code></button>`:'<button class="link" data-go="0">Back to dispatch ↺</button>';
-  $('belts').innerHTML=transfers.map(p=>`<path d="${chain(p.points)}" stroke="${['FAIL','FIX'].includes(p.e.k)?'#be421e':p.job?'#9b5c26':'#006859'}" stroke-width="5" stroke-dasharray="10 10" class="runningbelt"/>`).join('');
+  $('belts').innerHTML=transfers.map(p=>`<path d="${chain(p.points)}" stroke="var(--accent)" stroke-width="5" stroke-dasharray="10 10" class="runningbelt"/>`).join('');
   $('packages').innerHTML=transfers.map(cargo).join('');
   labels=roles.map((r,i)=>roleState(i,cycle(),work));
   all('.machine').forEach((g,i)=>{

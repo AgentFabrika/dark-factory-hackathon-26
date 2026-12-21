@@ -1,2 +1,4 @@
 out/
 review.db*
+
+__pycache__/

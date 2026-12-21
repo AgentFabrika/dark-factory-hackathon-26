@@ -1,15 +1,17 @@
 {
   "done": [
-    "Verify all four closing Git trees and 52 agent commits",
-    "Follow the work across five stations and four stages",
-    "Read 28 ledger revisions and selected Git changes",
-    "Check all 113 events and both overlapping build pairs",
-    "Publish the replay and the offline file",
-    "Test notes in separate browsers and recover a draft during deployment",
-    "Check playback in Firefox and Chromium at 320–1920 px"
+    "Verify 113 events and 28 ledger revisions",
+    "Replay four stages and 44 work intervals",
+    "Test shared notes and draft recovery",
+    "Confirm GitHub write access for both editors"
   ],
-  "doing": [],
+  "doing": [
+    "Connect the two branches to independent site previews"
+  ],
   "next": [
-    "Match the full BAND room export when available"
+    "Compare the same moment side by side",
+    "Keep playback running while inspecting work",
+    "Move the camera and inspect Stage 1 delays",
+    "Match the BAND export when available"
   ]
 }

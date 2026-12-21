@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Fabrika branches for new public builds
+
+[Timer]
+OnStartupSec=10s
+OnUnitInactiveSec=25s
+AccuracySec=2s
+Unit=fabrika-publisher.service
+
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,6 @@
 // Isometric drawing. Positions describe the five roles, never a physical measurement.
 function drawFloor() {
-  const paper='#fcfaf3',ink='#102d35',edge='#385557',light='#e3eae0',shadow='#a8bfb4';
+  const paper='var(--paper)',ink='var(--ink)',edge='var(--sub)',light='var(--fog)',shadow='var(--shade)';
   const pt=(x,y,z=0)=>[x-y,(x+y)*.48-z];
   const path=(points,fill='none',width=1,color=ink,close=false)=>
     `<path d="M${points.map(p=>p.join(',')).join('L')}${close?'Z':''}" stroke="${color}" stroke-width="${width}" fill="${fill}"/>`;
@@ -74,7 +74,7 @@ function drawFloor() {
       +box(-39,-23,65,53,36,4)+vent(-31,16,14,10,7)
       +face([[-35,16,27],[10,16,27],[10,16,59],[-35,16,59]],ink)
       +many(4,i=>line([-34,16,31+i*8],[9,16,31+i*8],.55,edge))
-      +path([[-33,42],[-24,42],[-20,47],[-16,36],[-11,54],[-6,32],[-2,43],[8,43]].map(([x,z])=>pt(x,16,z)),'none',2.25,'#f9d79f')
+      +path([[-33,42],[-24,42],[-20,47],[-16,36],[-11,54],[-6,32],[-2,43],[8,43]].map(([x,z])=>pt(x,16,z)),'none',2.25,'var(--paper)')
       +tube(30,-16,10,11,32)+tube(30,-16,42,11,5,neon)+tube(30,-16,47,6,4)
       +tube(30,9,10,11,24)+tube(30,9,34,11,5,neon)
       +box(-33,18,10,50,13,8,paper,edge)+many(6,i=>tube(-27+i*7,25,18,2,1.5,i>3?neon:paper));
@@ -88,10 +88,10 @@ function drawFloor() {
     '<g class="press" fill="currentColor"><path d="M-13 -86l8 4v7l-8 -4zM5 -64l8 4v7l-8 -4z"/></g>',
     '<path class="scan" d="M-30 -63l57 27" stroke="currentColor" stroke-width="5"/>',
     '<path class="scan" d="M-38 -63l36 17 33 -16" fill="none" stroke="currentColor" stroke-width="4"/>',
-    '<path class="scan" d="M-45 -45l38 18" stroke="#ff9559" stroke-width="3"/>'
+    '<path class="scan" d="M-45 -45l38 18" stroke="var(--accent)" stroke-width="3"/>'
   ];
   const plant=centers.map(([x,y],i)=>`<g class="machine" data-seat="${i}" data-pin="machine-${i}" role="button" tabindex="0" aria-label="Inspect ${DATA.roles[i].name}">
-    <g transform="translate(${x},${y})"><path d="M-110 12L0 -42L110 12L0 67Z" fill="#aec2b9" opacity=".45"/>
+    <g transform="translate(${x},${y})"><path d="M-110 12L0 -42L110 12L0 67Z" fill="var(--shade)" opacity=".45"/>
     <path class="halo" d="M-120 4L0 -53L120 4L0 62Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="6 4"/>
     <g transform="scale(.92)">${deck()}<g class="unit">${machines[i]()}${device[i]}</g></g></g>
     <path class="wire" d="${wires[i]}" fill="none" stroke="currentColor" stroke-width="1.3"/>
@@ -100,13 +100,13 @@ function drawFloor() {
       <rect width="23" height="23" fill="currentColor"/><text x="11.5" y="16.5" text-anchor="middle" fill="${paper}" font-size="13" font-family="Mono">0${i+1}</text>
       <text x="31" y="19" font-size="26" font-family="Head" fill="currentColor">${DATA.roles[i].name}</text>
       <text x="1" y="44" font-size="15" font-family="Mono" fill="currentColor" id="state${i}"></text>
-      <rect class="waitbase" x="1" y="52" height="3" width="181" fill="#c5d1c9"/><rect id="fill${i}" x="1" y="52" height="3" width="0" fill="currentColor"/>
+      <rect class="waitbase" x="1" y="52" height="3" width="181" fill="var(--shade)"/><rect id="fill${i}" x="1" y="52" height="3" width="0" fill="currentColor"/>
     </g></g>`).join('');
   return `<svg id="factory" viewBox="0 0 1030 522" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round">
-    <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0" stroke="#91a89d" stroke-width=".8"/></pattern>
-    <pattern id="iso" patternUnits="userSpaceOnUse" width="64" height="30.72"><path d="M0 0L64 30.72M64 0L0 30.72" stroke="#86a59a" stroke-width=".65" opacity=".42"/></pattern></defs>
+    <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0" stroke="var(--rim)" stroke-width=".8"/></pattern>
+    <pattern id="iso" patternUnits="userSpaceOnUse" width="64" height="30.72"><path d="M0 0L64 30.72M64 0L0 30.72" stroke="var(--rim)" stroke-width=".65" opacity=".42"/></pattern></defs>
     <path d="M2 267L515 21L1028 267L515 513Z" fill="url(#iso)"/>
-    <path d="M30 270L515 38L1000 270L515 502Z" fill="none" stroke="#53766e" stroke-dasharray="4 6" opacity=".6"/>
+    <path d="M30 270L515 38L1000 270L515 502Z" fill="none" stroke="var(--sub)" stroke-dasharray="4 6" opacity=".6"/>
     <g fill="none">${beltNetwork()}</g>
     <g id="belts" fill="none" pointer-events="none"></g>
     ${plant}

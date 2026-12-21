@@ -1,4 +1,6 @@
 """Fabrika review host. Serves an allowlist, never an archive directory."""
+from functools import lru_cache
+from urllib.parse import urlsplit,parse_qs
 import datetime as dt,gzip,hashlib,json,os,re,sqlite3,threading,time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -13,15 +15,27 @@ def db():
     return conn
 def stamp():return dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
 def enc(v):return json.dumps(v,ensure_ascii=False).encode()
-def current():
-    p=HOME/'www/index.html'
-    with lock:
-        mt=p.stat().st_mtime_ns
-        if getattr(current,'ts',None)!=mt:
-            body=p.read_bytes()
-            current.val=(body,gzip.compress(body,compresslevel=6),re.search(br'name="build" content="(\w+)"',body)[1].decode())
-            current.ts=mt
-        return current.val
+VIEW=r'(ata|irem|lab-[a-z0-9][a-z0-9-]{0,27})'
+def versions():
+    result={}
+    for p in sorted((HOME/'www/channels').glob('*.json')):
+        if re.fullmatch(VIEW,p.stem):
+            history=json.loads(p.read_bytes())
+            if history:result[p.stem]=history
+    return result
+@lru_cache(maxsize=14)
+def load_page(p,mtime):
+    body=p.read_bytes()
+    return (body,gzip.compress(body,compresslevel=6),re.search(br'name="build" content="(\w+)"',body)[1].decode())
+def current(key='ata',rev=None,views=None):
+    history=(versions() if views is None else views).get(key,[])
+    if history:
+        selected=next((r for r in history if r['sha']==rev),None) if rev else history[0]
+        if not selected or not re.fullmatch('[a-f0-9]{40}',selected['sha']):return None
+        p=HOME/'www/builds'/(selected['sha']+'.html')
+    elif key=='ata' and not rev:p=HOME/'www/index.html'
+    else:return None
+    return load_page(p,p.stat().st_mtime_ns)
 class Handler(BaseHTTPRequestHandler):
     server_version='Fabrika'
     def log_message(self,*args):pass
@@ -32,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('X-Robots-Tag','noindex, nofollow')
-        self.send_header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; frame-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; frame-src 'self' blob:; base-uri 'none'; frame-ancestors 'self'; form-action 'none'")
         if zip_:self.send_header('Content-Encoding','gzip')
         self.send_header('Content-Length',str(len(data)))
         self.end_headers()
@@ -43,12 +57,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self):self.do_GET()
     def do_GET(self):
         p=self.path.split('?',1)[0]
-        if p in ('/','/index.html','/Fabrika.html'):
-            html,packed,rev=current()
+        q=parse_qs(urlsplit(self.path).query)
+        view=re.fullmatch('/'+VIEW+'/?',p)
+        if view or p in ('/','/index.html','/Fabrika.html'):
+            page=current(view[1] if view else 'ata',q.get('rev',[None])[0])
+            if not page:return self.out(404)
+            html,packed,rev=page
             z='gzip' in self.headers.get('Accept-Encoding','')
             return self.out(200,packed if z else html,'text/html',z)
         if p=='/revision':
-            return self.out(200,enc({'build':current()[2],'tasks':json.loads((HOME/'tasks.json').read_bytes())}))
+            views=versions()
+            return self.out(200,enc({'build':current(views=views)[2],'views':views,'tasks':json.loads((HOME/'tasks.json').read_bytes())}))
         if p=='/notes':
             if not (key:=self.key()):return self.out(403)
             with db() as c:
