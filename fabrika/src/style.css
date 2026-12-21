@@ -219,3 +219,189 @@ body.embedded #factory{max-height:100%}
  .pairGrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.pairGrid .row{margin:0;padding:0}.pairGrid section{padding:0 6px}
  #pair .cap{padding:6px;gap:4px}#pairStamp{font-size:11px}body.embedded #stageinfo{display:none}body.embedded .shipping{padding:1px}}
 @media(max-width:410px){header #brand{gap:4px}#brand b{font-size:23px}#brand svg{width:22px}header .tools{gap:2px}#progress,#versions{padding:5px 4px}#progress:before{display:none}#sources{font-size:11px}}
+
+/* Japanese Industrial · index the steps down the edge of a drawing sheet. */
+:root {
+ --accent:#1b50c2; --paper:#f5f2e9; --ink:#191919;
+ --sub:color-mix(in srgb,var(--ink) 73%,var(--paper));
+ --rim:color-mix(in srgb,var(--ink) 23%,var(--paper));
+ --fog:color-mix(in srgb,var(--accent) 6%,var(--paper));
+ --green:var(--accent); --coral:var(--accent);
+ --jp-rule:color-mix(in srgb,var(--ink) 14%,var(--paper));
+ --jp-ink:color-mix(in srgb,var(--accent) 85%,var(--ink));
+}
+#app { padding-inline:clamp(14px,2.25vw,54px) }
+header { border-bottom:1px solid var(--ink); gap:8px }
+#brand { gap:10px }
+#brand svg { padding:7px; width:37px; height:37px; color:var(--paper); background:var(--accent) }
+#brand b { font:normal 26px/1 Bold,sans-serif; letter-spacing:-.055em }
+#brand span { font:10px var(--mono); letter-spacing:.18em; color:var(--sub) }
+#modes button,#events,#sources,#progress { font:13px Sans,sans-serif; letter-spacing:.01em }
+#modes button.on { color:var(--jp-ink); border-bottom:none; font-family:Bold,sans-serif }
+#modes button.on::before { content:""; display:inline-block; width:6px; height:6px; margin-right:6px; border-radius:50%; background:var(--accent); vertical-align:2px }
+#progress { border:1px solid var(--rim); border-radius:2px }
+#progress:before { width:5px; height:5px }
+#stagebar { border-color:var(--rim) }
+#stagebar button { padding-inline:10px; font:13px/1.3 Sans,sans-serif }
+#stagebar button.on { font-family:Bold,sans-serif }
+#stagebar button.on:after { height:2px }
+#stagebar button code { font-size:10px; letter-spacing:.09em }
+#stagebar button small { color:var(--sub); font-size:9px; letter-spacing:.03em }
+#stagebar .on small,#stagebar .on code { color:var(--jp-ink) }
+@media(min-width:1180px) and (min-height:670px){
+ #app:has(>div>#stagebar):has(#review[hidden]) {
+   grid-template-columns:clamp(105px,8.8vw,151px) minmax(0,1fr);
+   grid-template-rows:clamp(55px,7.25vh,70px) minmax(0,1fr) auto;
+ }
+ #app:has(>div>#stagebar):has(#review[hidden])>header,
+ #app:has(>div>#stagebar):has(#review[hidden])>footer { grid-column:1/-1 }
+ #app:has(#review[hidden])>div:has(>#stagebar){border-right:1px solid var(--rim);min-height:0}
+ #review[hidden]+#stagebar {display:grid;grid-auto-rows:minmax(0,1fr);height:100%;border:0}
+ #review[hidden]+#stagebar button { display:grid; align-content:center; align-items:start; gap:8px; text-align:left; height:100%; margin:0; padding:0 9px 0 13px; border:0; min-width:0 }
+ #review[hidden]+#stagebar button+button { border-top:1px solid var(--rim) }
+ #review[hidden]+#stagebar button.on { background:var(--fog) }
+ #review[hidden]+#stagebar button.on::after { inset:0 auto 0 0; height:auto; width:3px }
+ #review[hidden]+#stagebar button span { line-height:1.27; font-size:clamp(12px,1vw,15px); max-width:11ch }
+ #review[hidden]+#stagebar button small { display:block; margin:0; min-height:12px; line-height:1.25 }
+ #review[hidden]+#stagebar button code { display:flex; align-items:center; gap:7px; font-size:11px }
+ #review[hidden]+#stagebar button code::before { content:""; width:6px; height:6px; border-radius:100%; border:1px solid currentColor }
+ #review[hidden]+#stagebar button.on code::before { background:var(--accent) }
+ #app:has(#review[hidden]) #art[data-mode=floor] { padding-inline:clamp(14px,1.6vw,36px) }
+ #app:has(#review[hidden]) #diagram { margin-left:2vw }
+}
+#art[data-mode=floor]{padding-top:clamp(15px,2.5vh,32px); padding-bottom:13px}
+#stageinfo { letter-spacing:.09em; color:var(--sub); font-size:10px; margin:0 0 8px }
+#scene { font:normal clamp(23px,1.98vw,39px)/1.12 Bold,sans-serif; letter-spacing:-.045em; text-wrap:balance }
+.floor-actions {gap:0}
+.floor-actions button {font:12px Sans,sans-serif; border-color:var(--rim); padding:6px 8px; white-space:nowrap; border-radius:0}
+.floor-actions button:hover,#spread[aria-pressed=true] {background:var(--accent);color:var(--paper)}
+@media (min-width:1101px) { .floor-actions button+button {border-left:0} }
+.drawing { margin-block:12px }
+.drawing::before {
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ --tick:linear-gradient(var(--sub),var(--sub));
+ background:
+ var(--tick) left top/9px 1px, var(--tick) left top/1px 9px,
+ var(--tick) right top/9px 1px, var(--tick) right top/1px 9px,
+ var(--tick) left bottom/9px 1px, var(--tick) left bottom/1px 9px,
+ var(--tick) right bottom/9px 1px, var(--tick) right bottom/1px 9px,
+ var(--tick) 50% top/1px 4px, var(--tick) 50% bottom/1px 4px,
+ var(--tick) left 50%/4px 1px, var(--tick) right 50%/4px 1px;
+ background-repeat:no-repeat
+}
+#factory #iso path { opacity:.32 }
+#factory .wire { stroke-width:1 }
+#factory .caption rect:nth-child(2){rx:12px; ry:12px}
+#factory .caption text:nth-child(4) {font:20px Bold,sans-serif;letter-spacing:-.015em}
+#factory .caption text:nth-child(5){font:15px var(--mono)}
+#factory .caption rect:first-child { fill:var(--paper); stroke-width:1px }
+#factory .selected .caption rect:first-child {stroke:var(--accent)}
+#factory .runningbelt { stroke:var(--accent); stroke-width:3.6; stroke-dasharray:9 11 }
+#factory .cargo {color:var(--accent)!important}
+#factory .cargo:hover {filter:none}
+#factory .parcel-label rect {fill:var(--paper);stroke-width:1}
+#factory .parcel-label text {fill:var(--jp-ink)}
+#factory .cargo:hover .parcel-label rect {fill:var(--accent)}
+#factory .cargo:hover .parcel-label text {fill:var(--paper)}
+.shipping { border-color:var(--rim);padding-top:10px }
+.shipping button {font:13px/1.4 Sans,sans-serif}
+.packet .tag {color:var(--jp-ink); font-size:11px;letter-spacing:.04em}
+.response code {background:transparent;color:var(--jp-ink);padding-right:0}
+#detail {border-color:var(--rim);padding-top:clamp(15px,2.5vh,32px);scrollbar-width:thin}
+#detail .dochead small {font:11px var(--mono);letter-spacing:.08em}
+#detail h2 {font:normal clamp(26px,2.1vw,40px)/1.18 Sans,sans-serif; letter-spacing:-.045em; margin:10px 0}
+#detail p,#detail .storycopy {font:15px/1.5 Sans,sans-serif}
+#detail .storycopy {margin-bottom:17px}
+.verdict {font:11px var(--mono); letter-spacing:.12em; color:var(--jp-ink); padding:4px 8px; border:1px solid currentColor}
+#detail .version {background:transparent;color:var(--ink);border-top:1px solid var(--ink);border-bottom:1px solid var(--rim);padding:11px 0}
+#detail .version code { color:var(--jp-ink); font:12px var(--mono) }
+#detail .version:hover { background:var(--fog) }
+#detail .reply {padding-block:10px;border-color:var(--rim)}
+.workmeter,.meter {background:var(--jp-rule);height:3px}
+#detail .paperdoc,.entry,#detail .change pre {border:none; background:var(--fog);padding:15px}
+#detail .paperdoc p {font:14px/1.5 Sans,sans-serif}
+#detail .paperdoc small {font-size:10px;letter-spacing:.1em;color:var(--jp-ink)}
+#detail .book {margin-top:20px}
+.link,.skip,.tag {color:var(--jp-ink)}
+.trace-row,.line {border-color:var(--jp-rule)}
+#detail .big {font:normal clamp(36px,3.2vw,60px)/1.1 var(--mono); letter-spacing:-.06em}
+#detail .big em {font:16px Sans,sans-serif;letter-spacing:0}
+footer {border-top:1px solid var(--ink);padding-top:9px}
+#controls {gap:5px}
+#controls #play {width:34px; border-radius:50%;background:var(--accent);color:var(--paper)}
+#controls #play:hover {background:var(--ink)}
+#stamp {font:15px var(--mono);letter-spacing:-.02em}
+#events {border-radius:2px}
+#bars>span {background:transparent;border-color:var(--rim)}
+#bars>span:nth-of-type(even) {background:var(--fog)}
+#bars:before {background:repeating-linear-gradient(180deg,transparent 0 11px,var(--jp-rule) 11px 12px)}
+#bars .cursor {width:1px}
+#bars .cursor::before {top:-5px;left:-3px;width:7px;height:7px;border:0;border-radius:100%;background:var(--accent)}
+#laneNames button {color:var(--sub)}
+#laneNames button.active {color:var(--jp-ink)}
+@media(min-width:801px) and (max-width:1199px){
+ #scene {font-size:21px}
+ .floor-actions button {font-size:11px;padding:5px}
+ #brand span {display:none}
+ #modes button,#events,#progress,#sources {font-size:12px}
+ #stagebar button span { font-size:12px }
+}
+@media(max-height:740px) and (min-width:801px){
+ #art[data-mode=floor],#detail{padding-block:12px}
+ #detail .storycopy {font-size:14px}
+ .drawing{margin-block:7px}
+}
+@media(max-width:800px){
+ #brand {gap:7px}
+ #brand svg {width:28px;height:28px;padding:5px}
+ #brand b {font-size:22px}
+ #modes button,#events,#sources,#progress {font-size:12px}
+ .tools {flex-wrap:wrap;justify-content:flex-end}
+ #stagebar button {padding:8px 4px;font-size:11px}
+ #stagebar button code,#stageinfo {font-size:9px;letter-spacing:.03em}
+ #scene {font-size:23px}
+ .floor-actions button {padding:4px 6px}
+ #art[data-mode=floor]{padding-block:10px}
+ #detail{padding-top:16px}
+ .shipping button{font-size:11px}
+ .packet .tag {font-size:10px}
+ footer{padding-top:4px}
+ #stamp{font-size:12px}
+ #controls #play{width:29px;height:29px}
+ #controls{gap:0}
+}
+@media(max-width:580px){
+ #scene{font-size:20px}
+ #stageinfo{font-size:8px}
+ .floor-actions button{font-size:11px;padding:4px;border:0}
+ #factory .caption text:nth-child(4){font-size:26px}
+ #factory .caption text:nth-child(5){font-size:20px}
+}
+/* Use an inverse digit on cobalt plates, dark type on orange. */
+:root { --jp-on:var(--paper) }
+:root[style*="fe4c06" i] { --jp-on:var(--ink);--jp-ink:color-mix(in srgb,var(--accent) 55%,var(--ink)) }
+#factory .machine:is(.working,.selected,:hover,:focus-visible,.alarm) .caption text[text-anchor]{fill:var(--jp-on)}
+#factory .machine .caption rect:nth-child(2){stroke:none}
+#factory .machine:is(.working,.selected,:hover,:focus-visible,.alarm) .caption text:not([text-anchor]){fill:var(--jp-ink)}
+#factory .cargo:hover .parcel-label text {fill:var(--jp-on)}
+#brand svg,.floor-actions button:hover,#spread[aria-pressed=true],#controls #play {color:var(--jp-on)}
+#controls #play:hover{color:var(--paper)}
+#versions { border:1px solid var(--rim);border-radius:2px;letter-spacing:0 }
+#laneNames .active {box-shadow:none}
+@media(min-width:801px) and (max-width:1199px){
+ #versions,#sources,#progress,#modes button {font-size:12px;padding-inline:6px}
+}
+@media(max-width:800px){
+ #versions { font-size:11px;max-width:20ch;white-space:normal }
+}
+@media(max-width:490px){
+ #versions { font-size:11px;padding:5px 4px }
+ header .tools { margin-left:auto }
+ header .tools button,#progress { font-size:11px }
+}
+@media(max-width:420px){
+ #versions {max-width:7.6em;white-space:normal}
+ #brand svg {width:24px;height:24px}
+ #brand b {font-size:20px}
+ header .tools button,#progress {padding:5px 4px}
+}
