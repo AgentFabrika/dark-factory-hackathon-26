@@ -36,12 +36,13 @@ slot-sharing rule:
      "yanked": false, "yanked_day": null}
   ],
   "releases_by_package": {
-    "heron": {"libz": [{"version": "2.0", "day": 0, "yanked": false,
-                       "yanked_day": null}]}
+    "heron/libz": [{"version": "2.0", "day": 0, "yanked": false,
+                    "yanked_day": null}]
   },
   "yanks": [
     {"ecosystem": "heron", "package": "libz", "version": "2.0", "day": 9}
   ],
+  "yanked_releases": [{"ecosystem": "heron", "package": "libz", "version": "2.0"}],
   "advisories": [
     {"advisory_id": "A1", "ecosystem": "heron", "package": "libz",
      "ranges": [{"introduced": "1.0", "fixed": "2.0"}],
@@ -56,6 +57,7 @@ slot-sharing rule:
   "freezes": [
     {"deployment_id": "d1", "from": 12, "until": 15, "day": 10}
   ],
+  "frozen_deployments": ["d1"],
   "scan_summary": {"scan_count": 3,
     "by_deployment": {"d1": {"count": 1, "first_day": 4, "last_day": 4,
                              "change_days": [4]}}},

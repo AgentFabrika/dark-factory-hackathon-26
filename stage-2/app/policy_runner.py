@@ -199,7 +199,13 @@ def build_snapshot(svc, day, slots):
             rows.append({"version": entry["version"], "day": entry["day"],
                          "yanked": entry["yanked_day"] is not None,
                          "yanked_day": entry["yanked_day"]})
-        releases_by_package.setdefault(key[0], {})[key[1]] = rows
+        releases_by_package[f"{key[0]}/{key[1]}"] = rows
+    yanked_releases = []
+    for entry in svc.releases:
+        if entry["yanked_day"] is not None:
+            yanked_releases.append({"ecosystem": entry["ecosystem"],
+                                    "package": entry["package"],
+                                    "version": entry["version"]})
     advisories = [_advisory_view(svc.advisories[a]) for a in sorted(svc.advisories)]
     exposures = []
     for key in sorted(svc.exposures_open):
@@ -236,9 +242,11 @@ def build_snapshot(svc, day, slots):
         "releases": releases,
         "releases_by_package": releases_by_package,
         "yanks": yanks,
+        "yanked_releases": yanked_releases,
         "advisories": advisories,
         "open_exposures": exposures,
         "freezes": freezes,
+        "frozen_deployments": sorted(frozen),
         "scan_summary": _scan_summary(svc),
         "changes": changes,
         "change_summary": _change_summary(svc),
