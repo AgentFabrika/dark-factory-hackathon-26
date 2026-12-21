@@ -41,10 +41,11 @@ function taskPreview(j,a){
     </div>
     <div id="taskInfo" hidden>
       <p>${a.brief}</p>
+      ${taskArchive(e,j)}
       ${taskInputs(j,a)}
       <div class="row"><button data-action="taskRule">Reply rule</button><code>${a.expected}</code></div>
       ${taskWindow(j,a)}
-      <div class="row"><button data-go="${e.i}">${e.k} · ${e.bound?'≤ ':''}${e.t}</button><code>${interval} gap</code></div>
+      <div class="row"><button data-go="${e.i}">${e.k==='BUILD'?'Sent':e.k} · ${e.bound?'≤ ':''}${e.t}</button><code>${interval} gap</code></div>
       <div class="row">Reply time<code>${reply.t} UTC</code></div>
       ${a.observed?`<p>${receiptText(a.observed)}</p>`:''}
     </div>`;
@@ -100,6 +101,7 @@ function paintParcel(){
   const html=`<div class="${job?'taskRoute':'row'}">${label}
     <button id="closeParcel" aria-label="Close preview">×</button></div>`+
     (job?taskPreview(job,operation(job)):`<h3>${outcome(e)}</h3><p>${receiptText(e)}</p>
+      ${taskArchive(e)}
       <div class="row"><button class="link" data-go="${e.i}">${e.k} · ${e.h||'Stage '+e.s} ↗</button>
         <button class="link" data-seat="${to}">Inspect ${roles[to].name} ↗</button></div>
       ${source?`<button class="link" data-go="${source.i}">← Input · ${source.k} ${source.h||source.t}</button>`:''}`);
@@ -110,6 +112,7 @@ function paintParcel(){
     const focused=box.contains(document.activeElement)?document.activeElement.id:'';
     box.innerHTML=box.source=html;
     $('closeParcel').onclick=dismissParcel;
+    bindTaskPosts(box);
     if(job){
       $('taskToggle').onclick=()=>expandTask(!parcel.expanded);
     }
