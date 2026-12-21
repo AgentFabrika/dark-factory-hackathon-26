@@ -26,6 +26,7 @@
 - `fresh` failed for all four seats: `Builder: failed: band sessions: error: Band access on this computer does not allow this command. The agent's owner can change it on the agent's Permissions page.` (same for Optimizer, Verifier, Evaluator) — logged per mandate; not a blocker, seats keep their conversation and resume from ledger and notes.
 - Received CONTRACTs: Builder 05:32:13Z, Optimizer 05:33:02Z, Evaluator 05:34:46Z, Verifier 05:38:06Z (all UTC). Optimization box from Optimizer's CONTRACT: 75 min ends 06:48:02Z, +10 min handoff grace 06:58:02Z. — `next` = WAIT_BUILD waiting for the first BUILD.
 - Optimizer HANDOFF at 05:48:07Z (module stage-4/policy.py, 526d76a) with a Builder note that stage-4 `build_snapshot` `_exposure_summary` reads missing `svc.exposures_all`; no BUILD on stage 4 yet. — `next` = WAIT_BUILD waiting for the first BUILD.
+- NUDGED Builder at 06:05Z: `Awaited: BUILD on stage 4` — `next` = NUDGE:Builder, no record from Builder for over 15 min (Builder's latest commit 202ab300 at 06:04:04Z, not yet posted as BUILD).
 
 ## Current sha
 none
