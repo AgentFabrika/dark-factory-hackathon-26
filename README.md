@@ -1,4 +1,4 @@
-![Memory Leak: the five agents of our factory](docs/media/cover.jpg)
+[![Memory Leak: watch the project video on YouTube (4:38)](docs/media/cover.jpg)](https://www.youtube.com/watch?v=UBU_j_ct_L4)
 
 # Memory Leak: a five-agent software factory
 
@@ -16,11 +16,7 @@ Five coding agents in one Band room built a four-stage backend service from its 
 
 **Submitted run:** run8, 21 December 2026, Band room `Exposure-10`, 02:04 to 07:09 UTC
 
-**Go to:** [How it works](#how-the-factory-works) · [The run](#the-submitted-run) · [Dashboard](#the-dashboard) · [Run a stage](#run-a-stage) · [Factory write-up (`FACTORY.md`)](FACTORY.md) · [Room log (`room.json`)](room.json)
-
-## Video
-
-[![Watch the project video on YouTube (4:38)](docs/media/video.jpg)](https://www.youtube.com/watch?v=UBU_j_ct_L4)
+**Go to:** [Video (4:38)](https://www.youtube.com/watch?v=UBU_j_ct_L4) · [How it works](#how-the-factory-works) · [The run](#the-submitted-run) · [Dashboard](#the-dashboard) · [Run a stage](#run-a-stage) · [Factory write-up (`FACTORY.md`)](FACTORY.md) · [Room log (`room.json`)](room.json)
 
 ## The problem
 
