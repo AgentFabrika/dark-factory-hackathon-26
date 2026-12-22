@@ -1,11 +1,26 @@
-# Five-seat factory: Exposure track
+![Memory Leak: the five agents of our factory](docs/media/cover.jpg)
 
-This repository is our submission to the Starfield × BAND Dark Factory buildathon. Five coding agents, each a seat in one Band room, built a four-stage backend service from its specs after one message from a human. Nobody wrote or edited the service code by hand.
+# Memory Leak: a five-agent software factory
 
-- **Team:** Irem Oztimur and Ata ([atacolak](https://github.com/atacolak))
-- **Track:** Exposure
-- **Submitted run:** run8, 21 December 2026, Band room `Exposure-10`. Dispatch sent at 02:04 UTC, last stage closed at 07:09 UTC.
-- **Factory write-up:** [`FACTORY.md`](FACTORY.md). It covers seats, setup, design choices, failures, costs and how bad work gets caught.
+Five coding agents in one Band room built a four-stage backend service from its specs, after one message from a human. Nobody wrote or edited the service code by hand. This repository is our submission to the Exposure track of the Starfield × BAND Dark Factory buildathon.
+
+| | |
+|---|---|
+| **Stage reached** | All four stages closed |
+| **Time** | 5 h 05 min, from the dispatch to the last close |
+| **Model spend** | $7.14 for all five agents, on DeepSeek V4.1 Flash |
+| **Result** | 52–72% less loss than the spec's starting policy, on seeds only the Evaluator saw |
+| **Bad result caught** | A stage 4 build that passed the shipped checks but took up to 1.3 s to answer. It was sent back and closed at 443 ms |
+
+**Team Memory Leak:** Irem Oztimur ([IremOztimur](https://github.com/IremOztimur)) and Ata Çolak ([atacolak](https://github.com/atacolak))
+
+**Submitted run:** run8, 21 December 2026, Band room `Exposure-10`, 02:04 to 07:09 UTC
+
+**Go to:** [How it works](#how-the-factory-works) · [The run](#the-submitted-run) · [Dashboard](#the-dashboard) · [Run a stage](#run-a-stage) · [Factory write-up (`FACTORY.md`)](FACTORY.md) · [Room log (`room.json`)](room.json)
+
+## Video
+
+[![Watch the project video on YouTube (4:38)](docs/media/video.jpg)](https://www.youtube.com/watch?v=UBU_j_ct_L4)
 
 ## The problem
 
@@ -24,7 +39,7 @@ A stage is judged on two things. The shipped and hidden checks test the API. Sim
 
 ## How the factory works
 
-Each seat owns one kind of work and is the only writer of its files. The seat that writes the policy never sees the seeds or the scorer used to judge it.
+Each agent has a seat in the Band room. A seat owns one kind of work and is the only writer of its files. The seat that writes the policy never sees the seeds or the scorer used to judge it.
 
 | Seat | Owns |
 |---|---|
@@ -51,7 +66,7 @@ flowchart LR
     K --> A
 ```
 
-Seats talk to each other in the room with short records that start with a fixed word: `ASSIGN`, `BUILD`, `ACCEPT`, `FAIL`, `CLOSE`. A script in the kit ([`factory5/handoff.py`](factory5/handoff.py)) posts a record only after checking that the commit it names exists. It also reads the room and tells the Conductor its next step, so the Conductor does not have to judge when work is finished. A stage closes only on a commit that both judges approved.
+Seats talk to each other in the room with short records that start with a fixed word: `ASSIGN`, `BUILD`, `ACCEPT`, `FAIL`, `CLOSE`. A script in the kit ([`factory5/handoff.py`](factory5/handoff.py)) posts a record only after checking that the commit it names exists. It also reads the room and tells the Conductor its next step, so the Conductor does not have to judge when work is finished. A stage closes only on a commit that both the Verifier and the Evaluator approved.
 
 ## The submitted run
 
@@ -68,7 +83,11 @@ The dispatch, the only human message in the run, being sent to the Conductor. Th
 
 The run took 5 h 05 min from dispatch to the last `CLOSE`, and the five seats spent $7.14 in model tokens. Every stage shipped the Optimizer's policy. On its own seeds the Evaluator measured 52–72% less loss than the starting policy across all variants, and no instance was worse than the starting policy.
 
-Stage 4 shows the judges disagreeing. The shipped checks and the Verifier passed the first build. The Evaluator failed it: on a 180-day quarter at full volume, two endpoints took up to 1.3 s. The Conductor sent the evidence back to the Builder, the Builder rewrote the slow path, and the next build passed both judges with its slowest request at 443 ms. [`FACTORY.md`](FACTORY.md) section 5 has the timeline from `room.json`.
+### A bad result it caught
+
+In stage 4 the two reviewing seats disagreed. The shipped checks and the Verifier passed the first build. The Evaluator failed it: on a 180-day quarter at full volume, two endpoints took up to 1.3 s. The Conductor sent the evidence back to the Builder, the Builder rewrote the slow path, and the next build passed both seats with its slowest request at 443 ms. [`FACTORY.md`](FACTORY.md) section 5 has the timeline from `room.json`.
+
+### Development bench
 
 On our own development bench (13 quarters with our seeds, not the judges' held ones), run8's stage folders scored 54.0, 57.1, 65.2 and 62.3 for stages 1 to 4. The method and raw numbers are in [`docs/bench/`](docs/bench/).
 
